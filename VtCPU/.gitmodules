@@ -1,0 +1,4 @@
+[submodule "src/main/resources/VtCPU/vsrc/cva6"]
+	path = src/main/resources/VtCPU/vsrc/cva6
+	url = https://github.com/ahrzz-phucvg/cva6-origin.git
+	branch = datbt11-cpu
