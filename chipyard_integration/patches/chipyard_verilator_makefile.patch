@@ -1,0 +1,77 @@
+diff --git a/sims/verilator/Makefile b/sims/verilator/Makefile
+index 51a14af4..7033481f 100644
+--- a/sims/verilator/Makefile
++++ b/sims/verilator/Makefile
+@@ -21,9 +21,17 @@ sim_name = verilator
+ #########################################################################################
+ # verilator simulator types and rules
+ #########################################################################################
++# Append '-custom-cache' when USE_CUSTOM_CACHE=1 so the custom-cache simulator
++# coexists alongside the baseline binary without overwriting it.
++ifeq ($(USE_CUSTOM_CACHE),1)
++CUSTOM_CACHE_SUFFIX = -custom-cache
++else
++CUSTOM_CACHE_SUFFIX =
++endif
++
+ sim_prefix = simulator
+-sim = $(sim_dir)/$(sim_prefix)-$(MODEL_PACKAGE)-$(CONFIG)
+-sim_debug = $(sim_dir)/$(sim_prefix)-$(MODEL_PACKAGE)-$(CONFIG)-debug
++sim = $(sim_dir)/$(sim_prefix)-$(MODEL_PACKAGE)-$(CONFIG)$(CUSTOM_CACHE_SUFFIX)
++sim_debug = $(sim_dir)/$(sim_prefix)-$(MODEL_PACKAGE)-$(CONFIG)$(CUSTOM_CACHE_SUFFIX)-debug
+ 
+ include $(base_dir)/sims/common-sim-flags.mk
+ 
+@@ -136,6 +144,28 @@ TIMESCALE_OPTS := $(shell verilator --version | perl -lne 'if (/(\d.\d+)/ && $$1
+ # see: https://github.com/ucb-bar/riscv-mini/issues/31
+ MAX_WIDTH_OPTS = $(shell verilator --version | perl -lne 'if (/(\d.\d+)/ && $$1 > 4.016) { print "--max-num-width 1048576"; }')
+ 
++#----------------------------------------------------------------------------------------
++# custom L1 D-Cache integration options (enabled via USE_CUSTOM_CACHE=1)
++#----------------------------------------------------------------------------------------
++CACHE_ROOT ?= $(abspath $(base_dir)/../Cache)
++CUSTOM_CACHE_FILELIST ?= $(CACHE_ROOT)/Cache_Full/rtl_2/cache_custom.f
++
++ifeq ($(USE_CUSTOM_CACHE),1)
++CUSTOM_CACHE_PROBES_DEF = $(if $(filter $(CUSTOM_DCACHE_PROBES),1),+define+CUSTOM_DCACHE_PROBES,)
++CUSTOM_CACHE_OPTS = \
++	+define+USE_CUSTOM_CACHE \
++	+define+MULTIWAY \
++	+define+STOP_COND=0 \
++	$(CUSTOM_CACHE_PROBES_DEF) \
++	-f $(CUSTOM_CACHE_FILELIST)
++# Track cache_custom.f, all active RTL files listed in it, and VtCPUTile.sv so
++# Verilator automatically rebuilds whenever custom cache RTL is modified.
++CUSTOM_CACHE_RTL_SRCS := $(shell grep -vE '^\s*(\#|\+|$$)' $(CUSTOM_CACHE_FILELIST) 2>/dev/null)
++EXTRA_SIM_REQS += $(CUSTOM_CACHE_FILELIST) $(CUSTOM_CACHE_RTL_SRCS) $(wildcard $(GEN_COLLATERAL_DIR)/VtCPUTile.sv)
++else
++CUSTOM_CACHE_OPTS =
++endif
++
+ VERILATOR_PREPROC_DEFINES = \
+ 	+define+VERILATOR
+ 
+@@ -152,8 +182,8 @@ VERILATOR_NONCC_OPTS = \
+ 	--top-module $(TB) \
+ 	--vpi \
+ 	$(addprefix +incdir+,$(EXT_INCDIRS)) \
+-	-f $(sim_common_files)
+-
++	-f $(sim_common_files) \
++	$(CUSTOM_CACHE_OPTS)
+ #----------------------------------------------------------------------------------------
+ # gcc configuration/optimization
+ #----------------------------------------------------------------------------------------
+@@ -176,8 +206,10 @@ VERILATOR_OPTS = $(VERILATOR_CC_OPTS) $(VERILATOR_NONCC_OPTS)
+ #########################################################################################
+ # verilator build paths and file names
+ #########################################################################################
+-model_dir = $(build_dir)/$(long_name)
+-model_dir_debug = $(build_dir)/$(long_name).debug
++# Isolate Verilator C++ object directory when USE_CUSTOM_CACHE=1 while keeping
++# $(build_dir) and $(long_name) unchanged so Chisel/FIRRTL collateral is reused as-is.
++model_dir = $(build_dir)/$(long_name)$(CUSTOM_CACHE_SUFFIX)
++model_dir_debug = $(build_dir)/$(long_name)$(CUSTOM_CACHE_SUFFIX).debug
+ 
+ model_header = $(model_dir)/V$(TB).h
+ model_header_debug = $(model_dir_debug)/V$(TB).h

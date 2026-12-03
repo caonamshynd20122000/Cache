@@ -1,0 +1,57 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.2 (lin64) Build 5239630 Fri Nov 08 22:34:34 MST 2024
+| Date         : Wed Dec  2 19:51:15 2026
+| Host         : VSI-DIGIC-WS-03 running 64-bit Ubuntu 24.04.4 LTS
+| Command      : report_utilization -hierarchical -hierarchical_depth 10 -cells [get_cells -hier -filter {NAME =~ *tile/dcache}] -file /home/namcv10/.gemini/antigravity-cli/brain/368362b5-a3b5-47fc-8298-e8d4d37f0711/scratch/v6a_reports/utilization_hier_l1d.rpt
+| Design       : chip_top_zcu102_wrapper
+| Device       : xczu9eg-ffvb1156-2-e
+| Speed File   : -2
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++----------------------------------------------+-------------------------------------+------------+------------+---------+------+------+--------+--------+------+------------+
+|                   Instance                   |                Module               | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++----------------------------------------------+-------------------------------------+------------+------------+---------+------+------+--------+--------+------+------------+
+| dcache                                       |                   l1_dcache_wrapper |       4623 |       4001 |     622 |    0 | 1979 |      8 |      0 |    0 |          0 |
+|   dcache                                     |                   l1_dcache_wrapper |       4623 |       4001 |     622 |    0 | 1979 |      8 |      0 |    0 |          0 |
+|     (dcache)                                 |                   l1_dcache_wrapper |        106 |         98 |       8 |    0 |  281 |      0 |      0 |    0 |          0 |
+|     u_cache_impl                             |                 cache_system_tl_top |       4520 |       3906 |     614 |    0 | 1698 |      8 |      0 |    0 |          0 |
+|       (u_cache_impl)                         |                 cache_system_tl_top |         52 |         48 |       4 |    0 |  303 |      0 |      0 |    0 |          0 |
+|       cache_inst                             |                 cache_controller_nb |       4461 |       3851 |     610 |    0 | 1356 |      8 |      0 |    0 |          0 |
+|         (cache_inst)                         |                 cache_controller_nb |        514 |        194 |     320 |    0 |  184 |      0 |      0 |    0 |          0 |
+|         c_fsm                                |                              fsm_nb |        123 |        123 |       0 |    0 |  104 |      0 |      0 |    0 |          0 |
+|         d_array                              |                          data_array |       1183 |       1183 |       0 |    0 |    0 |      8 |      0 |    0 |          0 |
+|           (d_array)                          |                          data_array |        128 |        128 |       0 |    0 |    0 |      0 |      0 |    0 |          0 |
+|           g_data_ways[0].data_array_inst     |                           mem_model |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change | xilinx_single_port_ram_no_change_56 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|           g_data_ways[1].data_array_inst     |                        mem_model_43 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change | xilinx_single_port_ram_no_change_55 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|           g_data_ways[2].data_array_inst     |                        mem_model_44 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change | xilinx_single_port_ram_no_change_54 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|           g_data_ways[3].data_array_inst     |                        mem_model_45 |        661 |        661 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change | xilinx_single_port_ram_no_change_53 |        661 |        661 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|           g_data_ways[4].data_array_inst     |                        mem_model_46 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change | xilinx_single_port_ram_no_change_52 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|           g_data_ways[5].data_array_inst     |                        mem_model_47 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change | xilinx_single_port_ram_no_change_51 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|           g_data_ways[6].data_array_inst     |                        mem_model_48 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change | xilinx_single_port_ram_no_change_50 |          0 |          0 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|           g_data_ways[7].data_array_inst     |                        mem_model_49 |        399 |        399 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|             xilinx_single_port_ram_no_change |    xilinx_single_port_ram_no_change |        399 |        399 |       0 |    0 |    0 |      1 |      0 |    0 |          0 |
+|         mshr_inst                            |                             tl_mshr |       1242 |       1182 |      60 |    0 |  280 |      0 |      0 |    0 |          0 |
+|         tag_array                            |                    custom_tag_array |       1411 |       1181 |     230 |    0 |  788 |      0 |      0 |    0 |          0 |
+|       u_chan_c_engine                        |                 tl_channel_c_engine |         10 |         10 |       0 |    0 |   39 |      0 |      0 |    0 |          0 |
++----------------------------------------------+-------------------------------------+------------+------------+---------+------+------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

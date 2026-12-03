@@ -1,0 +1,15 @@
+metric,value
+benchmark,mm
+status,COMPLETED
+instructions,24428
+cycles,43651
+ipc,0.5596
+cpi,1.7869
+walltime_sec,105.48
+total_accesses,322009
+cache_hits,321740
+cache_misses,269
+miss_rate_pct,0.0835
+stall_cycles,2798
+avg_miss_penalty_cycles,10.4015
+amat_cycles,1.0087

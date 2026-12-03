@@ -1,0 +1,40 @@
+=== Synth 8-7186 Warnings Count (Expected: 0) ===
+0
+
+=== Distributed RAM Mapping for L1D (dcache) ===
+|dcache                                               | tag_meta_tbl_reg                                                             | User Attribute | 128 x 7              | RAM64M8 x 2                | 
+|dcache/u_cache_impl                                  | r_sink_q_reg                                                                 | Implied        | 8 x 3                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[0].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[0].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[1].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[1].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[2].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[2].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[3].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[3].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[4].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[4].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[5].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[5].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[6].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[6].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[7].bank0_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | g_pingpong_bytes[7].bank1_mem_reg                                            | User Attribute | 8 x 8                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | stb_way_reg                                                                  | Implied        | 4 x 3                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst                       | stb_wdata_reg                                                                | Implied        | 4 x 64               | RAM32M16 x 20              | 
+|dcache/u_cache_impl/cache_inst                       | stb_wmask_reg                                                                | Implied        | 4 x 8                | RAM32M16 x 4               | 
+|dcache/u_cache_impl/cache_inst/mshr_inst             | data_ram_reg                                                                 | User Attribute | 8 x 64               | RAM32M16 x 5               | 
+|dcache/u_cache_impl/cache_inst/mshr_inst             | next_index_reg                                                               | Implied        | 8 x 3                | RAM32M16 x 1               | 
+|dcache/u_cache_impl/cache_inst/mshr_inst             | payload_ram_reg                                                              | User Attribute | 8 x 25               | RAM32M16 x 2               | 
+|dcache/u_cache_impl/cache_inst/tag_array             | dirty_mem_reg                                                                | User Attribute | 64 x 8               | RAM64X1S x 8               | 
+|dcache/u_cache_impl/cache_inst/tag_array             | evict_buf_ram_reg                                                            | User Attribute | 8 x 64               | RAM32M16 x 5               | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[0].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[1].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[2].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[3].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[4].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[5].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[6].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | g_tag_ways[7].way_tag_mem_reg                                                | User Attribute | 64 x 20              | RAM64X1S x 20              | 
+|dcache/u_cache_impl/cache_inst/tag_array             | nmru_mem_reg                                                                 | User Attribute | 64 x 6               | RAM64X1S x 6               | 
+|dcache/u_cache_impl/cache_inst/tag_array             | rrpv_mem_reg                                                                 | User Attribute | 64 x 16              | RAM64X1S x 16              | 

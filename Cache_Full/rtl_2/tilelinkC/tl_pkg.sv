@@ -11,14 +11,15 @@ package tl_pkg;
 
   // ==========================================================================
   // 1. GLOBAL BUS WIDTH PARAMETERS
-  // Compatible with Core parameters: ADDR_SIZE = 32, DATA_SIZE = 32
+  // Compatible with Chipyard VtCPUTile 64-bit Coherent TileLink-C Bus
   // ==========================================================================
-  localparam int TL_ADDR_WIDTH   = 32; // Physical address width
-  localparam int TL_DATA_WIDTH   = 32; // Channel beat width (32-bit word)
-  localparam int TL_MASK_WIDTH   = TL_DATA_WIDTH / 8; // Byte-enable mask width (4 bits)
-  localparam int TL_SIZE_WIDTH   = 3;  // Transfer size encoding: 2^size bytes (e.g., 2=4B, 6=64B)
-  localparam int TL_SOURCE_WIDTH = 4;  // Client transaction ID (e.g., CVA6 vs. Ara)
-  localparam int TL_SINK_WIDTH   = 4;  // Manager slave transaction ID
+  localparam int TL_ADDR_WIDTH   = 32; // Physical address width (32-bit)
+  localparam int TL_DATA_WIDTH   = 64; // Channel beat width (64-bit / 8-byte beat)
+  localparam int TL_MASK_WIDTH   = TL_DATA_WIDTH / 8; // Byte-enable mask width (8 bits)
+  localparam int TL_SIZE_WIDTH   = 4;  // Transfer size encoding: 2^size bytes (4'd6 = 64B line)
+  localparam int TL_SOURCE_WIDTH = 4;  // Downstream TileLink source ID width (0..7 cached, 8 MMIO)
+  localparam int TL_SINK_WIDTH   = 3;  // Downstream L2 InclusiveCache sink ID width (3 bits)
+  localparam int CPU_TAG_WIDTH   = 7;  // Upstream HellaCacheArbiter transaction tag width (7 bits)
 
   // ==========================================================================
   // 2. CHANNEL A OPCODES (Client -> Manager Request)
@@ -84,6 +85,11 @@ package tl_pkg;
   localparam logic [2:0] TL_SHRINK_TtoB         = 3'd0; // Downgraded Trunk to Branch
   localparam logic [2:0] TL_SHRINK_TtoN         = 3'd1; // Downgraded Trunk to Nothing
   localparam logic [2:0] TL_SHRINK_BtoN         = 3'd2; // Downgraded Branch to Nothing
+
+  // Report: Client reports unchanged privilege state on Channel C (param[2:0])
+  localparam logic [2:0] TL_REPORT_TtoT         = 3'd3; // Retained Trunk
+  localparam logic [2:0] TL_REPORT_BtoB         = 3'd4; // Retained Branch
+  localparam logic [2:0] TL_REPORT_NtoN         = 3'd5; // Retained Nothing (Probe miss)
 
   // ==========================================================================
   // 8. TILELINK CHANNEL STRUCTS (Standard Decoupled Payloads)

@@ -1,0 +1,90 @@
+<mxfile host="Electron" agent="Mozilla/5.0" version="21.0.0">
+  <diagram id="cache-comparison" name="VtCPU Baseline vs Custom Cache rtl_2">
+    <mxGraphModel dx="1420" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="950" background="#0f172a">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Header -->
+        <mxCell id="title" value="VtCPU Cache Hierarchy: Baseline Rocket DCache vs Custom Cache (rtl_2)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#38bdf8;fontSize=20;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="150" y="20" width="1000" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Container 1: Baseline -->
+        <mxCell id="base_box" value="1. CURRENT BASELINE (VtCPU Tile)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#f59e0b;strokeWidth=2;fontColor=#f59e0b;fontSize=14;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="80" y="80" width="520" height="620" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="cva6_base" value="CVA6 Superscalar Core&#xa;• Port 0: PTW / AMO / Flush&#xa;• Port 1: Load Pipeline (dc_req_p1)&#xa;• Port 2: Store Pipeline (dc_req_p2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e3a8a;strokeColor=#3b82f6;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="base_box">
+          <mxGeometry x="40" y="40" width="440" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="adapter_base" value="VtCPUAdapterV2 (Scala/Chisel)&#xa;• LD / ST / PTW shims &amp; AMO/Flush FSM&#xa;• HellaCacheArbiter(n=5)&#xa;• Exports HellaCacheIO" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#78350f;strokeColor=#f59e0b;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="base_box">
+          <mxGeometry x="40" y="170" width="440" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dcache_base" value="Rocket NonBlockingDCache (L1 D$)&#xa;• 32 KiB (64 sets × 8 ways)&#xa;• 64 Bytes per line&#xa;• 8 MSHRs (nMSHRs = 8)&#xa;[REPLACED TARGET]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#4c1d95;strokeColor=#a855f7;strokeWidth=2;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="base_box">
+          <mxGeometry x="40" y="300" width="440" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tl_base" value="TileLink Master Coupling (dcache.node)&#xa;• TL-C Channels (A, B, C, D, E)&#xa;• TLWidthWidget (64b -&gt; 128b)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#334155;strokeColor=#64748b;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="base_box">
+          <mxGeometry x="40" y="460" width="440" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="arr1" value="dc_req / dc_resp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontColor=#94a3b8;fontSize=11;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="base_box" source="cva6_base" target="adapter_base">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr2" value="HellaCacheIO (cpu)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontColor=#94a3b8;fontSize=11;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="base_box" source="adapter_base" target="dcache_base">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr3" value="TileLink" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontColor=#94a3b8;fontSize=11;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="base_box" source="dcache_base" target="tl_base">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Container 2: Target Custom Cache rtl_2 -->
+        <mxCell id="cust_box" value="2. YOUR CUSTOM CACHE (rtl_2 / l1_dcache_wrapper)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#10b981;strokeWidth=2;fontColor=#10b981;fontSize=14;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="680" y="80" width="540" height="620" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cva6_cust" value="CVA6 Superscalar Core&#xa;• Port 0: PTW / AMO / Flush&#xa;• Port 1: Load Pipeline (dc_req_p1)&#xa;• Port 2: Store Pipeline (dc_req_p2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e3a8a;strokeColor=#3b82f6;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="cust_box">
+          <mxGeometry x="50" y="40" width="440" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="adapter_cust" value="VtCPUAdapterV2 (Scala/Chisel)&#xa;• Clean unmodified integration&#xa;• Connects directly to HellaCacheIO" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#78350f;strokeColor=#f59e0b;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="cust_box">
+          <mxGeometry x="50" y="170" width="440" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dcache_cust" value="★ CUSTOM L1 DCACHE (rtl_2/l1_dcache_wrapper.sv)&#xa;• TOTAL_SIZE = 262144 (32 KiB) [ISO-SPEC]&#xa;• NUM_WAYS = 8 (8-Way Associative) [ISO-SPEC]&#xa;• DATA_ELEMENTS = 64 (64 Bytes per line) [ISO-SPEC]&#xa;• MSHR_SIZE = 8 (8 MSHRs via tl_mshr.sv) [ISO-SPEC]&#xa;• Native HellaCacheIO CPU interface + MMIO Bypass" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#064e3b;strokeColor=#10b981;strokeWidth=2;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="cust_box">
+          <mxGeometry x="50" y="300" width="440" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tl_cust" value="TileLink Master Interface&#xa;• auto_out_a (Channel A: Get / Put)&#xa;• auto_out_d (Channel D: AccessAck / Grant)&#xa;• Connects to tlMasterXbar Port 0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#334155;strokeColor=#64748b;fontColor=#ffffff;fontSize=12;fontStyle=1;align=left;spacingLeft=15" vertex="1" parent="cust_box">
+          <mxGeometry x="50" y="460" width="440" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="arr4" value="dc_req / dc_resp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontColor=#94a3b8;fontSize=11;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="cust_box" source="cva6_cust" target="adapter_cust">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr5" value="io_cpu_* (HellaCacheIO)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontColor=#10b981;fontSize=11;strokeColor=#10b981;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="cust_box" source="adapter_cust" target="dcache_cust">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr6" value="auto_out_a / auto_out_d" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontColor=#38bdf8;fontSize=11;strokeColor=#38bdf8;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0" edge="1" parent="cust_box" source="dcache_cust" target="tl_cust">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Shared Memory Bus at Bottom -->
+        <mxCell id="bus_shared" value="Identical Shared Chipyard Subsystem: tlMasterXbar ──► Inclusive L2 Cache ──► DDR3 Memory (DRAMSim2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;dashed=1;fontColor=#94a3b8;fontSize=13;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="80" y="750" width="1140" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="arr7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.25;entryY=0" edge="1" parent="1" source="base_box" target="bus_shared">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#10b981;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.75;entryY=0" edge="1" parent="1" source="cust_box" target="bus_shared">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

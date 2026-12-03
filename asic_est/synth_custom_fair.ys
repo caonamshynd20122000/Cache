@@ -1,0 +1,9 @@
+read_verilog /data/namcv10/Cache/asic_est/custom_dcache.v
+blackbox xilinx_single_port_ram_no_change custom_tag_array
+hierarchy -check -top l1_dcache_wrapper
+synth -top l1_dcache_wrapper
+dfflibmap -liberty /data/namcv10/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib
+abc -liberty /data/namcv10/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib -D 5000
+opt_clean -purge
+stat -liberty /data/namcv10/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib
+write_verilog -noattr -noexpr /data/namcv10/Cache/asic_est/custom_synth_fair.v

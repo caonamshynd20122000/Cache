@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VtCPU Baseline vs Custom Cache (rtl_2) Comparison Architecture</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #0f172a;
+    color: #f8fafc;
+    margin: 0;
+    padding: 30px;
+  }
+  h1 {
+    text-align: center;
+    color: #38bdf8;
+    margin-bottom: 8px;
+  }
+  p.subtitle {
+    text-align: center;
+    color: #94a3b8;
+    margin-bottom: 30px;
+  }
+  .container {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .column {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 24px;
+    width: 540px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+  }
+  .column.target {
+    border-color: #10b981;
+    box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.2);
+  }
+  .col-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #475569;
+    text-align: center;
+  }
+  .baseline-title { color: #f59e0b; }
+  .target-title { color: #10b981; }
+  
+  .block {
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .block-title {
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+  }
+  .block-desc {
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: #cbd5e1;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-top: 6px;
+  }
+  
+  .core-block {
+    background: #1e3a8a;
+    border: 1px solid #3b82f6;
+  }
+  .adapter-block {
+    background: #78350f;
+    border: 1px solid #f59e0b;
+  }
+  .cache-baseline-block {
+    background: #4c1d95;
+    border: 1px solid #a855f7;
+  }
+  .cache-custom-block {
+    background: #064e3b;
+    border: 2px solid #10b981;
+  }
+  .bus-block {
+    background: #334155;
+    border: 1px solid #64748b;
+  }
+  
+  .arrow {
+    text-align: center;
+    color: #64748b;
+    font-size: 1.5rem;
+    line-height: 1;
+    margin: -6px 0 10px 0;
+  }
+  
+  .shared-system {
+    max-width: 1120px;
+    margin: 40px auto 0 auto;
+    background: #1e293b;
+    border: 1px dashed #64748b;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .shared-title {
+    font-weight: bold;
+    color: #94a3b8;
+    margin-bottom: 12px;
+  }
+  .shared-grid {
+    display: flex;
+    justify-content: space-around;
+    gap: 20px;
+  }
+  .shared-item {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 12px 20px;
+    flex: 1;
+  }
+</style>
+</head>
+<body>
+
+<h1>VtCPU Cache Hierarchy: Baseline vs Custom Cache (rtl_2)</h1>
+<p class="subtitle">Direct Plug-in Architecture via HellaCacheIO and TileLink Master (Strict Iso-Specification)</p>
+
+<div class="container">
+
+  <!-- COLUMN 1: BASELINE -->
+  <div class="column">
+    <div class="col-title baseline-title">1. CURRENT BASELINE (VtCPU Tile)</div>
+    
+    <div class="block core-block">
+      <div class="block-title">CVA6 Superscalar Core</div>
+      <div class="block-desc">
+        • Port 0: PTW / AMO / Flush<br>
+        • Port 1: Load Pipeline (dc_req_p1)<br>
+        • Port 2: Store Pipeline (dc_req_p2)
+      </div>
+    </div>
+    
+    <div class="arrow">▼ [dc_req / dc_resp]</div>
+    
+    <div class="block adapter-block">
+      <div class="block-title">VtCPUAdapterV2 (Scala/Chisel)</div>
+      <div class="block-desc">
+        • Load / Store / PTW shims<br>
+        • AMO FSM & Flush FSM<br>
+        • <b>HellaCacheArbiter(n=5)</b>
+      </div>
+    </div>
+    
+    <div class="arrow">▼ [HellaCacheIO (cpu)]</div>
+    
+    <div class="block cache-baseline-block">
+      <div class="block-title">Rocket NonBlockingDCache (L1 D$)</div>
+      <div class="block-desc">
+        • <b>Capacity:</b> 32 KiB (64 sets × 8 ways)<br>
+        • <b>Line Size:</b> 64 Bytes<br>
+        • <b>Associativity:</b> 8 Ways<br>
+        • <b>MSHRs:</b> 8 Entries (nMSHRs = 8)
+      </div>
+      <span class="badge" style="background:#a855f7; color:#fff;">BASELINE TARGET REPLACED</span>
+    </div>
+    
+    <div class="arrow">▼ [TileLink-C: A, B, C, D, E]</div>
+    
+    <div class="block bus-block">
+      <div class="block-title">Tile Master Coupling</div>
+      <div class="block-desc">dcache.node → TLWidthWidget → Tile Master Port</div>
+    </div>
+  </div>
+
+  <!-- COLUMN 2: CUSTOM CACHE (rtl_2) -->
+  <div class="column target">
+    <div class="col-title target-title">2. YOUR CUSTOM CACHE (rtl_2 / l1_dcache_wrapper)</div>
+    
+    <div class="block core-block">
+      <div class="block-title">CVA6 Superscalar Core</div>
+      <div class="block-desc">
+        • Port 0: PTW / AMO / Flush<br>
+        • Port 1: Load Pipeline (dc_req_p1)<br>
+        • Port 2: Store Pipeline (dc_req_p2)
+      </div>
+    </div>
+    
+    <div class="arrow">▼ [dc_req / dc_resp]</div>
+    
+    <div class="block adapter-block">
+      <div class="block-title">VtCPUAdapterV2 (Scala/Chisel)</div>
+      <div class="block-desc">
+        • Unchanged, clean integration<br>
+        • Exports standard <b>HellaCacheIO</b> interface
+      </div>
+    </div>
+    
+    <div class="arrow">▼ [io_cpu_* (HellaCacheIO Compatible)]</div>
+    
+    <div class="block cache-custom-block">
+      <div class="block-title">★ CUSTOM L1 DCACHE (rtl_2/l1_dcache_wrapper.sv)</div>
+      <div class="block-desc">
+        • <b>Capacity:</b> 32 KiB (`TOTAL_SIZE = 262144` bits) <span class="badge" style="background:#10b981;">ISO-SPEC</span><br>
+        • <b>Line Size:</b> 64 Bytes (`DATA_ELEMENTS = 64`) <span class="badge" style="background:#10b981;">ISO-SPEC</span><br>
+        • <b>Associativity:</b> 8 Ways (`NUM_WAYS = 8`) <span class="badge" style="background:#10b981;">ISO-SPEC</span><br>
+        • <b>MSHRs:</b> 8 MSHRs (`MSHR_SIZE = 8`, `tl_mshr.sv`) <span class="badge" style="background:#10b981;">ISO-SPEC</span><br>
+        • <b>Non-Blocking Controller:</b> `cache_controller_nb.v` + `fsm_nb.v`<br>
+        • <b>Built-in MMIO Bypass:</b> Handles uncached peripherals & tohost
+      </div>
+      <span class="badge" style="background:#10b981; color:#fff;">PERFECT DROP-IN REPLACEMENT</span>
+    </div>
+    
+    <div class="arrow">▼ [auto_out_a / auto_out_d (TileLink)]</div>
+    
+    <div class="block bus-block">
+      <div class="block-title">TileLink Master Interface</div>
+      <div class="block-desc">Connects auto_out_a/d directly to tlMasterXbar Port 0</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SHARED MEMORY SUBSYSTEM -->
+<div class="shared-system">
+  <div class="shared-title">▼ CONNECTED TO IDENTICAL CHIPYARD MEMORY SUBSYSTEM ▼</div>
+  <div class="shared-grid">
+    <div class="shared-item">
+      <b>tlMasterXbar</b><br>
+      <span style="font-size:0.85rem; color:#94a3b8;">System Crossbar Switch</span>
+    </div>
+    <div class="shared-item">
+      <b>Inclusive L2 Cache</b><br>
+      <span style="font-size:0.85rem; color:#94a3b8;">Shared TileLink L2</span>
+    </div>
+    <div class="shared-item">
+      <b>DDR3 Memory Controller</b><br>
+      <span style="font-size:0.85rem; color:#94a3b8;">DRAMSim2 DDR3-1600</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

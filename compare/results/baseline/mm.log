@@ -1,0 +1,6 @@
+testing $random 8347c121
+[D30-AGG] cyc=         0 gnt=         0 gntOverlap=         0 blk=         0 reqWhileBusy=         0 reqIdleBusy=         0 maxR5= 0
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  could not open +max-cycles=20000000; searched paths:
+	. (current directory)
+	/data/namcv10/chipyard/.conda-env/riscv-tools/riscv64-unknown-elf/bin/ (based on configured --prefix and --with-target)

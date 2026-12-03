@@ -1,0 +1,29 @@
+Tool / Platform,Comparison Scope,Submodule / Metric,Baseline Value,Custom Excl. TagCtrl (Nov 16),Custom v4 TagCtrl (NoSRAM),Custom v5 TagCtrl (NoSRAM),Custom v5 Iso-SRAM Combined,Delta (Custom vs Baseline),Source / Evidence Log
+Yosys 0.69 (Nangate 45nm),ASIC Logic Area (um2),Total Standard Cell Count (cells),43471,32186,23053,26663,58849,"-25.96% (Ctrl only) / +35.38% (Combined)","baseline_yosys.log, custom_fair_yosys.log, tag_v5_yosys.log"
+Yosys 0.69 (Nangate 45nm),ASIC Logic Area (um2),Sequential DFF Count (cells),11522,5179,4081,3775,8954,"-55.05% (Ctrl only) / -22.29% (Combined)","baseline_yosys.log, custom_fair_yosys.log, tag_v5_yosys.log"
+Yosys 0.69 (Nangate 45nm),ASIC Logic Area (um2),Total Logic Area (um2),98028.98,62125.36,44720.45,46029.44,108154.80,"-36.63% (Ctrl only) / +10.33% (Combined)","baseline_yosys.log, custom_fair_yosys.log, tag_v5_yosys.log"
+Yosys 0.69 (Nangate 45nm),ASIC Logic Area (um2),Sequential Elements Area (um2),52102.48,27550.68,21710.92,20083.00,47633.68,"-47.12% (Ctrl only) / -8.58% (Combined)","baseline_yosys.log, custom_fair_yosys.log, tag_v5_yosys.log"
+Yosys 0.69 (Nangate 45nm),ASIC Logic Area (um2),Combinational Logic Area (um2),45926.50,34574.68,23009.53,25946.44,60521.12,"-24.72% (Ctrl only) / +31.78% (Combined)","baseline_yosys.log, custom_fair_yosys.log, tag_v5_yosys.log"
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Baseline: MSHRFile + 8x ram_16x63 + sdq_17x64 + Arbiters,84413.48,-,-,-,-,"86.11% of Baseline total",baseline_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Baseline: NonBlockingDCache local + AMOALU + Probe + WB + LFSR,13615.50,-,-,-,-,"13.89% of Baseline total",baseline_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Custom: l1_dcache_wrapper local (S0/S1 Zero-NACK + MMIO + AMO),-,17325.38,-,-,17325.38,"Seq: 7831.04 / Comb: 9494.34",custom_fair_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Custom: cache_controller_nb local (STB + Refill Drain/Fwd),-,18075.76,-,-,18075.76,"Seq: 5229.56 / Comb: 12846.20",custom_fair_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Custom: tl_mshr (8-Entry Associative MSHR & Coalescing),-,10055.07,-,-,10055.07,"Seq: 5362.56 / Comb: 4692.51",custom_fair_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Custom: cache_system_tl_top local (TL-A/D/E + Shared 512b Buf),-,7270.31,-,-,7270.31,"Seq: 4553.92 / Comb: 2716.39",custom_fair_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Custom: tl_channel_c_engine (ProbeAck/ReleaseData),-,5566.32,-,-,5566.32,"Seq: 2973.88 / Comb: 2592.44",custom_fair_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Custom: fsm_nb + data_array_glue + register_file + Misc DFF/PE,-,3832.52,-,-,3832.52,"fsm_nb: 1526.57 / Misc: 2305.95",custom_fair_yosys.log
+Yosys 0.69 (Nangate 45nm),Submodule Area (um2),Custom: custom_tag_array Logic (Excl. 8x 64x20b Tag SRAM),-,-,44720.45,46029.44,46029.44,"v5 cuts seq FFs -7.50% vs v4 (20083 vs 21711)","tag_v4_yosys.log, tag_v5_yosys.log"
+Yosys 0.69 (Nangate 45nm),Memory Macros (Blackbox),Data SRAM (32 KiB 8-Way) & Tag SRAM (~10 Kbit),Blackbox (8x array_0_0_0_ext + tag_array_ext),Blackbox (xilinx_single_port_ram + custom_tag_array),Blackbox (8x tag_sram_way_64x20),Blackbox (8x tag_sram_way_64x20),Blackbox (Data + Tag SRAM),Iso-Capacity 32 KiB Data + 64x8x20b Tag,"synth_baseline.ys, synth_custom_fair.ys"
+OpenSTA 3.1.0 (200 MHz a=0.1),ASIC Power (mW),Total Power (mW),21.70,46.20,15.50,17.40,63.60 (sum of ctrl+tag),"Ctrl only: +112.90% / Combined: +193.09%","sta_base.log, sta_custom.log, tag_v5_sta.log"
+OpenSTA 3.1.0 (200 MHz a=0.1),ASIC Power (mW),Sequential Group Power (mW),18.40,14.30,6.74,6.68,20.98,"Ctrl only: -22.28% / Combined: +14.02%","sta_base.log, sta_custom.log, tag_v5_sta.log"
+OpenSTA 3.1.0 (200 MHz a=0.1),ASIC Power (mW),Combinational Group Power (mW),3.27,31.90,8.78,10.70,42.60,"Higher due to vectorless 0.1 on wide muxes","sta_base.log, sta_custom.log, tag_v5_sta.log"
+OpenSTA 3.1.0 (200 MHz a=0.1),ASIC Power (mW),Internal Power Component (mW),17.80,34.20,11.30,11.00,45.20,Includes register clock switching,"sta_base.log, sta_custom.log, tag_v5_sta.log"
+OpenSTA 3.1.0 (200 MHz a=0.1),ASIC Power (mW),Switching Power Component (mW),2.11,10.80,3.39,5.58,16.38,Driven by wide fast-path forwarding muxes,"sta_base.log, sta_custom.log, tag_v5_sta.log"
+OpenSTA 3.1.0 (200 MHz a=0.1),ASIC Power (mW),Static Leakage Power (mW),1.76,1.15,0.806,0.872,2.022,"-34.66% (Ctrl only) / +14.89% (Combined)","sta_base.log, sta_custom.log, tag_v5_sta.log"
+Vivado 2024.2 (ZCU102 50 MHz),FPGA Post-Route Utilization,Total Chip CLB LUTs (avail 274080),109600 (39.99%),-,-,-,121101 (44.18%),+11501 LUTs (+4.19% abs util),chip_top_zcu102_wrapper_utilization_placed.rpt
+Vivado 2024.2 (ZCU102 50 MHz),FPGA Post-Route Utilization,LUT as Distributed RAM (LUTRAM),3304,-,-,-,3188,"-116 LUTRAMs (-3.51%)",chip_top_zcu102_wrapper_power_routed.rpt
+Vivado 2024.2 (ZCU102 50 MHz),FPGA Post-Route Utilization,Total Chip CLB Registers (avail 548160),75815 (13.83%),-,-,-,81893 (14.94%),+6078 FFs (+1.11% abs util),chip_top_zcu102_wrapper_utilization_placed.rpt
+Vivado 2024.2 (ZCU102 50 MHz),FPGA Post-Route Utilization,CARRY8 / Block RAM Tiles,1303 / 189.5,-,-,-,1404 / 189.5,"+101 CARRY8 / 0 BRAM (Iso-189.5)",chip_top_zcu102_wrapper_utilization_placed.rpt
+Vivado 2024.2 (ZCU102 50 MHz),FPGA Timing Closure,Worst Negative Slack (WNS ns),+0.474,-,-,-,+0.460,Both meet 50 MHz (0 failing endpoints),chip_top_zcu102_wrapper_timing_summary_routed.rpt
+Vivado 2024.2 (ZCU102 50 MHz),FPGA Power (Routed),Total On-Chip Power (W),4.376,-,-,-,4.390,+0.014 W (+0.32%),chip_top_zcu102_wrapper_power_routed.rpt
+Vivado 2024.2 (ZCU102 50 MHz),FPGA Power (Routed),Core Tile Dynamic Power (tile_prci_domain W),0.131,-,-,-,0.137,+0.006 W (+4.58%),chip_top_zcu102_wrapper_power_routed.rpt

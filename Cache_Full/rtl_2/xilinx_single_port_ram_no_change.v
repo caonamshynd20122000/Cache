@@ -34,23 +34,20 @@ generate
   end
 endgenerate
 
-// [MODIFIED FOR BYTE-WRITE ENABLE]: Per-byte BRAM write logic
-genvar b;
-generate
-    for (b = 0; b < RAM_WIDTH/8; b = b + 1) begin : g_bram_byte_write
-        always @(posedge clka) begin
-            if (ena) begin
-                if (wea[b]) begin
-                    BRAM[addra][(b+1)*8-1 -: 8] <= dina[(b+1)*8-1 -: 8];
-                end
-            end
-        end
-    end
-endgenerate
-
+// [MODIFIED FOR BYTE-WRITE ENABLE & FAST VERILATOR EVALUATION]:
+// Unified single clocked process per BRAM bank (replaces 64 per-byte processes)
+integer byte_i;
 always @(posedge clka) begin
-  if (ena && (!(|wea))) begin
-    ram_data <= BRAM[addra];
+  if (ena) begin
+    if (|wea) begin
+      for (byte_i = 0; byte_i < RAM_WIDTH/8; byte_i = byte_i + 1) begin
+        if (wea[byte_i]) begin
+          BRAM[addra][(byte_i+1)*8-1 -: 8] <= dina[(byte_i+1)*8-1 -: 8];
+        end
+      end
+    end else begin
+      ram_data <= BRAM[addra];
+    end
   end
 end
 

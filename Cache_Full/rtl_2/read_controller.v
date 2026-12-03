@@ -100,7 +100,7 @@ generate
     for(j = 0; j < _NUM_TRANSFER; j = j + 1) begin
         always @(posedge clk_l, negedge rst_n) begin
             cache_read_data[(j+1)*DATA_SIZE-1 -: DATA_SIZE] <= (rst_n == 0) ? 0 :
-                (j == data_slot_idx && cur_state == STATE_MEM_RD_WAIT && mem_read_done) ? mem_read_data : cache_read_data[(j+1)*DATA_SIZE-1 -: DATA_SIZE];
+                (j == counter_wire && cur_state == STATE_MEM_RD_WAIT && mem_read_done) ? mem_read_data : cache_read_data[(j+1)*DATA_SIZE-1 -: DATA_SIZE];
         end
     end
 endgenerate
@@ -123,11 +123,13 @@ end
   // ==========================================================================
   // READ CONTROLLER HARDWARE PROBE
   // ==========================================================================
+`ifdef CUSTOM_DCACHE_PROBES
   always @(posedge clk_l) begin
     if ((cur_state != 0) || cache_read_valid) begin
       $display("[RD_CTRL] t=%0t | state=%0d | cnt=%0d | done_w=%b | mem_vld=%b mem_done=%b | all_recv=%b done_out=%b",
                $time, cur_state, counter_wire, counter_done, mem_read_valid, mem_read_done, all_beats_received, cache_read_done);
     end
   end
+`endif
 
 endmodule

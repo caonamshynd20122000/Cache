@@ -1,0 +1,46 @@
+{
+  "signal": [
+    { "name": "clock (50 MHz)", "wave": "p..........." },
+    {},
+    [
+      "TileLink D (cache_system_tl_top.sv)",
+      { "name": "r_addr_q[d_id][5:3]", "wave": "=...........", "data": ["3'b000 (W0)"] },
+      { "name": "d_grant_fire (G1)",   "wave": "01.......0.." },
+      { "name": "r_beat_q[d_id][2:0]", "wave": "x========x..", "data": ["0", "1", "2", "3", "4", "5", "6", "7"] },
+      { "name": "mem_d_data[63:0]",    "wave": "x3=======x..", "data": ["Word 0*", "Word 1", "Word 2", "Word 3", "Word 4", "Word 5", "Word 6", "Word 7"] }
+    ],
+    {},
+    [
+      "OLD RTL (r_shared_data_q + refill_line_buf)",
+      { "name": "d_last_beat",              "wave": "0.......10.." },
+      { "name": "r_state_q[d_id]",          "wave": "=........===", "data": ["R_RECV_GRANT (Cy 1..8)", "COMMIT", "DEQ", "IDLE"] },
+      { "name": "r_shared_data_q[511:0]",   "wave": "x========...", "data": ["W0", "W0..1", "W0..2", "W0..3", "W0..4", "W0..5", "W0..6", "Full 64B"] },
+      { "name": "refill_commit_valid",      "wave": "0........10." },
+      { "name": "io_cpu_resp_valid (OLD)",  "wave": "0.........10", "node": "..........b" },
+      { "name": "io_cpu_resp_bits_data",    "wave": "x.........3x", "data": ["Word 0"] },
+      { "name": "CPU Pipeline (OLD)",       "wave": "4.........5.", "data": ["STALL (9+ Cycles)", "RUN"] }
+    ],
+    {},
+    [
+      "NEW RTL (Step 1: CWF + Direct Beat-to-BRAM)",
+      { "name": "crit_word_match (G3)",     "wave": "010........." },
+      { "name": "cwf_resp_valid (G5b)",     "wave": "010.........", "node": ".a" },
+      { "name": "mshr_cpu_replied_q[d_id]", "wave": "0.1......0.." },
+      { "name": "data_array WE (Direct)",   "wave": "01.......0.." },
+      { "name": "data_array wr_word[2:0]",  "wave": "x========x..", "data": ["B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7"] },
+      { "name": "io_cpu_resp_valid (NEW)",  "wave": "010........." },
+      { "name": "io_cpu_resp_bits_data",    "wave": "x5x.........", "data": ["Word 0"] },
+      { "name": "CPU Pipeline (NEW)",       "wave": "45..........", "data": ["WAIT", "RUN Immediately (Saved 9+ Cycles!)"] }
+    ]
+  ],
+  "edge": [
+    "a~>b Saved 9+ Cycles!"
+  ],
+  "head": {
+    "text": "Step 1 Waveform (Exact RTL Signals): Old r_shared_data_q + refill_line_buf vs. New CWF Bypass",
+    "tick": 0
+  },
+  "config": {
+    "hscale": 2
+  }
+}

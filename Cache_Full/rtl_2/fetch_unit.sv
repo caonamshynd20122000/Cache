@@ -1,4 +1,4 @@
-`timescale 1ps/1ps
+`timescale 1ns/100ps
 
 module fetch_unit #(
     parameter TOTAL_SIZE                = 1024,
@@ -92,7 +92,7 @@ empty_tracker  (.clk                     (clk),
                  .idx                    (empty_idx));
 
 cam            #(.ADDR_WIDTH             ($clog2(SIZE)),
-                 .SLICE_WIDTH            (_TAG_BITS+_LINE_BITS),
+                 .SLICE_WIDTH            (4),
                  .DATA_WIDTH             (_TAG_BITS+_LINE_BITS),
                  .CAM_STYLE              ("BRAM"))
 tag_buffer      (.clk                    (clk),
@@ -147,9 +147,14 @@ generate
         assign start[i]     = new_req && (|lifetime[i]);
         assign refresh[i]   = allocate[i] || hit[i];
 
-        always_ff @( clk ) begin
-            allocate[i] <= (empty_idx  == i) && (cur_state == STATE_PREFETCH) && req_done_keep && (next_state == STATE_IDLE);
-            hit[i]      <= (match_addr == i) && (cur_state == STATE_COMPARE) && match;
+        always_ff @(posedge clk or negedge rst_n) begin
+            if (!rst_n) begin
+                allocate[i] <= 1'b0;
+                hit[i]      <= 1'b0;
+            end else begin
+                allocate[i] <= (empty_idx  == i) && (cur_state == STATE_PREFETCH) && req_done_keep && (next_state == STATE_IDLE);
+                hit[i]      <= (match_addr == i) && (cur_state == STATE_COMPARE) && match;
+            end
         end
     end
 endgenerate
@@ -193,8 +198,8 @@ w_prefetch_rd_cam_edge  (.clk        (clk),
 ad_edge_detect          #(.EDGE(0))
 w_prefetch_erase_edge   (.clk        (clk),
                          .rst        (!rst_n),
-                         .signal_in  (w_prefetch_rd_cam),
-                         .signal_out (w_prefetch_rd_cam_click));
+                         .signal_in  (w_prefetch_erase),
+                         .signal_out (w_prefetch_erase_click));
 
 ad_edge_detect          #(.EDGE(0))
 w_prefetch_wr_cam_edge  (.clk        (clk),
@@ -245,11 +250,11 @@ wr_mem_counter          (.clk           (clk),
                          .done          (wr_cam_done));
 
 // Data array
-logic                       en;
-logic                       wren;
-logic [$clog2(SIZE)-1 : 0]  mem_addr;
-logic [_BLOCK_SIZE-1 : 0]   mem_in_data;
-logic [_BLOCK_SIZE-1 : 0]   mem_out_data;
+logic                           en;
+logic [(_BLOCK_SIZE/8)-1 : 0]   wren;
+logic [$clog2(SIZE)-1 : 0]      mem_addr;
+logic [_BLOCK_SIZE-1 : 0]       mem_in_data;
+logic [_BLOCK_SIZE-1 : 0]       mem_out_data;
 
 mem_model #(.MEM_WIDTH (_BLOCK_SIZE),
             .MEM_DEPTH (SIZE))
@@ -340,11 +345,11 @@ always_comb begin
 
     write_addr      =   0;
     write_data      =   0;
-    write_data      =   0;
+    write_delete    =   0;
     write_enable    =   0;
     compare_data    =   0;
 
-    wren            =   0;
+    wren            =   '0;
     en              =   0;
     mem_addr        =   0;
     mem_in_data     =   0;
@@ -367,7 +372,7 @@ always_comb begin
             if(in_valid) begin
                 compare_data    =   in_addr[ADDR_SIZE-1 : _OFFSET_BITS];
                 next_state      =   STATE_COMPARE;
-            end else if (empty)begin
+            end else if (empty && prefetch) begin
                 trans_out_addr  =   prev_addr + (1 << _OFFSET_BITS);
                 trans_valid     =   1;
                 next_state      =   STATE_PREFETCH;
@@ -385,7 +390,7 @@ always_comb begin
                                 mem_addr        =    empty_idx;
                                 mem_in_data     =   buffer_data;
                                 en              =   1;
-                                wren            =   1;
+                                wren            =   {(_BLOCK_SIZE/8){1'b1}};
                                 next_state      =   STATE_IDLE;
                             end else begin  
                                 write_addr      =   empty_idx;
@@ -414,8 +419,8 @@ always_comb begin
                     en          =   1;
                     if(w_compare_rd_mem_done) begin
                         next_state  =   STATE_IDLE;
-                        wren        =   1;
-                        for(integer j=0; j < _NUM_TRANSFER; j+=1) begin
+                        wren        =   {(_BLOCK_SIZE/8){1'b1}};
+                        for (int j = 0; j < _NUM_TRANSFER; j = j + 1) begin
                             if(j == prev_addr[_OFFSET_BITS-1 : $clog2(DATA_SIZE/8)]) begin
                                 mem_in_data[(j+1)*DATA_SIZE-1 -: DATA_SIZE] =   in_data_keep;
                             end else begin

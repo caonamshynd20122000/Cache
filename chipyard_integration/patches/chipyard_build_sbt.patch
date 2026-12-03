@@ -1,0 +1,42 @@
+diff --git a/build.sbt b/build.sbt
+index f56621cc..f53313da 100644
+--- a/build.sbt
++++ b/build.sbt
+@@ -179,7 +179,7 @@ lazy val chipyard = {
+     Seq(
+       testchipip, rocketchip, boom, rocketchip_blocks, rocketchip_inclusive_cache,
+       icenet, tracegen,
+-      constellation, barf, shuttle, rerocc,
++      constellation, barf, shuttle, rerocc, vtcpu
+     ).map(sbt.Project.projectToRef) ++
+     (if (useChisel7) Seq() else Seq(sbt.Project.projectToRef(firrtl2_bridge))) ++
+     (if (useChisel7) Seq() else Seq(sbt.Project.projectToRef(dsptools), sbt.Project.projectToRef(rocket_dsp_utils)))
+@@ -220,6 +220,7 @@ lazy val chipyard = {
+       if (useChisel7) file("tools/stage-chisel7/src/main/scala")
+       else file("tools/stage/src/main/scala")
+     })
++    .settings(Compile / unmanagedSourceDirectories += file("generators/VtCPU/chipyard"))
+     .settings(dspExcludeSettings: _*)
+ 
+   // Optional modules discovered via initialized submodules (no env or manifest)
+@@ -238,7 +239,7 @@ lazy val chipyard = {
+     "caliptra-aes-acc" -> caliptra_aes,
+     "compress-acc" -> compressacc,
+     "mempress" -> mempress,
+-    "fft-generator" -> fft_generator
++    "fft-generator" -> fft_generator,
+   )
+ 
+   // Discover optional modules if their submodule is initialized
+@@ -339,6 +340,11 @@ lazy val cva6 = withInitCheck((project in file("generators/cva6")), "cva6")
+   .settings(libraryDependencies ++= rocketLibDeps.value)
+   .settings(commonSettings)
+ 
++lazy val vtcpu = (project in file("generators/VtCPU"))
++  .settings(chiselSettings)
++  .settings(commonSettings)
++  .dependsOn(rocketchip, cde)
++
+ lazy val ara = withInitCheck((project in file("generators/ara")), "ara")
+   .dependsOn(rocketchip, shuttle)
+   .settings(libraryDependencies ++= rocketLibDeps.value)

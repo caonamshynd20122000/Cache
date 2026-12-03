@@ -1,7 +1,8 @@
 module ram_dp #
 (
     parameter DATA_WIDTH = 32,
-    parameter ADDR_WIDTH = 10
+    parameter ADDR_WIDTH = 10,
+    localparam B_WE_WIDTH = (DATA_WIDTH >= 8) ? (DATA_WIDTH / 8) : 1
 )
 (
     // port A
@@ -14,8 +15,8 @@ module ram_dp #
     // port B
     input  wire                   b_clk,
     //input  wire                   b_we,
-    //namcv10 added
-    input  wire [(DATA_WIDTH/8)-1 : 0] b_we,
+    //namcv10 added (supports both byte-masked DATA_WIDTH>=8 and sub-byte CAM slices)
+    input  wire [B_WE_WIDTH-1 : 0] b_we,
     input  wire [ADDR_WIDTH-1:0]  b_addr,
     input  wire [DATA_WIDTH-1:0]  b_din,
     output wire [DATA_WIDTH-1:0]  b_dout
@@ -65,10 +66,18 @@ end
 // end
 genvar b;
 generate
-    for (b = 0; b < DATA_WIDTH/8; b = b + 1) begin : g_ram_dp_b_write
+    if (DATA_WIDTH < 8) begin : g_ram_dp_b_narrow
         always @(posedge b_clk) begin
-            if (b_we[b]) begin
-                mem[b_addr][(b+1)*8-1 -: 8] <= b_din[(b+1)*8-1 -: 8];
+            if (b_we[0]) begin
+                mem[b_addr] <= b_din;
+            end
+        end
+    end else begin : g_ram_dp_b_bytes
+        for (b = 0; b < DATA_WIDTH/8; b = b + 1) begin : g_ram_dp_b_write
+            always @(posedge b_clk) begin
+                if (b_we[b]) begin
+                    mem[b_addr][(b+1)*8-1 -: 8] <= b_din[(b+1)*8-1 -: 8];
+                end
             end
         end
     end

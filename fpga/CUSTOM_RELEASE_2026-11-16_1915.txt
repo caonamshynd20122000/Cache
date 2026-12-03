@@ -1,0 +1,20 @@
+================================================================================
+VtCPU Custom L1 D-Cache ZCU102 FPGA Package
+Created: 2026-11-16 19:15:30 +07:00
+Bitstream Built: 2026-11-16 19:05:26 +07:00
+================================================================================
+
+1. Summary of Fixes & Timing Signoff:
+   - chip_top_zcu102_wrapper.sv: ar_id_fifo, aw_id_fifo, soc_rst_cnt
+   - TLROM.sv: BootROM delay loop reduced to 4 iterations
+   - Pre-opt hook (remove_unread_pre_opt.tcl): strips dummy VtCPU_unread cells
+   - Vivado impl_1 Timing: WNS = +0.507 ns (TNS = 0.000), WHS = +0.010 ns (THS = 0.000), 0 Errors
+
+2. Included Files:
+   - Cache/fpga/CUSTOM_RELEASE_2026-11-16_1915.txt
+   - Cache/fpga/vtcpu_custom_cache_zcu102_directboot.bit
+   - Cache/fpga/vtcpu_custom_cache_zcu102.bit
+   - Cache/fpga/psu_init.tcl
+   - Cache/fpga/benchmarks/
+   - Cache/fpga/vivado_vtcpu_custom/vtcpu_custom_cache_zcu102.runs/impl_1/chip_top_zcu102_wrapper_routed.dcp
+================================================================================

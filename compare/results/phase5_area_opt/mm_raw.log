@@ -1,0 +1,10 @@
+C0: reg block 4x5x6, cache block 24x25x24
+C0: 24428 instructions
+C0: 43651 cycles
+C0: 28800 flops
+C0: 659 Mflops @ 1 GHz
+[UART] UART0 is here (stdin/stdout).
+- /data/namcv10/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.VtSingleCPUV2VerilatorConfig/gen-collateral/TestDriver.v:158: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.052 2026-09-05
+- Verilator: $finish at 2ms; walltime 123.026 s; speed 16.690 us/s
+- Verilator: cpu 122.942 s on 1 threads; allocated 13 MB

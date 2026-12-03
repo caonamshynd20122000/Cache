@@ -1,0 +1,3 @@
+Total_Accesses=169064
+Cache_Misses=44
+Stall_Cycles=197

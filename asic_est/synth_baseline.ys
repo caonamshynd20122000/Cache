@@ -1,0 +1,9 @@
+read_verilog /data/namcv10/Cache/asic_est/baseline_dcache.v
+blackbox split_array_0_0_0_ext array_0_0_0_ext split_tag_array_ext tag_array_ext
+hierarchy -check -top NonBlockingDCache
+synth -top NonBlockingDCache
+dfflibmap -liberty /data/namcv10/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib
+abc -liberty /data/namcv10/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib -D 5000
+opt_clean -purge
+stat -liberty /data/namcv10/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib
+write_verilog -noattr -noexpr /data/namcv10/Cache/asic_est/baseline_synth.v

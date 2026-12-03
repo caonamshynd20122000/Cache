@@ -1,0 +1,48 @@
+# ==============================================================================
+# VtCPU + Custom Non-Blocking L1 D-Cache (.gitignore)
+# Keeps GitHub repository lightweight (<50 MB, zero files >10 MB)
+# ==============================================================================
+
+# OS / Editor / Python / Sim temp files
+.DS_Store
+*~
+*.bak
+*.bak_*
+*.swp
+__pycache__/
+*.pyc
+*.vvp
+*.vcd
+*.fst
+perf_results.txt
+
+# Xilinx / Vivado temp, runs, checkpoints, bitstreams & large archives
+.Xil/
+vivado*.log
+vivado*.jou
+vivado*.str
+*.bit
+*.dcp
+*.ltx
+*.xsa
+*.zip
+*.tar.gz
+
+# Heavy local build directories & old RTL backups
+VtCPU/target/
+Cache_Full/Tech/
+Cache_Full/rtl_backup_original/
+Cache_Full/rtl_2_backup_original/
+Cache_Full/rtl_2_backup_v5/
+Cache_Full/rtl_2/tag_array.v.bak_v4
+compare/obj_*/
+compare/backups/
+compare/*.log
+fpga/vivado_vtcpu_baseline/
+fpga/vivado_vtcpu_custom/
+fpga/sim_xsim/
+fpga/vivado_build_bitstream*.log
+
+# Heavy generated ASIC gate-level netlists & logs (keep .ys/.tcl scripts)
+asic_est/*.v
+asic_est/*.log

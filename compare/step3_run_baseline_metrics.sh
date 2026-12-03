@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Step 3: Run Baseline Simulation and Calculate Extended Performance Metrics
+# Prints:
+#   1. Raw Test Execution Output (Standard Benchmark Output)
+#   2. Standard Core & Simulation Metrics (Cycles, Instructions, IPC, CPI, Walltime)
+#   3. Extended Memory & Cache Metrics (Accesses, Hits, Misses, Miss Rate, Stalls, AMAT)
+# ==============================================================================
+set -eo pipefail
+
+CHIPYARD_DIR="/data/namcv10/chipyard"
+CONFIG="${1:-VtSingleCPUV2VerilatorConfig}"
+BMARK="${2:-dhrystone}"
+
+BMARK_DIR="${CHIPYARD_DIR}/.conda-env/riscv-tools/riscv64-unknown-elf/share/riscv-tests/benchmarks"
+BINARY="${BMARK_DIR}/${BMARK}.riscv"
+
+SIM_DIR="${CHIPYARD_DIR}/sims/verilator"
+SIMULATOR="${SIM_DIR}/simulator-chipyard.harness-${CONFIG}"
+OUT_DIR="/data/namcv10/Cache/compare/results/baseline"
+
+mkdir -p "${OUT_DIR}"
+
+echo "===================================================================="
+echo " [Step 3] Running Simulation & Performance Profiling"
+echo " Simulator: ${SIMULATOR}"
+echo " Config:    ${CONFIG}"
+echo " Benchmark: ${BMARK} (${BINARY})"
+echo " Output:    ${OUT_DIR}"
+echo "===================================================================="
+
+if [ ! -f "${SIMULATOR}" ]; then
+    echo "[-] Error: Simulator binary not found at ${SIMULATOR}." >&2
+    exit 1
+fi
+
+if [ ! -f "${BINARY}" ]; then
+    echo "[-] Error: Benchmark binary not found at ${BINARY}." >&2
+    exit 1
+fi
+
+# 1. Environment Activation
+set +u
+for p in "/data/namcv10/miniforge3" "/home/namcv10/miniforge3" "${HOME}/miniforge3"; do
+    if [ -f "${p}/etc/profile.d/conda.sh" ]; then
+        export PATH="${p}/bin:${PATH}"
+        source "${p}/etc/profile.d/conda.sh"
+        break
+    fi
+done
+source "${CHIPYARD_DIR}/env.sh"
+
+# 2. Run simulation
+echo ""
+echo "[+] Step 3.1: Running simulation (executing benchmark binary)..."
+RAW_FILE="${OUT_DIR}/${BMARK}_raw.log"
+
+cd "${SIM_DIR}"
+rm -f perf_results.txt
+
+# Run simulator synchronously: output stream is displayed live and saved directly
+"${SIMULATOR}" +permissive +max-cycles=20000000 +permissive-off "${BINARY}" 2>&1 | tee "${RAW_FILE}"
+
+# Backup hardware perf_results.txt
+if [ -f "${SIM_DIR}/perf_results.txt" ]; then
+    cp "${SIM_DIR}/perf_results.txt" "${OUT_DIR}/${BMARK}_perf_results.txt"
+fi
+
+# 3. Print comprehensive performance report
+echo ""
+export BMARK="${BMARK}"
+export OUT_DIR="${OUT_DIR}"
+python3 - << 'EOF'
+import sys, re, os
+
+bmark = os.environ.get("BMARK", "dhrystone")
+out_dir = os.environ.get("OUT_DIR", "/data/namcv10/Cache/compare/results/baseline")
+raw_file = f"{out_dir}/{bmark}_raw.log"
+perf_file = f"{out_dir}/{bmark}_perf_results.txt"
+
+all_lines = []
+if os.path.exists(raw_file):
+    with open(raw_file, "r") as f:
+        all_lines = f.readlines()
+
+# --- 1. Parse Simulation Output & UART Logs ---
+status = "COMPLETED"
+total_sim_cycles = 0
+walltime_sec = 0.0
+sim_speed = "N/A"
+instret = 0
+cycles_app = 0
+bench_custom_lines = []
+
+for line in all_lines:
+    s = line.strip()
+    if any(k in s for k in ["Microseconds", "Dhrystones per Second", "flops", "instructions", "cycles", "reg block"]):
+        if not s.startswith("-"):
+            bench_custom_lines.append(s)
+    if "PASSED" in s:
+        status = "PASSED"
+    m_sim = re.search(r"Completed after\s+(\d+)\s+simulation cycles", s)
+    if m_sim:
+        total_sim_cycles = int(m_sim.group(1))
+    m_inst = re.search(r"minstret\s*=\s*(\d+)", s) or re.search(r"C0:\s*(\d+)\s+instructions", s)
+    if m_inst:
+        instret = int(m_inst.group(1))
+    m_cyc = re.search(r"mcycle\s*=\s*(\d+)", s) or re.search(r"C0:\s*(\d+)\s+cycles", s)
+    if m_cyc:
+        cycles_app = int(m_cyc.group(1))
+    m_wall = re.search(r"walltime\s+([0-9.]+)\s*s", s)
+    if m_wall:
+        walltime_sec = float(m_wall.group(1))
+    m_speed = re.search(r"speed\s+([0-9.]+\s*\w+/s)", s)
+    if m_speed:
+        sim_speed = m_speed.group(1)
+
+# Fallback cycles if app didn't explicitly print mcycle
+effective_cycles = cycles_app if cycles_app > 0 else total_sim_cycles
+ipc = (instret / effective_cycles) if (instret > 0 and effective_cycles > 0) else 0.0
+cpi = (effective_cycles / instret) if (instret > 0 and effective_cycles > 0) else 0.0
+
+# --- 2. Parse Hardware Performance Counters ---
+total_accesses = 0
+cache_misses = 0
+stall_cycles = 0
+
+if os.path.exists(perf_file):
+    with open(perf_file, "r") as f:
+        for line in f:
+            if line.startswith("Total_Accesses="):
+                total_accesses = int(line.split("=")[1].strip())
+            elif line.startswith("Cache_Misses="):
+                cache_misses = int(line.split("=")[1].strip())
+            elif line.startswith("Stall_Cycles="):
+                stall_cycles = int(line.split("=")[1].strip())
+
+cache_hits = total_accesses - cache_misses
+miss_rate = (cache_misses / total_accesses * 100) if total_accesses > 0 else 0.0
+hit_rate = 100.0 - miss_rate if total_accesses > 0 else 0.0
+
+# Rocket L1 D$ baseline timing
+L1_HIT_LATENCY = 1.0 # Pipelined hit latency (cycles)
+avg_miss_penalty = (stall_cycles / cache_misses) if cache_misses > 0 else 0.0
+amat = L1_HIT_LATENCY + ((miss_rate / 100.0) * avg_miss_penalty)
+
+# ==============================================================================
+# PRINT FORMATTED RESULTS
+# ==============================================================================
+
+print("=" * 68)
+print("              SECTION 1: BENCHMARK APPLICATION OUTPUT")
+print("=" * 68)
+if bench_custom_lines:
+    for l in dict.fromkeys(bench_custom_lines):
+        print(f"  {l}")
+else:
+    print("  (No direct benchmark console output)")
+
+print("")
+print("=" * 68)
+print("              SECTION 2: STANDARD PERFORMANCE METRICS")
+print("=" * 68)
+print(f"  Benchmark Name:              {bmark}")
+print(f"  Execution Status:            {status}")
+print(f"  Retired Instructions (inst): {instret:,}")
+print(f"  Execution Cycles (mcycle):   {effective_cycles:,}")
+print(f"  Instructions Per Cycle (IPC):{ipc:.4f}")
+print(f"  Cycles Per Instruction (CPI):{cpi:.4f}")
+print(f"  Verilator Walltime:          {walltime_sec:.2f} s")
+print(f"  Simulation Speed:            {sim_speed}")
+
+print("")
+print("=" * 68)
+print("              SECTION 3: EXTENDED MEMORY & CACHE METRICS")
+print("=" * 68)
+print(f"  L1 D$ Total Memory Accesses: {total_accesses:,}")
+print(f"  L1 D$ Cache Hits:            {cache_hits:,}  ({hit_rate:.2f}%)")
+print(f"  L1 D$ Cache Misses:          {cache_misses:,}  ({miss_rate:.2f}%)")
+print(f"  Memory Pipeline Stall Cycles:{stall_cycles:,}")
+print(f"  L1 Hit Latency (base):       {L1_HIT_LATENCY:.1f} cycle")
+print(f"  Average Miss Penalty:        {avg_miss_penalty:.2f} cycles")
+print(f"  --> AMAT (Avg Memory Access):{amat:.3f} cycles")
+print("=" * 68)
+
+# Save to CSV
+summary_file = f"{out_dir}/{bmark}_summary.csv"
+with open(summary_file, "w") as f:
+    f.write("metric,value\n")
+    f.write(f"benchmark,{bmark}\n")
+    f.write(f"status,{status}\n")
+    f.write(f"instructions,{instret}\n")
+    f.write(f"cycles,{effective_cycles}\n")
+    f.write(f"ipc,{ipc:.4f}\n")
+    f.write(f"cpi,{cpi:.4f}\n")
+    f.write(f"walltime_sec,{walltime_sec:.2f}\n")
+    f.write(f"total_accesses,{total_accesses}\n")
+    f.write(f"cache_hits,{cache_hits}\n")
+    f.write(f"cache_misses,{cache_misses}\n")
+    f.write(f"miss_rate_pct,{miss_rate:.4f}\n")
+    f.write(f"stall_cycles,{stall_cycles}\n")
+    f.write(f"avg_miss_penalty_cycles,{avg_miss_penalty:.4f}\n")
+    f.write(f"amat_cycles,{amat:.4f}\n")
+print(f"[✓] Saved complete metrics to: {summary_file}\n")
+EOF

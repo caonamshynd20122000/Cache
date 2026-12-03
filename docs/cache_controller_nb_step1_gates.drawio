@@ -1,0 +1,294 @@
+<mxfile host="app.diagrams.net" modified="2026-11-17T09:57:00.000Z" agent="Antigravity" version="24.0.0" type="device">
+  <diagram id="step1_old_vs_new" name="Step1_Gate_Level_Old_vs_New">
+    <mxGraphModel dx="2300" dy="1650" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2500" pageHeight="1750" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== TOP HALF: OLD ARCHITECTURE (EXACT RTL SIGNALS) ==================== -->
+        <mxCell id="old_box" value="MẠCH CŨ HIỆN TẠI (OLD RTL): cache_system_tl_top.sv → cache_controller_nb.v → l1_dcache_wrapper.sv (2 lớp đệm 512-bit + Đợi đủ 8 Beat + Drain nền)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#333333;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="2420" height="770" as="geometry" />
+        </mxCell>
+
+        <!-- Inputs Old -->
+        <mxCell id="o_in_dvalid" value="[cache_system_tl_top.sv]&#xa;mem_d_valid (1b)&#xa;mem_d_ready (1b)&#xa;is_grant_d (1b)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="o_in_ddata" value="[cache_system_tl_top.sv]&#xa;mem_d_data[63:0]&#xa;(64-bit TileLink D Bus)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=11;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="60" y="340" width="180" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="o_in_mshr" value="[cache_controller_nb.v]&#xa;mshr_deq_addr[5:3] (3b)&#xa;mshr_deq_source[6:0] (7b)&#xa;[l1_dcache_wrapper.sv]&#xa;tag_addr_lo_tbl / tag_size_tbl / tag_signed_tbl"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#000000;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="540" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="o_in_bram" value="[l1_dcache_wrapper.sv]&#xa;s2_hit_resp_data_q[63:0]&#xa;(từ cache_s1_fast_rdata)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="665" width="200" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Gate G1 Old: AND3 -->
+        <mxCell id="o_g1" value="G1: AND3&#xa;d_grant_fire =&#xa;mem_d_valid &amp; mem_d_ready&#xa;&amp; is_grant_d" style="shape=or;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="290" y="80" width="160" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- 3-bit Counter FF + Adder Old -->
+        <mxCell id="o_cnt_ff" value="r_beat_q[d_id][2:0]&#xa;(3x FDRE / MSHR)&#xa;CE = d_grant_fire&#xa;R = !rst_n | d_last_beat"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="80" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="o_adder" value="3-bit Incrementer (+1)&#xa;r_beat_q[d_id] + 3'd1&#xa;(cache_system_tl_top.sv:376)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="500" y="190" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- Gate G2 Old: AND4 Last Beat -->
+        <mxCell id="o_g2" value="G2: d_last_beat&#xa;(mem_d_opcode==TL_D_GRANT)&#xa;|| (r_beat_q[d_id] == 3'd7)"
+        style="shape=or;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="65" width="210" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- Old Commit & Drain State -->
+        <mxCell id="o_fsm" value="r_state_q[d_id] &amp; Commit&#xa;Cy 1..8: R_RECV_GRANT&#xa;Cy 9: refill_commit_valid &amp; return_ready&#xa;Cy 10+: mshr_deq_valid (Dequeue)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="60" width="260" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- 512-bit FF Buffer 1: r_shared_data_q -->
+        <mxCell id="o_buf1_box" value="Lớp 1: r_shared_data_q[511:0] (512x FDRE)&#xa;[cache_system_tl_top.sv:238, 370]&#xa;r_shared_data_q[r_beat_q[d_id]*64 +: 64] &lt;= mem_d_data"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#000000;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="500" y="300" width="370" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- 512-bit FF Buffer 2: refill_line_buf -->
+        <mxCell id="o_buf2_box" value="Lớp 2: refill_line_buf[511:0] (512x FDRE)&#xa;[cache_controller_nb.v:204, 369]&#xa;return_commit: refill_line_buf &lt;= return_data&#xa;(refill_commit_data) + refill_wr_beat_q (0..7) rút vào BRAM"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#000000;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="920" y="280" width="380" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Data BRAM Old -->
+        <mxCell id="o_bram" value="data_array (8x RAMB36 - 32KB)&#xa;Ghi nền từng beat bởi refill_wr_beat_q (Cy 9..16)&#xa;khi refill_drain_busy_q == 1"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="450" width="380" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- 8-to-1 MUX 64-bit Old -->
+        <mxCell id="o_mux8" value="8-to-1 MUX (64-bit)&#xa;[cache_controller_nb.v]&#xa;refill_word_data[63:0] từ&#xa;refill_line_buf theo&#xa;mshr_deq_addr[5:3]&#xa;(256x LUT6 + 128x MUXF7)"
+        style="shape=trapezoid;perimeter=trapezoidPerimeter;whiteSpace=wrap;html=1;fixedSize=1;direction=south;fillColor=#F8CECC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1370" y="290" width="210" height="220" as="geometry" />
+        </mxCell>
+
+        <!-- out_data & resp_raw_mux Old -->
+        <mxCell id="o_mux2" value="resp_raw_mux[63:0]&#xa;[l1_dcache_wrapper.sv:707]&#xa;s2_hit_resp_valid_q ?&#xa;  s2_hit_resp_data_q :&#xa;  cache_resp_data&#xa;(từ out_data / d_data)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1650" y="410" width="200" height="125" as="geometry" />
+        </mxCell>
+
+        <!-- Load Aligner Old -->
+        <mxCell id="o_align" value="format_resp_data(...)&#xa;[l1_dcache_wrapper.sv:727]&#xa;(resp_raw_mux, resp_addr_lo_mux,&#xa;resp_size_mux, resp_signed_mux)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1920" y="425" width="230" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- OR Resp Valid Old -->
+        <mxCell id="o_or_resp" value="io_cpu_resp_valid&#xa;[l1_dcache_wrapper.sv:723]&#xa;s2_hit_resp_valid_q ||&#xa;cache_cpu_resp_deliver || ..."
+        style="shape=xor;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1930" y="180" width="210" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- Outputs Old -->
+        <mxCell id="o_out_data" value="io_cpu_resp_bits_data[63:0]&#xa;(Trả về CPU ở Chu kỳ 10+)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#000000;fontSize=11;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="2210" y="445" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="o_out_val" value="io_cpu_resp_valid (1b)&#xa;(Trễ 9+ chu kỳ nếu cần Beat 0)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#000000;fontSize=11;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="2210" y="190" width="210" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Edges Old -->
+        <mxCell id="oe1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_in_dvalid" target="o_g1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe2" value="d_grant_fire" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_g1" target="o_cnt_ff"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="o_cnt_ff" target="o_adder"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="o_adder" target="o_cnt_ff"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe5" value="r_beat_q[d_id]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_cnt_ff" target="o_g2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe6" value="r_beat_q[d_id]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_cnt_ff" target="o_buf1_box"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe7" value="d_last_beat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_g2" target="o_fsm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe8" value="mem_d_data[63:0]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="o_in_ddata" target="o_buf1_box"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe9" value="refill_commit_data[511:0]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="o_buf1_box" target="o_buf2_box"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe10" value="refill_wr_beat_q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_buf2_box" target="o_bram"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe11" value="512-bit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="o_buf2_box" target="o_mux8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe12" value="SEL=mshr_deq_addr[5:3]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_in_mshr" target="o_mux8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe13" value="cache_resp_data (out_data)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="o_mux8" target="o_mux2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe14" value="s2_hit_resp_data_q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_in_bram" target="o_mux2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe15" value="cache_cpu_resp_deliver (Cy 10+)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#B85450;" edge="1" parent="1" source="o_fsm" target="o_or_resp"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe16" value="resp_raw_mux[63:0]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="o_mux2" target="o_align"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="o_align" target="o_out_data"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="o_or_resp" target="o_out_val"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+
+        <!-- ==================== BOTTOM HALF: NEW ARCHITECTURE (STEP 1 CWF + EXACT RTL) ==================== -->
+        <mxCell id="new_box" value="MẠCH MỚI ĐỀ XUẤT (NEW - BƯỚC 1): CWF Bypass từ mem_d_data → format_resp_data &amp; Direct Beat-to-BRAM (Xóa r_shared_data_q &amp; refill_line_buf 512-bit)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="830" width="2420" height="870" as="geometry" />
+        </mxCell>
+
+        <!-- Inputs New -->
+        <mxCell id="n_in_dvalid" value="[cache_system_tl_top.sv]&#xa;mem_d_valid (1b)&#xa;mem_d_ready (1b)&#xa;is_grant_d (1b)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="890" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n_in_mshr" value="[cache_system_tl_top / MSHR]&#xa;r_addr_q[d_id][5:3] (3b)&#xa;[NEW] mshr_is_load[d_id] (1b)&#xa;[NEW] mshr_req_tag[d_id][6:0]&#xa;[l1_dcache_wrapper.sv]&#xa;tag_addr_lo_tbl / tag_size_tbl&#xa;/ tag_signed_tbl[mshr_req_tag]"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1090" width="210" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="n_in_s2" value="[l1_dcache_wrapper.sv]&#xa;s2_hit_resp_valid_q (1b)&#xa;s2_hit_resp_addr_lo_q[2:0]&#xa;s2_hit_resp_size_q[1:0]&#xa;s2_hit_resp_signed_q (1b)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1250" width="210" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="n_in_ddata" value="[cache_system_tl_top.sv]&#xa;mem_d_data[63:0]&#xa;(auto_out_d_bits_data)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=11;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="60" y="1430" width="180" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="n_in_bram" value="[l1_dcache_wrapper.sv]&#xa;s2_hit_resp_data_q[63:0] /&#xa;cache_resp_data[63:0]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1530" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- G1 New: AND3 -->
+        <mxCell id="n_g1" value="G1: AND3&#xa;d_grant_fire =&#xa;mem_d_valid &amp; mem_d_ready&#xa;&amp; is_grant_d" style="shape=or;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="290" y="885" width="160" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- 3-bit Counter FF + Adder New -->
+        <mxCell id="n_cnt_ff" value="r_beat_q[d_id][2:0]&#xa;(3x FDRE / MSHR)&#xa;CE = d_grant_fire&#xa;R = !rst_n | d_last_beat"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="880" width="180" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="n_adder" value="3-bit Incrementer (+1)&#xa;r_beat_q[d_id] + 3'd1"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="500" y="990" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Direct Beat-to-BRAM Write New -->
+        <mxCell id="n_bram" value="data_array (8x RAMB36 - 32KB)&#xa;Ghi Trực Tiếp Từng Beat 64-bit:&#xa;ADDR_WR = {r_addr_q[d_id][11:6], r_beat_q[d_id][2:0]}&#xa;WE = d_grant_fire (Way = mshr_fill_way)&#xa;DIN[63:0] = mem_d_data[63:0]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#000000;fontSize=10;fontStyle=1;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="760" y="870" width="380" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- G2 New: 3x XNOR2 gates -->
+        <mxCell id="n_xnor0" value="G2a: XNOR2&#xa;eq[0] = ~(r_beat_q[d_id][0] ^ r_addr_q[d_id][3])" style="shape=xor;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="760" y="1010" width="260" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="n_xnor1" value="G2b: XNOR2&#xa;eq[1] = ~(r_beat_q[d_id][1] ^ r_addr_q[d_id][4])" style="shape=xor;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="760" y="1065" width="260" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="n_xnor2" value="G2c: XNOR2&#xa;eq[2] = ~(r_beat_q[d_id][2] ^ r_addr_q[d_id][5])" style="shape=xor;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="760" y="1120" width="260" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- G3 New: AND3 crit_word_match -->
+        <mxCell id="n_g3" value="G3 [NEW]: AND3&#xa;crit_word_match =&#xa;eq[2] &amp; eq[1] &amp; eq[0]&#xa;(G2+G3 = 1x LUT6)"
+        style="shape=or;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="1045" width="160" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- G4 & G5 Inverters -->
+        <mxCell id="n_inv_s2" value="G4: INV&#xa;~s2_hit_resp_valid_q"
+        style="shape=mxgraph.electrical.logic_gates.inverter_2;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="1245" width="160" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="n_inv_rep" value="G5a [NEW]: INV&#xa;~mshr_cpu_replied_q[d_id]"
+        style="shape=mxgraph.electrical.logic_gates.inverter_2;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="1310" width="180" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- G5b: AND5 cwf_resp_valid -->
+        <mxCell id="n_g5" value="G5b [NEW]: AND5 (1x LUT6)&#xa;cwf_resp_valid =&#xa;d_grant_fire &amp;&#xa;crit_word_match &amp;&#xa;mshr_is_load[d_id] &amp;&#xa;~s2_hit_resp_valid_q &amp;&#xa;~mshr_cpu_replied_q[d_id]"
+        style="shape=or;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="1095" width="210" height="145" as="geometry" />
+        </mxCell>
+
+        <!-- G6 & G7: 1x FDRE mshr_cpu_replied_q + OR2 -->
+        <mxCell id="n_g7_or" value="G7 [NEW]: OR2&#xa;cwf_resp_valid |&#xa;mshr_cpu_replied_q[d_id]" style="shape=xor;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;"
+        vertex="1" parent="1">
+          <mxGeometry x="1310" y="1310" width="175" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="n_g6_ff" value="G6 [NEW]: 1x FDRE / MSHR&#xa;mshr_cpu_replied_q[d_id]&#xa;D = G7_out, CE = 1'b1&#xa;R = mshr_do_alloc&#xa;Q = mshr_cpu_replied_q[d_id]"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="1385" width="210" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- G8: 64x MUX2 Data Bypass in l1_dcache_wrapper -->
+        <mxCell id="n_g8_mux" value="G8: resp_raw_mux[63:0] (64x LUT3)&#xa;[l1_dcache_wrapper.sv:707]&#xa;SEL = cwf_resp_valid:&#xa;  1: mem_d_data[63:0] (Bypass!)&#xa;  0: s2_hit_resp_data_q / cache_resp_data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1590" y="1430" width="280" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- G9: Control Bypass in l1_dcache_wrapper -->
+        <mxCell id="n_g9_mux" value="G9: resp_*_mux (6x LUT3)&#xa;[l1_dcache_wrapper.sv:714-720]&#xa;resp_tag_mux = cwf_resp_valid ? mshr_req_tag[d_id] : ...&#xa;resp_addr_lo_mux / resp_size_mux / resp_signed_mux&#xa;lấy từ tag_*_tbl[resp_tag_mux]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1590" y="1280" width="290" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Load Aligner New -->
+        <mxCell id="n_align" value="format_resp_data(...)&#xa;[l1_dcache_wrapper.sv:727]&#xa;(resp_raw_mux, resp_addr_lo_mux,&#xa;resp_size_mux, resp_signed_mux)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1950" y="1440" width="230" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- G10: OR cpu_resp_valid -->
+        <mxCell id="n_g10_or" value="G10: io_cpu_resp_valid&#xa;[l1_dcache_wrapper.sv:723]&#xa;s2_hit_resp_valid_q ||&#xa;cwf_resp_valid ||&#xa;cache_cpu_resp_deliver || ..."
+        style="shape=xor;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1950" y="1120" width="220" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Outputs New -->
+        <mxCell id="n_out_data" value="io_cpu_resp_bits_data[63:0]&#xa;(Trả về CPU ngay tại Beat khớp!)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="2230" y="1455" width="205" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n_out_val" value="io_cpu_resp_valid (1b)&#xa;(Giảm 2..9 chu kỳ Stall / Miss!)"
+        style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="2230" y="1140" width="205" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Edges New -->
+        <mxCell id="ne1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="n_in_dvalid" target="n_g1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne2" value="d_grant_fire" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="n_g1" target="n_cnt_ff"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_cnt_ff" target="n_adder"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_adder" target="n_cnt_ff"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne5" value="r_beat_q[d_id]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="n_cnt_ff" target="n_bram"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne6" value="r_beat_q[d_id][0]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_cnt_ff" target="n_xnor0"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne7" value="r_beat_q[d_id][1]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_cnt_ff" target="n_xnor1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne8" value="r_beat_q[d_id][2]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_cnt_ff" target="n_xnor2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne9" value="r_addr_q[d_id][5:3]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_in_mshr" target="n_xnor1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_xnor0" target="n_g3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_xnor1" target="n_g3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_xnor2" target="n_g3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne13" value="crit_word_match" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="n_g3" target="n_g5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne14" value="d_grant_fire" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="n_g1" target="n_g5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne15" value="mshr_is_load[d_id]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_in_mshr" target="n_g5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_in_s2" target="n_inv_s2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_inv_s2" target="n_g5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_g6_ff" target="n_inv_rep"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_inv_rep" target="n_g5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne20" value="cwf_resp_valid" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#006600;" edge="1" parent="1" source="n_g5" target="n_g7_or"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#000000;" edge="1" parent="1" source="n_g7_or" target="n_g6_ff"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne22" value="cwf_resp_valid (SEL)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.5;strokeColor=#006600;" edge="1" parent="1" source="n_g5" target="n_g8_mux"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne23" value="cwf_resp_valid (SEL)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#006600;" edge="1" parent="1" source="n_g5" target="n_g9_mux"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne24" value="cwf_resp_valid" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.5;strokeColor=#006600;" edge="1" parent="1" source="n_g5" target="n_g10_or"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne25" value="mem_d_data[63:0] (Direct Bypass)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#006600;" edge="1" parent="1" source="n_in_ddata" target="n_g8_mux"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne26" value="mem_d_data[63:0] (Direct Write)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.5;strokeColor=#000000;" edge="1" parent="1" source="n_in_ddata" target="n_bram"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne27" value="s2_hit_resp_data_q / cache_resp_data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="n_in_bram" target="n_g8_mux"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne28" value="resp_raw_mux[63:0]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="n_g8_mux" target="n_align"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne29" value="resp_addr_lo/size/signed_mux" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#000000;" edge="1" parent="1" source="n_g9_mux" target="n_align"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=3;strokeColor=#000000;" edge="1" parent="1" source="n_align" target="n_out_data"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.5;strokeColor=#000000;" edge="1" parent="1" source="n_g10_or" target="n_out_val"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

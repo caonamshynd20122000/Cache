@@ -1,0 +1,15 @@
+metric,value
+benchmark,dhrystone
+status,COMPLETED
+instructions,213024
+cycles,280930
+ipc,0.7583
+cpi,1.3188
+walltime_sec,63.31
+total_accesses,169061
+cache_hits,169017
+cache_misses,44
+miss_rate_pct,0.0260
+stall_cycles,167
+avg_miss_penalty_cycles,3.7955
+amat_cycles,1.0010

@@ -1,0 +1,71 @@
+====================================================================================================
+TRACE CHI TIET DUONG DI RESET TU WRAPPER DEN CVA6 CORE (VtCPU) TREN ZCU102
+====================================================================================================
+Ngay kiem tra: 2026-11-13
+Noi thuc hien: WS3 (/data/namcv10)
+
+1. TONG QUAN VE HE THONG RESET:
+----------------------------------------------------------------------------------------------------
+- Nguon reset: PS EMIO pl_resetn0 (Active-Low tu Zynq UltraScale+ PS).
+- Pushbutton ngoai (sys_rst): Noi vao ddr4 sys_rst (bi tie xuong 0 o wrapper), KHONG noi vao ChipTop.
+- CVA6 Core nhan reset: Active-Low (rst_ni).
+- Boot vector: 64'h10000 (dia chi BootROM).
+- CO THANH GHI DANG GIU CORE KHONG?: KHONG! Chipyard TileResetSetter la pass-through thuan tuy.
+  Core thoat reset hoan toan tu dong sau 3 chu ky clock uncore (fclk_clk0 50MHz) ke tu khi PS nha pl_resetn0 = 1.
+
+2. TRACE CHI TIET TUNG TANG NETLIST:
+----------------------------------------------------------------------------------------------------
+Tang 1: FPGA Wrapper (/data/namcv10/chipyard/fpga/chip_top_zcu102_wrapper.sv)
+  - Tin hieu reset:
+      wire soc_reset = ~pl_resetn0;  // pl_resetn0=1 (PS active) -> soc_reset=0 (Active-High SoC reset)
+  - Clock:
+      fclk_clk0 (50 MHz tu Zynq PS)
+  - Instance ChipTop chiptop_inst:
+      .clock_uncore (fclk_clk0),
+      .reset_io     (soc_reset),     // Active-High
+
+Tang 2: ChipTop (/data/namcv10/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.VtSingleCPUV2VerilatorConfig/gen-collateral/ChipTop.sv)
+  - Input port: reset_io (dong 93)
+  - Instance DigitalTop system:
+      .auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_clock (clock_uncore),
+      .auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_reset (reset_io),
+
+Tang 3: DigitalTop (/data/namcv10/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.VtSingleCPUV2VerilatorConfig/gen-collateral/DigitalTop.sv)
+  - Input: auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_reset
+  - Mach dong bo & phan phoi Reset:
+    a) ChipyardPRCICtrlClockSinkDomain chipyard_prcictrl_domain
+       - TileResetSetter reset_setter: Pass-through! (.auto_clock_out_reset = .auto_clock_in_reset)
+       - ClockGroupResetSynchronizer resetSynchronizer: ResetCatchAndSync_d3 (3-stage D-FF synchronizer).
+         Khi reset_io = 0, sau 3 chu ky fclk_clk0 (~60ns), sync reset duoc nha (ve 0).
+    b) ClockGroupAsyncResetCoercer -> ClockGroupCombiner -> ClockGroupAggregator_allClocks
+    c) SystemBus_sbus sbus:
+       - Xuat tin hieu: _sbus_auto_fixedClockNode_anon_out_1_reset
+    d) TilePRCIDomain tile_prci_domain (dong 1054):
+       - .auto_tap_clock_in_clock (_sbus_auto_fixedClockNode_anon_out_1_clock),
+       - .auto_tap_clock_in_reset (_sbus_auto_fixedClockNode_anon_out_1_reset)
+
+Tang 4: TilePRCIDomain (/data/namcv10/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.VtSingleCPUV2VerilatorConfig/gen-collateral/TilePRCIDomain.sv)
+  - Instance VtCPUTile element_reset_domain_VtCPU_tile (dong 93):
+      .clock (auto_tap_clock_in_clock),
+      .reset (auto_tap_clock_in_reset)
+
+Tang 5: VtCPUTile (/data/namcv10/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.VtSingleCPUV2VerilatorConfig/gen-collateral/VtCPUTile.sv)
+  - Instance VtCPU_top_flat core (dong 873-879):
+      .clk_i       (clock),
+      .rst_ni      (~reset),          // Dao active-high reset thanh active-low rst_ni!
+      .boot_addr_i (64'h10000),       // Boot truc tiep vao BootROM 0x10000!
+      .hart_id_i   ({63'h0, auto_hartid_in})
+
+3. KET LUAN CHO TEAM WS2:
+----------------------------------------------------------------------------------------------------
+1. VtCPU KHONG bi bat ky bit thanh ghi MMIO hay reset controller nao giu trong reset.
+2. Ngay khi PS giu `pl_resetn0 = 1` (Active-low release):
+   - `soc_reset` = 0.
+   - Sau 3 chu ky clock (60 ns), `core.rst_ni` len 1.
+   - CVA6 Core bat dau FETCH lenh ngay lap tuc tai dia chi `boot_addr_i = 0x10000`.
+3. Ly do duy nhat VtCPU dung hoat dong la do code BootROM o 0x10000 nhay toi lenh `wfi` (0x10034)
+   cho ngat tu CLINT ma ZCU102 hardware khong co agent phat ngat nay.
+4. GIAI PHAP TOI UU & CHINH XAC NHAT:
+   Ap dung BootROM ECO Patch (build_eco_bit.tcl / build_directboot.tcl) de sua 67 LUT6 cua BootROM
+   nhay thang toi DDR4 RAM 0x80000000 thay vi wfi. Khi do VtCPU se boot thang vao chuong trinh tren RAM!
+====================================================================================================

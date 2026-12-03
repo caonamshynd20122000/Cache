@@ -1,0 +1,36 @@
+================================================================================
+VtCPU Baseline ZCU102 FPGA Package
+Created: 2026-11-16 14:27:32 +07:00
+Bitstream Built: 2026-11-16 14:22:57 +07:00
+================================================================================
+
+1. Summary of Fixes Included:
+   - chip_top_zcu102_wrapper.sv:
+     * Added 16-entry ar_id_fifo and aw_id_fifo to preserve AXI4 ARID->RID and
+       AWID->BID (fixes TileLink/AXI4UserYanker deadlock at 0x80000000).
+     * Added 64-cycle soc_rst_cnt reset release gated by pl_resetn0 & c0_init_calib_complete.
+   - TLROM.sv:
+     * Reduced BootROM delay loop at 0x10000 from 65536 iterations to 4 iterations.
+   - Pre-opt_design hook (remove_unread_pre_opt.tcl):
+     * Strips dummy input-only VtCPU_unread black-box cells before opt_design.
+
+2. Post-Synthesis Functional Simulation (xsim) Verification (2026-11-16 10:55):
+   - Benchmark: benchmarks/vvadd_fpga.bin
+   - Result: PASS
+     * tohost[0x80001000]   = 0x0000000000000001
+     * mcycle[0x80001010]   = 3354 (0x0000000000000d1a)
+     * minstret[0x80001018] = 2416 (0x0000000000000970)
+
+3. Included Files:
+   - Cache/fpga/vtcpu_baseline_zcu102.bit
+   - Cache/fpga/benchmarks/
+   - Cache/fpga/remove_unread_pre_opt.tcl
+   - Cache/fpga/resume_impl_baseline.tcl
+   - Cache/fpga/rebuild_baseline_fast.tcl
+   - Cache/fpga/run_xsim_trace.sh
+   - Cache/fpga/sim_xsim/tb_chip_top_zcu102_wrapper.sv
+   - Cache/fpga/sim_xsim/work_baseline/xsim_trace.log
+   - chipyard/fpga/chip_top_zcu102_wrapper.sv
+   - chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.VtSingleCPUV2VerilatorConfig/gen-collateral/TLROM.sv
+   - chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.VtSingleCPUV2VerilatorConfig/gen-collateral/TLToAXI4.sv
+================================================================================
