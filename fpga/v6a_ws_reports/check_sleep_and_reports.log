@@ -1,0 +1,169 @@
+
+****** Vivado v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:34:34 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 10 12:21:32 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source /data/namcv10/Cache/fpga/verify_v6a_ws_routed.tcl
+# set script_dir [file normalize [file dirname [info script]]]
+# set default_dcp "${script_dir}/vivado_vtcpu_custom/vtcpu_custom_cache_zcu102.runs/impl_1/chip_top_zcu102_wrapper_routed.dcp"
+# set default_out "${script_dir}/v6a_ws_reports"
+# set dcp_path [expr {[llength $argv] >= 1 ? [lindex $argv 0] : $default_dcp}]
+# set out_dir  [expr {[llength $argv] >= 2 ? [lindex $argv 1] : $default_out}]
+# if {![file exists $dcp_path]} {
+#     puts "ERROR: Routed DCP not found: $dcp_path"
+#     exit 1
+# }
+# file mkdir $out_dir
+# puts "INFO: Opening routed checkpoint: $dcp_path"
+INFO: Opening routed checkpoint: /data/namcv10/Cache/fpga/vivado_vtcpu_custom/vtcpu_custom_cache_zcu102.runs/impl_1/chip_top_zcu102_wrapper_routed.dcp
+# open_checkpoint $dcp_path
+Command: open_checkpoint /data/namcv10/Cache/fpga/vivado_vtcpu_custom/vtcpu_custom_cache_zcu102.runs/impl_1/chip_top_zcu102_wrapper_routed.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00.03 ; elapsed = 00:00:00.03 . Memory (MB): peak = 1469.305 ; gain = 0.000 ; free physical = 7784 ; free virtual = 16870
+INFO: [Device 21-403] Loading part xczu9eg-ffvb1156-2-e
+Netlist sorting complete. Time (s): cpu = 00:00:01 ; elapsed = 00:00:01 . Memory (MB): peak = 2487.734 ; gain = 0.000 ; free physical = 6781 ; free virtual = 15668
+INFO: [Netlist 29-17] Analyzing 11152 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2024.2
+INFO: [Project 1-570] Preparing netlist for logic optimization
+WARNING: [Constraints 18-550] Could not create 'DRIVE' constraint because net 'zynq_ps_inst/zynq_ps_subsystem_i/mig_ddr4_0/inst/u_ddr4_mem_intfc/u_mig_ddr4_phy/cal_RESET_n[0]' is not directly connected to top level port. 'DRIVE' is ignored for synthesis but preserved for implementation.
+WARNING: [Constraints 18-550] Could not create 'SLEW' constraint because net 'zynq_ps_inst/zynq_ps_subsystem_i/mig_ddr4_0/inst/u_ddr4_mem_intfc/u_mig_ddr4_phy/cal_RESET_n[0]' is not directly connected to top level port. 'SLEW' is ignored for synthesis but preserved for implementation.
+WARNING: [Constraints 18-550] Could not create 'IBUF_LOW_PWR' constraint because net 'zynq_ps_inst/zynq_ps_subsystem_i/mig_ddr4_0/inst/u_ddr4_mem_intfc/u_mig_ddr4_phy/sys_clk_in' is not directly connected to top level port. 'IBUF_LOW_PWR' is ignored for synthesis but preserved for implementation.
+Read ShapeDB Complete: Time (s): cpu = 00:00:00.2 ; elapsed = 00:00:00.22 . Memory (MB): peak = 3177.414 ; gain = 18.750 ; free physical = 5955 ; free virtual = 14875
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Constraints 18-5170] The checkpoint was created with non-default parameter values which do not match the current Vivado settings.  Mismatching parameters are:
+  general.maxThreads
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00.13 ; elapsed = 00:00:00.14 . Memory (MB): peak = 3925.965 ; gain = 0.000 ; free physical = 5393 ; free virtual = 14324
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00.03 ; elapsed = 00:00:00.02 . Memory (MB): peak = 3925.965 ; gain = 0.000 ; free physical = 5393 ; free virtual = 14323
+Read PlaceDB: Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 4089.980 ; gain = 164.016 ; free physical = 5257 ; free virtual = 14191
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4089.980 ; gain = 0.000 ; free physical = 5257 ; free virtual = 14191
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:04 ; elapsed = 00:00:01 . Memory (MB): peak = 4238.020 ; gain = 148.039 ; free physical = 5020 ; free virtual = 13971
+Read Physdb Files: Time (s): cpu = 00:00:08 ; elapsed = 00:00:06 . Memory (MB): peak = 4238.020 ; gain = 312.055 ; free physical = 5017 ; free virtual = 13968
+Restored from archive | CPU: 8.930000 secs | Memory: 241.438141 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:09 ; elapsed = 00:00:06 . Memory (MB): peak = 4238.020 ; gain = 312.055 ; free physical = 4982 ; free virtual = 13933
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1704] No user IP repositories specified
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/tools/Xilinx/Vivado/2024.2/data/ip'.
+Netlist sorting complete. Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00.01 . Memory (MB): peak = 4238.020 ; gain = 0.000 ; free physical = 4935 ; free virtual = 13890
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 914 instances were transformed.
+  BUFG => BUFGCE: 1 instance 
+  DSP48E1 => DSP48E2 (DSP_ALU, DSP_A_B_DATA, DSP_C_DATA, DSP_MULTIPLIER, DSP_M_DATA, DSP_OUTPUT, DSP_PREADD, DSP_PREADD_DATA): 3 instances
+  DSP48E2 => DSP48E2 (DSP_ALU, DSP_A_B_DATA, DSP_C_DATA, DSP_MULTIPLIER, DSP_M_DATA, DSP_OUTPUT, DSP_PREADD, DSP_PREADD_DATA): 27 instances
+  IBUF => IBUF (IBUFCTRL, INBUF): 1 instance 
+  IBUFDS => IBUFDS (DIFFINBUF, IBUFCTRL): 1 instance 
+  IOBUFDS => IOBUFDS (DIFFINBUF, IBUFCTRL, INV, OBUFT(x2)): 2 instances
+  IOBUFE3 => IOBUFE3 (IBUFCTRL, INBUF, OBUFT_DCIEN): 18 instances
+  LUT6_2 => LUT6_2 (LUT5, LUT6): 31 instances
+  OBUFDS => OBUFDS_DUAL_BUF (INV, OBUF(x2)): 1 instance 
+  RAM16X1D => RAM32X1D (RAMD32(x2)): 25 instances
+  RAM16X1S => RAM32X1S (RAMS32): 160 instances
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 79 instances
+  RAM32M16 => RAM32M16 (RAMD32(x14), RAMS32(x2)): 339 instances
+  RAM32X1D => RAM32X1D (RAMD32(x2)): 14 instances
+  RAM64M => RAM64M (RAMD64E(x4)): 1 instance 
+  RAM64M8 => RAM64M8 (RAMD64E(x8)): 21 instances
+  RAM64X1S => RAM64X1S (RAMS64E): 190 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2024.2 (64-bit) build 5239630
+WARNING: [Vivado 12-23575] Critical violations of the methodology design rules detected. Critical violations may contribute to timing failures or cause functional issues in hardware. Run report_methodology for more information.
+open_checkpoint: Time (s): cpu = 00:00:42 ; elapsed = 00:00:41 . Memory (MB): peak = 4238.020 ; gain = 2768.715 ; free physical = 4933 ; free virtual = 13889
+# puts "=================================================================="
+==================================================================
+# puts " 1. CHECK RAMB36E2 PRIMITIVES & SLEEP PINS IN L1D (dcache)"
+ 1. CHECK RAMB36E2 PRIMITIVES & SLEEP PINS IN L1D (dcache)
+# puts "=================================================================="
+==================================================================
+# set bram_cells [lsort [get_cells -quiet -hier -filter {NAME =~ *tile/dcache/* && IS_PRIMITIVE && REF_NAME =~ RAMB36*}]]
+# puts "Found [llength $bram_cells] RAMB36* primitive(s) in *tile/dcache/*:"
+Found 8 RAMB36* primitive(s) in *tile/dcache/*:
+# set active_sleep_cnt 0
+# set tied_sleep_cnt 0
+# foreach c $bram_cells {
+#     set ref [get_property REF_NAME $c]
+#     set sp [get_pins -quiet -of_objects $c -filter {REF_PIN_NAME == SLEEP}]
+#     set sn "<NONE>"
+#     if {[llength $sp] > 0} {
+#         set sn [get_nets -quiet -of_objects $sp]
+#         if {$sn eq "" || [string match "*const0*" $sn] || [string match "*const1*" $sn] || [string match "*GND*" $sn] || [string match "*VCC*" $sn]} {
+#             incr tied_sleep_cnt
+#         } else {
+#             incr active_sleep_cnt
+#         }
+#     } else {
+#         incr tied_sleep_cnt
+#     }
+#     puts [format {  [%s] %-75s SLEEP <= %s} $ref $c $sn]
+# }
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[0].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[0].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/<const0>
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[1].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[1].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/<const0>
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[2].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[2].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/sleep
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[3].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[3].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/sleep
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[4].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[4].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/sleep
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[5].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[5].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/sleep
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[6].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[6].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/sleep
+  [RAMB36E2] chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[7].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/gen_wr_a.gen_byte_narrow.for_mem_cols[1].mem_reg SLEEP <= chiptop_inst/system/tile_prci_domain/element_reset_domain_VtCPU_tile/dcache/u_cache_impl/cache_inst/d_array/g_data_ways[7].data_array_inst/xilinx_single_port_ram_no_change/u_xpm_sdpram/xpm_memory_base_inst/sleep
+# puts "SLEEP Summary: active_driven=${active_sleep_cnt}, tied_or_missing=${tied_sleep_cnt}"
+SLEEP Summary: active_driven=6, tied_or_missing=2
+# puts "=================================================================="
+==================================================================
+# puts " 2. EXPORTING POST-ROUTE REPORTS -> ${out_dir}"
+ 2. EXPORTING POST-ROUTE REPORTS -> /data/namcv10/Cache/fpga/v6a_ws_reports
+# puts "=================================================================="
+==================================================================
+# set l1d_cell [get_cells -quiet -hier -filter {NAME =~ *tile/dcache}]
+# if {[llength $l1d_cell] > 0} {
+#     report_utilization -hierarchical -hierarchical_depth 10 -cells $l1d_cell \
+#         -file "${out_dir}/utilization_hier_l1d.rpt"
+# } else {
+#     puts "WARNING: *tile/dcache cell not found!"
+# }
+# report_utilization -hierarchical -hierarchical_depth 6 \
+#     -file "${out_dir}/utilization_hier_full.rpt"
+report_utilization: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 4238.020 ; gain = 0.000 ; free physical = 5028 ; free virtual = 14001
+# report_timing_summary -delay_type min_max -report_unconstrained -check_timing_verbose -max_paths 10 \
+#     -file "${out_dir}/timing_summary_routed.rpt"
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -2, Temperature grade: E, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 8 CPUs
+WARNING: [Timing 38-436] There are set_bus_skew constraint(s) in this design. Please run report_bus_skew to ensure that bus skew requirements are met.
+report_timing_summary: Time (s): cpu = 00:01:28 ; elapsed = 00:00:18 . Memory (MB): peak = 4881.652 ; gain = 643.633 ; free physical = 4407 ; free virtual = 13399
+# report_power \
+#     -file "${out_dir}/power_routed.rpt"
+Command: report_power -file /data/namcv10/Cache/fpga/v6a_ws_reports/power_routed.rpt
+INFO: [Power 33-23] Power model is not available for xiphy_riu_or
+INFO: [Power 33-23] Power model is not available for genVref.u_hpio_vref
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+WARNING: [Power 33-332] Found switching activity that implies high-fanout reset nets being asserted for excessive periods of time which may result in inaccurate power analysis.
+Resolution: To review and fix problems, please run Power Constraints Advisor in the GUI from Tools > Power Constraints Advisor or run report_power with the -advisory option to generate a text report.
+2 Infos, 1 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+report_power: Time (s): cpu = 00:01:09 ; elapsed = 00:00:28 . Memory (MB): peak = 5227.730 ; gain = 346.078 ; free physical = 4084 ; free virtual = 13097
+# report_drc \
+#     -file "${out_dir}/drc_routed.rpt"
+Command: report_drc -file /data/namcv10/Cache/fpga/v6a_ws_reports/drc_routed.rpt
+INFO: [IP_Flow 19-1839] IP Catalog is up to date.
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 2-168] The results of DRC are in file /data/namcv10/Cache/fpga/v6a_ws_reports/drc_routed.rpt.
+report_drc completed successfully
+# puts "INFO: Reports written cleanly to ${out_dir}"
+INFO: Reports written cleanly to /data/namcv10/Cache/fpga/v6a_ws_reports
+# puts "=================================================================="
+==================================================================
+# close_design
+# exit 0
+INFO: [Common 17-206] Exiting Vivado at Thu Dec 10 12:23:16 2026...

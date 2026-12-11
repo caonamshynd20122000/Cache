@@ -5,6 +5,7 @@ module mem_model #(
 ) (
     input wire                                      clk,
     input wire                                      rst_n,
+    input wire                                      sleep,
     //FIX
     input wire  [(MEM_WIDTH/8)-1 : 0]               wren,
     //input wire                                      wren,
@@ -26,6 +27,7 @@ if(MEM_TYPE == "XILINX_LOW")
                                           .clka             (clk),
                                           .wea              (wren),
                                           .ena              (en),
+                                          .sleep            (sleep),
                                           .rsta             (!rst_n),
                                           .regcea           (1'b1),
                                           .douta            (out_data));
@@ -40,6 +42,7 @@ else if(MEM_TYPE == "XILINX_HIGH")begin
                                           .clka             (clk),
                                           .wea              (wren),
                                           .ena              (en),
+                                          .sleep            (sleep),
                                           .rsta             (!rst_n),
                                           .regcea           (1'b1),
                                           .douta            (out_data));

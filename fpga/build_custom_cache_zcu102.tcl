@@ -168,6 +168,7 @@ set custom_cache_files [list \
     "${CACHE_DIR}/tilelinkC/tl_mshr.sv" \
     "${CACHE_DIR}/tilelinkC/tl_channel_c_engine.sv" \
     "${CACHE_DIR}/fsm_nb.v" \
+    "${CACHE_DIR}/way_shutdown_ctrl.sv" \
     "${CACHE_DIR}/cache_controller_nb.v" \
     "${CACHE_DIR}/cache_system_tl_top.sv" \
     "${CACHE_DIR}/l1_dcache_wrapper.sv" \
@@ -214,6 +215,7 @@ if {[file exists $PINS_XDC]} {
 }
 
 set_property top chip_top_zcu102_wrapper [get_filesets sources_1]
+set_property XPM_LIBRARIES {XPM_CDC XPM_MEMORY XPM_FIFO} [current_project]
 set_property verilog_define [list SYNTHESIS=1 FPGA=1 USE_CUSTOM_CACHE=1 MULTIWAY=1] [get_filesets sources_1]
 update_compile_order -fileset sources_1
 puts "INFO: Hierarchy and compile order updated successfully with USE_CUSTOM_CACHE=1."

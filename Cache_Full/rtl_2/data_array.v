@@ -54,6 +54,7 @@ module data_array #(
     output wire                                         busy,
     input  wire                                         valid,
     input  wire [NUM_WAYS-1 : 0]                        way_en,
+    input  wire [NUM_WAYS-1 : 0]                        way_sleep,
     input  wire [ADDR_SIZE-1 : 0]                       addr,
     input  wire                                         write,
     input  wire [_BYTES_PER_WORD-1 : 0]                 in_byteen,
@@ -93,8 +94,9 @@ module data_array #(
     genvar i;
     generate
         for (i = 0; i < NUM_WAYS; i = i + 1) begin : g_data_ways
-            // Per-way BRAM EN gating: disable unused/idle banks to cut RAMB36 power
-            assign en[i] = valid && way_en[i];
+            // Per-way BRAM EN gating + Way-Shutdown SLEEP lock:
+            // disable unused/idle/sleeping banks to cut RAMB36E2 power
+            assign en[i] = valid && way_en[i] && !way_sleep[i];
 
 `ifdef MULTIWAY
             assign word_wren[i] = (write_click && (way == i)) ? word_byte_mask : {_BYTES_PER_WORD{1'b0}};
@@ -109,6 +111,7 @@ module data_array #(
             ) data_array_inst (
                 .clk      (clk),
                 .rst_n    (rst_n),
+                .sleep    (way_sleep[i]),
                 .wren     (word_wren[i]),
                 .en       (en[i]),
                 .in_addr  (word_ram_addr),

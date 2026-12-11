@@ -60,6 +60,11 @@ module custom_tag_array #(
     input  logic [NUM_WAYS-1 : 0]                       cur_pending_ways,   // From 8-entry tl_mshr
     output logic [_LINE_BITS-1 : 0]                     pend_check_set_out, // Set index to tl_mshr
 
+    // Dynamic Way-Shutdown Control (v6a_ws / v6a_atd_dirty)
+    input  logic [NUM_WAYS-1 : 0]                       active_way_mask,
+    input  logic [NUM_WAYS-1 : 0]                       way_inv_pulse,
+    output logic [NUM_WAYS-1 : 0]                       way_has_dirty,
+
     // Fast-Path S0 -> S1 Single-Cycle Hit Pipeline Interface
     input  logic                                        s0_read_en,
     input  logic [ADDR_SIZE-1 : 0]                      s0_addr,
@@ -194,7 +199,7 @@ module custom_tag_array #(
 
     // Unified CPU valid_reg read (feeds S0 BRAM EN gating, S0->S1 latch, and STATE_COMPARE)
     wire [NUM_WAYS-1 : 0] cpu_vld_row = valid_reg[cpu_tag_set_idx];
-    assign spec_rd_valid_ways = cpu_vld_row;
+    assign spec_rd_valid_ways = cpu_vld_row & active_way_mask;
 
     logic [NUM_WAYS-1 : 0]  en;
     logic [NUM_WAYS-1 : 0]  wren;
@@ -272,16 +277,16 @@ module custom_tag_array #(
             // Channel B Snoop lookup (active on S_LOOKUP cycle when snoop_lookup_q==1)
             assign snoop_way_vec[k] = snoop_lookup_q && snoop_vld_row_q[k] && tag_eq[k];
 
-            // Free way = neither valid nor reserved by an in-flight primary MSHR
-            assign cur_vld[k]       = !cpu_vld_row[k] && !cur_pending_ways[k];
+            // Free way = active, neither valid nor reserved by an in-flight primary MSHR
+            assign cur_vld[k]       = !cpu_vld_row[k] && !cur_pending_ways[k] && active_way_mask[k];
 
             // Use latched s1_valid_row_q (no combinational path from snoop_lookup_en -> cpu_vld_row -> fsm_hit!)
             assign way_hit[k]       = !snoop_lookup_q && !evict_buf_valid &&
                                       tag_access_done && (cur_state == STATE_COMPARE) &&
-                                      s1_valid_row_q[k] && tag_eq[k];
+                                      s1_valid_row_q[k] && active_way_mask[k] && tag_eq[k];
 
             // Stage S1 Fast-Path synchronous tag hit evaluation (1 Hit / 1 Cycle)
-            assign s1_way_hit[k]    = !snoop_lookup_q && s1_valid_row_q[k] && tag_eq[k];
+            assign s1_way_hit[k]    = !snoop_lookup_q && s1_valid_row_q[k] && active_way_mask[k] && tag_eq[k];
         end
     endgenerate
 
@@ -312,20 +317,65 @@ module custom_tag_array #(
         s1_dirty_wr_fire       ? s1_set_idx      :
                                  current_set_idx;
 
-    wire [NUM_WAYS-1 : 0] dirty_rw_cur = dirty_mem[dirty_rw_set];
+    wire [NUM_WAYS-1 : 0] dirty_rw_cur     = dirty_mem[dirty_rw_set];
+    wire [NUM_WAYS-1 : 0] dirty_rw_vld_cur = dirty_rw_cur & valid_reg[dirty_rw_set];
     wire [NUM_WAYS-1 : 0] dirty_rw_next =
-        snoop_clear_dirty_fire ? (dirty_rw_cur & ~snoop_way_vec) :
-        fetch_done             ? (dirty_rw_cur & ~({{(NUM_WAYS-1){1'b0}}, 1'b1} << refill_way)) :
-        mshr_wr_valid          ? (dirty_rw_cur |  ({{(NUM_WAYS-1){1'b0}}, 1'b1} << mshr_wr_way)) :
-        s1_dirty_wr_fire       ? (dirty_rw_cur |  ({{(NUM_WAYS-1){1'b0}}, 1'b1} << s1_hit_way)) :
-        wren_any               ? (dirty_rw_cur & ~wren) :
-                                 (dirty_rw_cur |  way_hit);
+        snoop_clear_dirty_fire ? (dirty_rw_vld_cur & ~snoop_way_vec) :
+        fetch_done             ? (dirty_rw_vld_cur & ~({{(NUM_WAYS-1){1'b0}}, 1'b1} << refill_way)) :
+        mshr_wr_valid          ? (dirty_rw_vld_cur |  ({{(NUM_WAYS-1){1'b0}}, 1'b1} << mshr_wr_way)) :
+        s1_dirty_wr_fire       ? (dirty_rw_vld_cur |  ({{(NUM_WAYS-1){1'b0}}, 1'b1} << s1_hit_way)) :
+        wren_any               ? (dirty_rw_vld_cur & ~wren) :
+                                 (dirty_rw_vld_cur |  way_hit);
 
     always_ff @(posedge clk) begin
         if (dirty_wr_en) begin
             dirty_mem[dirty_rw_set] <= dirty_rw_next;
         end
     end
+
+    // Per-way dirty line counters (8 x 7-bit = 56 FFs, exact 1:1 with valid & dirty lines)
+    reg [6 : 0] way_dirty_cnt [0 : NUM_WAYS-1];
+
+    genvar dw;
+    generate
+        for (dw = 0; dw < NUM_WAYS; dw = dw + 1) begin : g_way_dirty_cnt
+            assign way_has_dirty[dw] = (way_dirty_cnt[dw] != 7'd0);
+
+            always_ff @(posedge clk or negedge rst_n) begin
+                if (!rst_n) begin
+                    way_dirty_cnt[dw] <= 7'd0;
+                end else if (dirty_wr_en) begin
+                    if (!dirty_rw_vld_cur[dw] && dirty_rw_next[dw]) begin
+                        way_dirty_cnt[dw] <= way_dirty_cnt[dw] + 7'd1;
+                    end else if (dirty_rw_vld_cur[dw] && !dirty_rw_next[dw]) begin
+                        way_dirty_cnt[dw] <= way_dirty_cnt[dw] - 7'd1;
+                    end
+                end
+            end
+        end
+    endgenerate
+
+`ifndef SYNTHESIS
+    integer chk_s, chk_w;
+    integer chk_pop;
+    always @(posedge clk) begin
+        if (rst_n) begin
+            for (chk_w = 0; chk_w < NUM_WAYS; chk_w = chk_w + 1) begin
+                chk_pop = 0;
+                for (chk_s = 0; chk_s < _NUM_LINES; chk_s = chk_s + 1) begin
+                    if (valid_reg[chk_s][chk_w] && dirty_mem[chk_s][chk_w]) begin
+                        chk_pop = chk_pop + 1;
+                    end
+                end
+                if (way_dirty_cnt[chk_w] !== chk_pop[6:0]) begin
+                    $display("[FATAL][TAG_ARRAY DIRTY CNT MISMATCH] way=%0d cnt=%0d popcount=%0d at time %0t",
+                             chk_w, way_dirty_cnt[chk_w], chk_pop, $time);
+                    $fatal(1);
+                end
+            end
+        end
+    end
+`endif
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -375,7 +425,7 @@ module custom_tag_array #(
     generate
         for (rw = 0; rw < NUM_WAYS; rw = rw + 1) begin : g_srrip_masks
             wire [1:0] rrpv_w       = rrpv_row_cur[rw*2 +: 2];
-            wire       srrip_elig_w = !cur_pending_ways[rw];
+            wire       srrip_elig_w = !cur_pending_ways[rw] && active_way_mask[rw];
             assign srrip_m3[rw] = srrip_elig_w && (rrpv_w == 2'd3);
             assign srrip_m2[rw] = srrip_elig_w && (rrpv_w == 2'd2);
             assign srrip_m1[rw] = srrip_elig_w && (rrpv_w == 2'd1);
@@ -392,17 +442,18 @@ module custom_tag_array #(
     priority_encoder #(.WIDTH(NUM_WAYS), .LSB_PRIORITY("HIGH"))
     u_srrip_pe0 (.input_unencoded(srrip_m0), .output_valid(srrip_v0), .output_encoded(srrip_w0), .output_unencoded());
     priority_encoder #(.WIDTH(NUM_WAYS), .LSB_PRIORITY("HIGH"))
-    u_nmru_fb   (.input_unencoded(~cur_pending_ways), .output_valid(fb_valid), .output_encoded(fb_way), .output_unencoded());
+    u_nmru_fb   (.input_unencoded(active_way_mask & ~cur_pending_ways), .output_valid(fb_valid), .output_encoded(fb_way), .output_unencoded());
 
-    wire [_WAY_BITS-1 : 0] nmru_c1   = cur_mru_way + 3'd1;
-    wire [_WAY_BITS-1 : 0] nmru_c2   = cur_mru_way + 3'd2;
-    wire [_WAY_BITS-1 : 0] nmru_pref = (nmru_c1 == cur_last_alloc) ? nmru_c2 : nmru_c1;
-    wire [_WAY_BITS-1 : 0] nmru_alt  = (nmru_c1 == cur_last_alloc) ? nmru_c1 : nmru_c2;
+    wire [_WAY_BITS-1 : 0] nmru_c1      = cur_mru_way + 3'd1;
+    wire [_WAY_BITS-1 : 0] nmru_c2      = cur_mru_way + 3'd2;
+    wire [_WAY_BITS-1 : 0] nmru_pref    = (nmru_c1 == cur_last_alloc) ? nmru_c2 : nmru_c1;
+    wire [_WAY_BITS-1 : 0] nmru_alt     = (nmru_c1 == cur_last_alloc) ? nmru_c1 : nmru_c2;
+    wire                   nmru_pref_ok = active_way_mask[nmru_pref] && !cur_pending_ways[nmru_pref];
+    wire                   nmru_alt_ok  = active_way_mask[nmru_alt]  && !cur_pending_ways[nmru_alt];
     wire [_WAY_BITS-1 : 0] nmru_cand_safe =
-        !cur_pending_ways[nmru_pref] ? nmru_pref :
-        !cur_pending_ways[nmru_alt]  ? nmru_alt  : fb_way;
-    wire nmru_has_cand = !cur_pending_ways[nmru_pref] ||
-                         !cur_pending_ways[nmru_alt]  || fb_valid;
+        nmru_pref_ok ? nmru_pref :
+        nmru_alt_ok  ? nmru_alt  : fb_way;
+    wire nmru_has_cand = nmru_pref_ok || nmru_alt_ok || fb_valid;
 
     wire [_WAY_BITS-1 : 0] srrip_cand_safe =
         srrip_v3 ? srrip_w3 :
@@ -561,11 +612,18 @@ module custom_tag_array #(
             for (li = 0; li < _NUM_LINES; li = li + 1) begin
                 valid_reg[li] <= {NUM_WAYS{1'b0}};
             end
-        end else if (vld_wr_en) begin
-            if (vld_wr_set_val) begin
-                valid_reg[vld_wr_set] <= valid_reg[vld_wr_set] | vld_wr_mask;
-            end else begin
-                valid_reg[vld_wr_set] <= valid_reg[vld_wr_set] & ~vld_wr_mask;
+        end else begin
+            if (|way_inv_pulse) begin
+                for (li = 0; li < _NUM_LINES; li = li + 1) begin
+                    valid_reg[li] <= valid_reg[li] & ~way_inv_pulse;
+                end
+            end
+            if (vld_wr_en) begin
+                if (vld_wr_set_val) begin
+                    valid_reg[vld_wr_set] <= (valid_reg[vld_wr_set] | vld_wr_mask) & ~way_inv_pulse;
+                end else begin
+                    valid_reg[vld_wr_set] <= (valid_reg[vld_wr_set] & ~vld_wr_mask) & ~way_inv_pulse;
+                end
             end
         end
     end

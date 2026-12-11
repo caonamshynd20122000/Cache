@@ -228,6 +228,17 @@ module cache_controller_nb #(
     wire [MSHR_ADDR_W-1 : 0]   mshr_lookup_match_id;
     wire [_LINE_BITS-1 : 0]    pend_check_set;
     wire [NUM_WAYS-1 : 0]      cur_pending_ways;
+    wire [NUM_WAYS-1 : 0]      all_pending_ways;
+
+    // Dynamic Way-Shutdown (v6a_ws / v6a_atd_dirty) control wires
+    wire [NUM_WAYS-1 : 0]      way_has_dirty;
+    wire [NUM_WAYS-1 : 0]      active_way_mask;
+    wire [NUM_WAYS-1 : 0]      way_sleep;
+    wire [NUM_WAYS-1 : 0]      way_inv_pulse;
+    wire                       way_waking;
+    wire                       way_shut_stall;
+    wire                       way_snoop_hold;
+    wire                       way_ctrl_stall = way_waking || way_shut_stall;
 
     wire [ADDR_SIZE-1 : 0]     mshr_fill_addr;
     wire [_WAY_BITS-1 : 0]     mshr_fill_way;
@@ -273,7 +284,7 @@ module cache_controller_nb #(
     wire refill_sram_busy = return_valid || mshr_deq_valid;
     wire pipeline_hold    = snoop_req_hold || refill_sram_busy;
 
-    assign fast_can_s0        = !pipeline_hold && !slow_fsm_busy && !stb_almost_full;
+    assign fast_can_s0        = !pipeline_hold && !slow_fsm_busy && !stb_almost_full && !way_ctrl_stall;
     assign s1_fast_hit        = tag_s1_hit;
 
     wire tag_compare_stalled  = (tag_array.cur_state == 2'd1) && !fsm_hit &&
@@ -299,7 +310,7 @@ module cache_controller_nb #(
     //   uses rd_bank (free whenever !mshr_deq_valid && !refill_drain_busy_q),
     //   snoop_can_accept MUST NOT wait for !return_valid.
     // ========================================================================
-    assign snoop_can_accept       = cpu_sram_idle && !mshr_deq_valid && !refill_drain_busy_q;
+    assign snoop_can_accept       = cpu_sram_idle && !mshr_deq_valid && !refill_drain_busy_q && !way_snoop_hold;
     assign return_ready           = cpu_sram_idle && !snoop_req_hold && !mshr_deq_valid && !refill_drain_busy_q;
 
     wire   return_commit          = return_valid && return_ready;
@@ -474,7 +485,7 @@ module cache_controller_nb #(
         .in_source              (in_source),
         .in_opcode              (in_opcode),
         .in_mshr_id             (mshr_alloc_id),
-        .in_valid               (in_valid && mshr_alloc_ready && stb_empty && !refill_drain_busy_q),
+        .in_valid               (in_valid && mshr_alloc_ready && stb_empty && !refill_drain_busy_q && !way_ctrl_stall),
         .in_ready               (fsm_in_ready),
         .out_addr               (fsm_out_addr),
         .out_data               (fsm_out_data),
@@ -526,6 +537,7 @@ module cache_controller_nb #(
         .lookup_match_id        (mshr_lookup_match_id),
         .pend_check_set         (pend_check_set),
         .pend_ways_mask         (cur_pending_ways),
+        .all_pend_ways_mask     (all_pending_ways),
         .fin_valid              (mshr_fin_valid),
         .fin_id                 (mshr_fin_id),
         .fin_is_hit             (mshr_fin_is_hit),
@@ -571,7 +583,55 @@ module cache_controller_nb #(
     assign fsm_out_ready  = hit_out_valid ? out_ready : 1'b0;
     assign mshr_deq_ready = (!hit_out_valid && refill_out_valid) ? out_ready : 1'b0;
 
-    assign in_ready       = fsm_in_ready && mshr_alloc_ready && stb_empty && !refill_drain_busy_q;
+    assign in_ready       = fsm_in_ready && mshr_alloc_ready && stb_empty && !refill_drain_busy_q && !way_ctrl_stall;
+
+    // ========================================================================
+    // 5b. Dynamic Way-Shutdown Controller (v6a_ws / v6a_atd_dirty)
+    //     Combines global MSHR pending ways, active refill/deq ways, and STB ways
+    // ========================================================================
+    reg [NUM_WAYS-1 : 0] stb_ways_mask;
+    integer sw_i;
+    always @(*) begin
+        stb_ways_mask = {NUM_WAYS{1'b0}};
+        for (sw_i = 0; sw_i < STB_DEPTH; sw_i = sw_i + 1) begin
+            if (stb_valid[sw_i]) begin
+                stb_ways_mask[stb_way[sw_i]] = 1'b1;
+            end
+        end
+    end
+
+    wire [NUM_WAYS-1 : 0] refill_busy_way_mask =
+        (return_valid        ? ({{(NUM_WAYS-1){1'b0}}, 1'b1} << mshr_fill_way)    : {NUM_WAYS{1'b0}}) |
+        (refill_drain_busy_q ? ({{(NUM_WAYS-1){1'b0}}, 1'b1} << refill_buf_way_q) : {NUM_WAYS{1'b0}}) |
+        (mshr_deq_valid      ? ({{(NUM_WAYS-1){1'b0}}, 1'b1} << mshr_deq_way)     : {NUM_WAYS{1'b0}});
+
+    wire [NUM_WAYS-1 : 0] way_busy_mask    = all_pending_ways | refill_busy_way_mask | stb_ways_mask;
+    wire                  shut_safe_window = !s0_lookup_valid && !s1_lookup_valid_q && !s1_fast_commit &&
+                                             !slow_fsm_busy && !snoop_req_hold;
+
+    way_shutdown_ctrl #(
+        .NUM_WAYS     (NUM_WAYS),
+        .NUM_SETS     (_NUM_LINES),
+        .SET_BITS     (_LINE_BITS),
+        .TAG_BITS     (_TAG_BITS),
+        .ATD_SETS     (_NUM_LINES / 4),
+        .ATD_IDX_BITS (_LINE_BITS - 2)
+    ) u_way_sd (
+        .clk              (clk_h),
+        .rst_n            (rst_n),
+        .access_valid     (s0_lookup_valid),
+        .req_set          (s0_lookup_addr[_LINE_BITS+_OFFSET_BITS-1 : _OFFSET_BITS]),
+        .req_tag          (s0_lookup_addr[ADDR_SIZE-1 : _LINE_BITS+_OFFSET_BITS]),
+        .way_has_dirty    (way_has_dirty),
+        .pend_ways_mask   (way_busy_mask),
+        .shut_safe_window (shut_safe_window),
+        .active_way_mask  (active_way_mask),
+        .way_sleep        (way_sleep),
+        .way_inv_pulse    (way_inv_pulse),
+        .way_waking       (way_waking),
+        .way_shut_stall   (way_shut_stall),
+        .way_snoop_hold   (way_snoop_hold)
+    );
 
     // ========================================================================
     // 6. Tag Array Instantiation (LUTRAM Tags + LUTRAM Metadata/Evict Buffer)
@@ -593,6 +653,9 @@ module cache_controller_nb #(
         .mshr_coalesce_hit      (mshr_lookup_match),
         .cur_pending_ways       (cur_pending_ways),
         .pend_check_set_out     (pend_check_set),
+        .active_way_mask        (active_way_mask),
+        .way_inv_pulse          (way_inv_pulse),
+        .way_has_dirty          (way_has_dirty),
         .s0_read_en             (s0_lookup_valid),
         .s0_addr                (s0_lookup_addr),
         .s1_addr                (s1_lookup_addr),
@@ -807,6 +870,7 @@ module cache_controller_nb #(
         .busy                   (),
         .valid                  (d_arr_valid),
         .way_en                 (d_arr_way_en),
+        .way_sleep              (way_sleep),
         .addr                   (d_arr_addr),
         .write                  (d_arr_write),
         .in_byteen              (d_arr_byteen),

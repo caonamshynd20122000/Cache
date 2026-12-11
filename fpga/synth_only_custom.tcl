@@ -14,6 +14,16 @@ set dcp_path "/data/namcv10/Cache/fpga/vivado_vtcpu_custom/vtcpu_custom_cache_zc
 puts "INFO: Opening existing project $xpr_path (preserving BD IP synthesis cache)..."
 open_project $xpr_path
 
+# Ensure way_shutdown_ctrl.sv (v6a_ws) and XPM_MEMORY library are registered
+set way_sd_file "/data/namcv10/Cache/Cache_Full/rtl_2/way_shutdown_ctrl.sv"
+if {[llength [get_files -quiet $way_sd_file]] == 0} {
+    add_files -fileset sources_1 -norecurse $way_sd_file
+    set_property file_type SystemVerilog [get_files $way_sd_file]
+    update_compile_order -fileset sources_1
+    puts "INFO: Added $way_sd_file to sources_1."
+}
+set_property XPM_LIBRARIES {XPM_CDC XPM_MEMORY XPM_FIFO} [current_project]
+
 puts "INFO: Resetting synth_1 and launching synth_1 only (no implementation)..."
 reset_run synth_1
 launch_runs synth_1 -jobs 8

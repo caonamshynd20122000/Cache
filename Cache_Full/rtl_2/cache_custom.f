@@ -55,6 +55,7 @@
 /data/namcv10/Cache/Cache_Full/rtl_2/tilelinkC/tl_mshr.sv
 /data/namcv10/Cache/Cache_Full/rtl_2/tilelinkC/tl_channel_c_engine.sv
 /data/namcv10/Cache/Cache_Full/rtl_2/fsm_nb.v
+/data/namcv10/Cache/Cache_Full/rtl_2/way_shutdown_ctrl.sv
 /data/namcv10/Cache/Cache_Full/rtl_2/cache_controller_nb.v
 /data/namcv10/Cache/Cache_Full/rtl_2/cache_system_tl_top.sv
 /data/namcv10/Cache/Cache_Full/rtl_2/l1_dcache_wrapper.sv

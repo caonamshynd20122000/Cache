@@ -64,8 +64,9 @@ module tl_mshr
   output wire                           lookup_match,    // 1: Matches an already finalized in-flight miss
   output wire [MSHR_ADDR_WIDTH-1:0]     lookup_match_id, // Tail MSHR index to link behind
 
-  input  wire [5:0]                     pend_check_set,  // Set index for tag_array pending way mask
-  output reg  [NUM_WAYS-1:0]            pend_ways_mask,  // Ways reserved by in-flight primary MSHRs
+  input  wire [5:0]                     pend_check_set,     // Set index for tag_array pending way mask
+  output reg  [NUM_WAYS-1:0]            pend_ways_mask,     // Per-set ways reserved by in-flight primary MSHRs
+  output reg  [NUM_WAYS-1:0]            all_pend_ways_mask, // Global ways reserved across all 64 sets (Way-Shutdown guard)
 
   input  wire                           fin_valid,
   input  wire [MSHR_ADDR_WIDTH-1:0]     fin_id,
@@ -184,14 +185,17 @@ module tl_mshr
     .output_unencoded ()
   );
 
-  // Pending-fill way mask for tag_array (replaces 512-FF pending_fill_reg)
+  // Pending-fill way masks (per-set for tag_array + global across all 64 sets for way_shutdown_ctrl)
   integer pm;
   always_comb begin
-    pend_ways_mask = {NUM_WAYS{1'b0}};
+    pend_ways_mask     = {NUM_WAYS{1'b0}};
+    all_pend_ways_mask = {NUM_WAYS{1'b0}};
     for (pm = 0; pm < MSHR_SIZE; pm = pm + 1) begin
-      if (valid_table[pm] && in_flight_table[pm] && is_primary_table[pm] &&
-          (line_addr_table[pm][5:0] == pend_check_set)) begin
-        pend_ways_mask[way_table[pm]] = 1'b1;
+      if (valid_table[pm] && in_flight_table[pm] && is_primary_table[pm]) begin
+        all_pend_ways_mask[way_table[pm]] = 1'b1;
+        if (line_addr_table[pm][5:0] == pend_check_set) begin
+          pend_ways_mask[way_table[pm]] = 1'b1;
+        end
       end
     end
   end

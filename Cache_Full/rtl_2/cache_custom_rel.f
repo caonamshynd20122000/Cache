@@ -55,6 +55,7 @@ __RTL_DIR__/fetch_unit.sv
 __RTL_DIR__/tilelinkC/tl_mshr.sv
 __RTL_DIR__/tilelinkC/tl_channel_c_engine.sv
 __RTL_DIR__/fsm_nb.v
+__RTL_DIR__/way_shutdown_ctrl.sv
 __RTL_DIR__/cache_controller_nb.v
 __RTL_DIR__/cache_system_tl_top.sv
 __RTL_DIR__/l1_dcache_wrapper.sv

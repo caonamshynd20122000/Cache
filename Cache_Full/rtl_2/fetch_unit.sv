@@ -260,6 +260,7 @@ mem_model #(.MEM_WIDTH (_BLOCK_SIZE),
             .MEM_DEPTH (SIZE))
 data_buffer (.clk      (clk),
              .rst_n    (rst_n),
+             .sleep    (1'b0),
              .wren     (wren),
              .en       (en),
              .in_addr  (mem_addr),
