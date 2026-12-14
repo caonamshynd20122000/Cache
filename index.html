@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="./" data-section="arch" data-page="overview">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Architecture Overview — VtCPU L1 D-Cache Docs</title>
+  <link rel="stylesheet" href="./assets/style.css" />
+  <script src="./assets/nav.js"></script>
+</head>
+<body>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Architecture / System Overview</strong></div>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
+          <button class="lang-btn" type="button" data-lang="en">ENG</button>
+        </div>
+        <button class="theme-btn" id="theme-toggle">Dark / Light</button>
+      </div>
+    </header>
+    <main class="content">
+      
+<section class="hero">
+  <div class="hero-kicker">VtCPU L1 D-Cache Portal · Baseline: v6a_ws (commit 840e51c)</div>
+  <h1>
+    <span class="lang-vi">Kiến trúc tổng thể L1 D-Cache (32 KiB · 8-Way · 64 Sets · TileLink-C)</span>
+    <span class="lang-en">L1 D-Cache System Architecture (32 KiB · 8-Way · 64 Sets · TileLink-C)</span>
+  </h1>
+  <p class="lang-vi">
+    Cổng tài liệu kỹ thuật tập trung được chia thành 2 phân khu độc lập trên thanh Rail bên trái:
+    <strong>ARCH</strong> mô tả kiến trúc tổng thể và từng module con hiện hữu của <code>v6a_ws</code>;
+    <strong>UPGR</strong> tập trung riêng vào các module được chỉnh sửa/nâng cấp theo từng phase (<code>v6b → v6c → v6d → v7</code>) với sơ đồ Cũ–Mới đặt chồng trực tiếp.
+  </p>
+  <p class="lang-en">
+    This unified technical documentation portal is organized into two dedicated sections on the left rail:
+    <strong>ARCH</strong> documents the top-level architecture and every active RTL submodule of <code>v6a_ws</code>;
+    <strong>UPGR</strong> focuses strictly on modified modules across each upgrade phase (<code>v6b → v6c → v6d → v7</code>) with stacked Old-above-New schematics and waveforms.
+  </p>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total LUTs (ZCU102)</div><div class="kpi-val">5,809 LUTs</div><div class="kpi-sub">5,099 Logic + 710 LUTRAM</div></div>
+    <div class="kpi"><div class="kpi-label">Total FFs</div><div class="kpi-val">2,310 FFs</div><div class="kpi-sub">&lt; 0.45% ZCU102 budget</div></div>
+    <div class="kpi"><div class="kpi-label">Data SRAM</div><div class="kpi-val">8 × RAMB36E2</div><div class="kpi-sub">6/8 dynamic SLEEP pins</div></div>
+    <div class="kpi"><div class="kpi-label">Post-Route Timing</div><div class="kpi-val">WNS +0.398 ns</div><div class="kpi-sub">50 MHz · TNS=0 · 0 DRC</div></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2>1. Top-Level System Block Diagram (<code>v6a_ws</code> Active Hierarchy)</h2>
+    <span class="tag">10 ACTIVE SYNTHESIZED MODULES · ZCU102 POST-ROUTE VERIFIED</span>
+  </div>
+  <div class="card-body">
+    <div class="svg-wrap"><svg viewBox="0 0 1440 620" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="top-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="top-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="top-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="top-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="top-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="218" y="28" width="932" height="564" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+<rect data-role="container" x="454" y="56" width="676" height="516" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect data-role="container" x="478" y="88" width="448" height="464" rx="5" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 162 210 L 238 210" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#top-b)"/>
+<path d="M 242 410 L 166 410" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#top-k)"/>
+<path d="M 424 162 L 492 162" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#top-b)"/>
+<path d="M 496 424 L 428 424" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#top-k)"/>
+<path d="M 676 158 L 722 158" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#top-b)"/>
+<path d="M 556 206 L 556 244" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.6" marker-end="url(#top-g)"/>
+<path d="M 620 248 L 620 210" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.6" marker-end="url(#top-g)"/>
+<path d="M 676 274 L 700 274 L 700 224 L 722 224" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.7" marker-end="url(#top-g)"/>
+<path d="M 788 282 L 788 252" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#top-b)"/>
+<path d="M 848 248 L 848 278" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#top-k)"/>
+<path d="M 818 412 L 818 376" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#top-b)"/>
+<path d="M 676 438 L 722 438" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#top-k)"/>
+<path d="M 978 298 L 912 298" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#top-b)"/>
+<path d="M 908 454 L 950 454 L 950 236 L 974 236" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#top-b)"/>
+<path d="M 908 362 L 974 362" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#top-k)"/>
+<path d="M 978 396 L 934 396 L 934 334 L 912 334" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#top-k)"/>
+<path d="M 1122 146 L 1282 146" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#top-b)"/>
+<path d="M 1286 208 L 1126 208" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#top-b)"/>
+<path d="M 1122 270 L 1282 270" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#top-k)"/>
+<path d="M 1286 404 L 1126 404" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#top-k)"/>
+<path d="M 1122 468 L 1282 468" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#top-k)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="20" y="130" width="142" height="360" rx="6" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<rect x="242" y="106" width="182" height="440" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<rect x="496" y="114" width="180" height="92" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="496" y="248" width="180" height="90" rx="4" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<rect x="496" y="380" width="180" height="84" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="726" y="114" width="182" height="134" rx="4" fill="var(--svg-box-new)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<rect x="726" y="282" width="182" height="90" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="726" y="412" width="182" height="84" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="978" y="114" width="144" height="208" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="978" y="354" width="144" height="172" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="1286" y="106" width="136" height="440" rx="6" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+  </g>
+  <g id="layer-labels">
+<rect x="236" y="16" width="172" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="248" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">l1_dcache_wrapper</text>
+<rect x="472" y="44" width="298" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="484" y="59" class="mono" font-size="10.5" font-weight="700" style="fill:#ffffff">u_cache_impl : cache_system_tl_top</text>
+<rect x="494" y="76" width="292" height="22" rx="3" fill="var(--svg-stroke)"/>
+<text x="506" y="91" class="mono" font-size="10.2" font-weight="700" style="fill:#ffffff">cache_inst : cache_controller_nb</text>
+<text x="91" y="270" text-anchor="middle" class="mono" font-size="11.2" font-weight="700" style="fill:var(--svg-stroke-accent)">VtCPU / Rocket</text>
+<text x="91" y="292" text-anchor="middle" class="mono" font-size="9.4" style="fill:var(--svg-sub)">RV64GC Core</text>
+<text x="91" y="312" text-anchor="middle" class="mono" font-size="9.0" style="fill:var(--svg-sub)">50 MHz ZCU102</text>
+<text x="190" y="200" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">req</text>
+<text x="190" y="400" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-text)">resp</text>
+<text x="333" y="146" text-anchor="middle" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">Front-End Logic</text>
+<text x="333" y="170" text-anchor="middle" class="mono" font-size="9" style="fill:var(--svg-sub)">(75 LUT / 282 FF)</text>
+<text x="333" y="240" text-anchor="middle" class="mono" font-size="9.5" style="fill:var(--svg-text)">S0/S1 Pipeline FFs</text>
+<text x="333" y="266" text-anchor="middle" class="mono" font-size="9.2" style="fill:var(--svg-text)">tag_meta_tbl (LUTRAM)</text>
+<text x="333" y="292" text-anchor="middle" class="mono" font-size="9.5" style="fill:var(--svg-text)">Shared AMO ALU</text>
+<text x="333" y="318" text-anchor="middle" class="mono" font-size="9.5" style="fill:var(--svg-text)">MMIO / Flush FSM</text>
+<text x="333" y="344" text-anchor="middle" class="mono" font-size="9.5" style="fill:var(--svg-text)">Sub-word Formatter</text>
+<text x="586" y="140" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-text)">custom_tag_array</text>
+<text x="586" y="160" text-anchor="middle" class="mono" font-size="8.8" style="fill:var(--svg-sub)">8x64 LUTRAM Tags</text>
+<text x="586" y="180" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">1,996 LUT · 830 FF</text>
+<text x="586" y="274" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">way_shutdown_ctrl</text>
+<text x="586" y="294" text-anchor="middle" class="mono" font-size="8.8" style="fill:var(--svg-sub)">16x8 ATD · 6/8 SLEEP</text>
+<text x="586" y="314" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">397 LUT · 276 FF</text>
+<text x="586" y="412" text-anchor="middle" class="mono" font-size="10.4" font-weight="700" style="fill:var(--svg-text)">fsm_nb</text>
+<text x="586" y="434" text-anchor="middle" class="mono" font-size="8.8" style="fill:var(--svg-sub)">123 LUT · 104 FF</text>
+<text x="817" y="140" text-anchor="middle" class="mono" font-size="11.0" font-weight="700" style="fill:var(--svg-stroke-accent)">data_array</text>
+<text x="817" y="162" text-anchor="middle" class="mono" font-size="9.2" style="fill:var(--svg-text)">8x mem_model</text>
+<text x="817" y="182" text-anchor="middle" class="mono" font-size="8.8" style="fill:var(--svg-sub)">8x RAMB36E2 (32 KiB)</text>
+<text x="817" y="204" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">941 LUT · 0 FF</text>
+<text x="817" y="226" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Flat 8:1 MUX</text>
+<text x="817" y="314" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Controller Datapath</text>
+<text x="817" y="334" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">4-Entry STB · Ping-Pong</text>
+<text x="817" y="354" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">654 LUT · 196 FF (1P Arb)</text>
+<text x="817" y="442" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-text)">tl_mshr (8-Entry)</text>
+<text x="817" y="464" text-anchor="middle" class="mono" font-size="8.8" style="fill:var(--svg-sub)">1,591 LUT · 280 FF</text>
+<text x="699" y="150" text-anchor="middle" class="mono" font-size="8.5" style="fill:var(--svg-stroke-accent)">way</text>
+<text x="758" y="272" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-stroke-accent)">wr/rd</text>
+<text x="846" y="396" text-anchor="start" class="mono" font-size="8.4" style="fill:var(--svg-stroke-accent)">fill/deq</text>
+<text x="699" y="430" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">miss</text>
+<text x="1050" y="146" text-anchor="middle" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch A / D / E Engine</text>
+<text x="1050" y="170" text-anchor="middle" class="mono" font-size="8.5" style="fill:var(--svg-sub)">AcquireBlock (Ch A)</text>
+<text x="1050" y="192" text-anchor="middle" class="mono" font-size="8.5" style="fill:var(--svg-sub)">GrantData / RelAck (D)</text>
+<text x="1050" y="214" text-anchor="middle" class="mono" font-size="8.5" style="fill:var(--svg-sub)">GrantAck Queue (E)</text>
+<text x="1050" y="246" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">49 LUT · 303 FF</text>
+<text x="1050" y="396" text-anchor="middle" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">tl_channel_c_engine</text>
+<text x="1050" y="420" text-anchor="middle" class="mono" font-size="8.5" style="fill:var(--svg-sub)">Probe > Evict Arbiter</text>
+<text x="1050" y="444" text-anchor="middle" class="mono" font-size="8.5" style="fill:var(--svg-sub)">ReleaseData / PrbAck</text>
+<text x="1050" y="474" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">9 LUT · 39 FF</text>
+<text x="1354" y="290" text-anchor="middle" class="mono" font-size="11.2" font-weight="700" style="fill:var(--svg-stroke-accent)">L2 / System</text>
+<text x="1354" y="312" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">TileLink-C Bus</text>
+<text x="1354" y="336" text-anchor="middle" class="mono" font-size="9.0" style="fill:var(--svg-sub)">Crossbar / DDR4</text>
+<text x="1218" y="137" text-anchor="middle" class="mono" font-size="9.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch A: Acquire</text>
+<text x="1218" y="199" text-anchor="middle" class="mono" font-size="9.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch D: Grant/Ack</text>
+<text x="1218" y="261" text-anchor="middle" class="mono" font-size="9.0" font-weight="700" style="fill:var(--svg-text)">Ch E: GrantAck</text>
+<text x="1218" y="395" text-anchor="middle" class="mono" font-size="9.0" font-weight="700" style="fill:var(--svg-text)">Ch B: Probe</text>
+<text x="1218" y="459" text-anchor="middle" class="mono" font-size="9.0" font-weight="700" style="fill:var(--svg-text)">Ch C: Rel/PrbAck</text>
+  </g>
+</svg></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2>
+      <span class="lang-vi">2. Danh mục toàn bộ Module con trong <code>v6a_ws</code>, Vai trò chức năng &amp; Tài nguyên Post-Route</span>
+      <span class="lang-en">2. Active <code>v6a_ws</code> Submodule Catalog, Functional Roles &amp; Post-Route Resources</span>
+    </h2>
+    <span class="tag"><span class="lang-vi">NGUỒN</span><span class="lang-en">SOURCE</span>: fpga/v6a_ws_reports/utilization_hier_l1d.rpt</span>
+  </div>
+  <div class="card-body">
+    <table class="spec-table">
+      <thead>
+        <tr>
+          <th style="width:155px">Module RTL</th>
+          <th style="width:125px">Instance</th>
+          <th><span class="lang-vi">Vai trò / Chức năng chính (Function)</span><span class="lang-en">Primary Role / Function</span></th>
+          <th style="width:115px">LUTs (L / R)</th>
+          <th style="width:65px">FFs</th>
+          <th style="width:55px">BRAM</th>
+          <th style="width:130px"><span class="lang-vi">Nâng cấp v6b</span><span class="lang-en">v6b Upgrade</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="arch/l1_dcache_wrapper.html"><code>l1_dcache_wrapper</code></a></td>
+          <td><code>dcache</code></td>
+          <td><span class="lang-vi">Giao tiếp trực tiếp với lõi Rocket (HellaCache S0/S1/S2): quản lý pipeline FFs, bảng <code>tag_meta_tbl</code> (128×12b), bộ tính toán nguyên tử AMO 64-bit dùng chung, đường bypass MMIO uncached, FSM Flush/FENCE.I và định dạng sub-word/mở rộng dấu.</span><span class="lang-en">Direct interface to the Rocket CPU core (HellaCache S0/S1/S2): manages S0/S1 pipeline FFs, <code>tag_meta_tbl</code> (128×12b LUTRAM), shared 64-bit AMO ALU, uncached MMIO bypass path, Flush/FENCE.I FSM, and sub-word extraction/sign-extension.</span></td>
+          <td>75 (59/16)</td><td>282</td><td>0</td><td><span class="lang-vi">Giữ nguyên</span><span class="lang-en">Unchanged</span></td>
+        </tr>
+        <tr>
+          <td><a href="arch/cache_system_tl_top.html"><code>cache_system_tl_top</code></a></td>
+          <td><code>u_cache_impl</code></td>
+          <td><span class="lang-vi">Bộ chuyển đổi và quản lý giao dịch TileLink-C 5 kênh (A–B–C–D–E): theo dõi trạng thái 8 MSHR refill (<code>r_state_q</code>, <code>r_beat_q</code>, <code>r_sink_q</code>), phát <code>AcquireBlock</code> (Ch A), nhận streaming 64-bit <code>GrantData</code>/<code>ReleaseAck</code> (Ch D) và xếp hàng phát <code>GrantAck</code> (Ch E).</span><span class="lang-en">5-channel TileLink-C transaction manager (A–B–C–D–E): tracks 8 MSHR refill slots (<code>r_state_q</code>, <code>r_beat_q</code>, <code>r_sink_q</code>), issues <code>AcquireBlock</code> (Ch A), streams 64-bit <code>GrantData</code>/<code>ReleaseAck</code> beats (Ch D), and queues <code>GrantAck</code> (Ch E).</span></td>
+          <td>49 (45/4)</td><td>303</td><td>0</td><td><a href="upgrades/v6b_pending.html#tl">CWF Tap + Ch A||C</a></td>
+        </tr>
+        <tr>
+          <td><a href="arch/tl_channel_c_engine.html"><code>tl_channel_c_engine</code></a></td>
+          <td><code>u_chan_c_engine</code></td>
+          <td><span class="lang-vi">Điều khiển truyền phát trên TileLink Channel C cho cả phản hồi đồng bộ Snoop (<code>ProbeAck</code>/<code>ProbeAckData</code> từ Ch B) lẫn ghi trả nạn nhân bẩn (<code>ReleaseData</code>), đảm bảo ưu tiên tuyệt đối <code>Probe &gt; Evict</code> chống deadlock và đếm beat qua <code>c_beat_idx</code>.</span><span class="lang-en">TileLink Channel C transmit engine handling both coherence Snoop responses (<code>ProbeAck</code>/<code>ProbeAckData</code> for Ch B) and voluntary dirty victim writebacks (<code>ReleaseData</code>), enforcing strict <code>Probe &gt; Evict</code> priority for deadlock freedom and 8-beat tracking via <code>c_beat_idx</code>.</span></td>
+          <td>9 (9/0)</td><td>39</td><td>0</td><td><a href="upgrades/v6b_pending.html#tl">C³ Probe-vs-Rel</a></td>
+        </tr>
+        <tr>
+          <td><a href="arch/cache_controller_nb.html"><code>cache_controller_nb</code></a></td>
+          <td><code>cache_inst</code></td>
+          <td><span class="lang-vi">Lõi điều phối Non-Blocking Cache: chứa 4-entry Circular Ring Store Buffer kèm Age-Ordered S1 Store-to-Load Forwarding, bộ đệm <em>Ping-Pong</em> <code>2×(8×64b)</code> LUTRAM cho Refill/Snoop, bộ phân xử truy cập <code>data_array</code> và đường phản hồi hợp nhất về CPU.</span><span class="lang-en">Core Non-Blocking Cache orchestrator: houses the 4-entry Circular Ring Store Buffer with Age-Ordered S1 Store-to-Load Forwarding, <code>2×(8×64b)</code> Ping-Pong LUTRAM refill/snoop buffers, <code>data_array</code> port arbitration, and unified CPU response path.</span></td>
+          <td>654 (334/320)</td><td>196</td><td>0</td><td><a href="upgrades/v6b_pending.html#ctrl">Split Arb + CWF</a></td>
+        </tr>
+        <tr>
+          <td><a href="arch/data_array.html"><code>data_array</code></a></td>
+          <td><code>d_array</code></td>
+          <td><span class="lang-vi">Mảng lưu trữ dữ liệu chính 32 KiB (8 ways × 64 sets × 64B): thực hiện cắt địa chỉ 9-bit, giải mã way ghi bằng <code>DEC 3→8</code>, cổng hóa <code>en[7:0]</code> theo <code>way_en</code> và <code>!way_sleep</code>, và chọn từ 64-bit ngõ ra ở pha S1 qua <code>MUX 8:1</code>.</span><span class="lang-en">Primary 32 KiB data storage array (8 ways × 64 sets × 64B): performs 9-bit word-address slicing, <code>DEC 3→8</code> write-way decoding, per-way enable gating <code>en[7:0] = valid &amp; way_en &amp; ~way_sleep</code>, and S1 64-bit readout via <code>MUX 8:1</code>.</span></td>
+          <td><strong>941</strong> (941/0)</td><td>0</td><td>8</td><td><a href="upgrades/v6b_data_array.html"><strong>Free-SDP + 2-Stg ✓</strong></a></td>
+        </tr>
+        <tr>
+          <td><a href="arch/data_array.html#s-bram"><code>mem_model</code> / <code>xilinx_sp_ram</code></a></td>
+          <td><code>g_data_ways[0..7]</code></td>
+          <td><span class="lang-vi">8 bank SRAM cứng ánh xạ 1:1 vào <code>8 × RAMB36E2</code> qua nguyên thủy <code>xpm_memory_sdpram</code> (512×64b, <code>RD_LATENCY=1</code>, hỗ trợ chân vật lý <code>SLEEP</code>) kèm bộ kiểm tra mô phỏng cửa sổ đánh thức 2 chu kỳ UG573.</span><span class="lang-en">8 hard SRAM banks mapped 1:1 to <code>8 × RAMB36E2</code> via <code>xpm_memory_sdpram</code> (512×64b, <code>RD_LATENCY=1</code>, native hardware <code>SLEEP</code> pin) with a built-in simulation checker enforcing the UG573 2-cycle wakeup window.</span></td>
+          <td>incl. <code>d_array</code></td><td>0</td><td>8</td><td><a href="upgrades/v6b_mem_sdp.html"><strong>mem_model_sdp ✓</strong></a></td>
+        </tr>
+        <tr>
+          <td><a href="arch/tag_array.html"><code>custom_tag_array</code></a></td>
+          <td><code>tag_array</code></td>
+          <td><span class="lang-vi">Lưu trữ 8×64 thẻ địa chỉ 20-bit trên Distributed LUTRAM, quản lý các mảng trạng thái <code>valid_reg</code>, <code>dirty_reg</code>, <code>nmru_reg</code>, xuất mặt nạ <code>way_has_dirty[7:0]</code> (khóa dirty flush), đọc 8 beat victim vào <code>evict_buf_ram</code> và vận hành FSM <code>STATE_IDLE/COMPARE</code>.</span><span class="lang-en">Stores 8×64 20-bit tags in Distributed LUTRAM, maintains <code>valid_reg</code>, <code>dirty_reg</code>, and <code>nmru_reg</code>/SRRIP metadata, exports <code>way_has_dirty[7:0]</code> (Dirty-Flush Guard), reads 8 victim beats into <code>evict_buf_ram</code>, and runs the <code>STATE_IDLE/COMPARE</code> FSM.</span></td>
+          <td>1,996 (1,766/230)</td><td>830</td><td>0</td><td><a href="upgrades/v6b_pending.html#tag">nb_evict_buf</a></td>
+        </tr>
+        <tr>
+          <td><a href="arch/tl_mshr.html"><code>tl_mshr</code></a></td>
+          <td><code>mshr_inst</code></td>
+          <td><span class="lang-vi">Bảng MSHR 8-entry không chặn: hỗ trợ đồng thời Hit-under-Miss, Miss-under-Miss và gộp miss cùng dòng theo danh sách liên kết (<em>Linked-List Coalescing</em> trên CAM <code>line_addr_table</code> + <code>payload_ram</code>/<code>data_ram</code> LUTRAM), xuất <code>all_pend_ways_mask</code> bảo vệ way đang nạp.</span><span class="lang-en">Non-blocking 8-entry MSHR table supporting simultaneous Hit-under-Miss, Miss-under-Miss, and same-line <em>Linked-List Coalescing</em> (8×26b CAM <code>line_addr_table</code> + LUTRAM <code>payload_ram</code>/<code>data_ram</code>), exporting <code>all_pend_ways_mask</code> to guard in-flight ways.</span></td>
+          <td>1,591 (1,531/60)</td><td>280</td><td>0</td><td><a href="upgrades/v6b_pending.html#mshr">+40 FF CWF</a></td>
+        </tr>
+        <tr>
+          <td><a href="arch/fsm_nb.html"><code>fsm_nb</code></a></td>
+          <td><code>c_fsm</code></td>
+          <td><span class="lang-vi">Máy trạng thái điều khiển đường chậm (Slow-Path Hit/Miss Sequencer): điều phối quá trình tra thẻ, cấp phát/hoàn tất MSHR, phát lệnh đọc chậm <code>fsm_rd_launch</code> và ghi chậm <code>cpu_write_hit</code> khi một yêu cầu không thể hoàn tất trên Fast-Path.</span><span class="lang-en">Slow-Path Hit/Miss sequencer FSM coordinating tag lookup, MSHR allocation/completion, slow-path data reads (<code>fsm_rd_launch</code>), and slow-path writes (<code>cpu_write_hit</code>) whenever a request cannot retire on the 1-cycle Fast-Path.</span></td>
+          <td>123 (123/0)</td><td>104</td><td>0</td><td><span class="lang-vi">Giữ cấu trúc</span><span class="lang-en">Keep core FSM</span></td>
+        </tr>
+        <tr>
+          <td><a href="arch/way_shutdown_ctrl.html"><code>way_shutdown_ctrl</code></a></td>
+          <td><code>u_way_sd</code></td>
+          <td><span class="lang-vi">Bộ điều khiển tắt động Way theo kiến trúc <code>v6a_atd_dirty</code>: chạy Sampled-Set ATD <code>16×8</code> LUTRAM, đánh giá lợi ích biên theo chu kỳ <em>Epoch=256</em>, kết hợp <em>Dirty-Flush Guard</em> điều khiển động 6/8 chân <code>RAMB36E2.SLEEP</code> với 0 dirty flush và tuân thủ đủ 2 chu kỳ đánh thức.</span><span class="lang-en">Dynamic Way-Shutdown controller (<code>v6a_atd_dirty</code>): runs a <code>16×8</code> LUTRAM Sampled-Set ATD, evaluates marginal hit utility every <em>Epoch=256</em> accesses, and pairs with the <em>Dirty-Flush Guard</em> to drive 6/8 <code>RAMB36E2.SLEEP</code> pins with zero dirty flushes and strict 2-cycle wakeup.</span></td>
+          <td>397 (317/80)</td><td>276</td><td>0</td><td>+1b OR guard</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" id="sec-theory">
+  <div class="card-hdr">
+    <h2>
+      <span class="lang-vi">3. Cơ sở lý thuyết &amp; Kiến trúc hệ thống VtCPU L1 D-Cache (Tài liệu tham khảo cho báo cáo Word)</span>
+      <span class="lang-en">3. Architectural Theory &amp; System Reference — VtCPU L1 D-Cache (Technical Report Reference)</span>
+    </h2>
+    <span class="tag"><span class="lang-vi">LÝ THUYẾT KIẾN TRÚC · TILELINK-C · NON-BLOCKING · DYNAMIC WAY-SHUTDOWN · FPGA PPA</span><span class="lang-en">ARCHITECTURE THEORY · TILELINK-C · NON-BLOCKING · DYNAMIC WAY-SHUTDOWN · FPGA PPA</span></span>
+  </div>
+  <div class="card-body">
+
+    <div class="lang-vi">
+      <h3>3.1. Vai trò của bộ nhớ đệm dữ liệu L1 D-Cache và tổ chức Tập kết hợp 8 đường (8-Way Set-Associative)</h3>
+      <p>
+        Trong kiến trúc vi xử lý hiện đại nói chung và hệ thống lõi RISC-V 64-bit <strong>VtCPU (RV64GC / Rocket)</strong> nói riêng, khoảng cách tốc độ giữa tần số hoạt động của lõi CPU và độ trễ truy xuất bộ nhớ chính DRAM (từ hàng chục đến hàng trăm chu kỳ xung nhịp, hay còn gọi là bài toán <em>Memory Wall</em>) là rào cản hiệu năng nghiêm trọng nhất. Bộ nhớ đệm dữ liệu mức 1 (<strong>L1 Data Cache — L1 D-Cache</strong>) được đặt trực tiếp sát đơn vị thực thi lệnh nạp/lưu (Load/Store Unit) nhằm khai thác hai nguyên lý cốt lõi của chương trình máy tính: <strong>tính cục bộ theo thời gian</strong> (<em>Temporal Locality</em> — một ô nhớ vừa được truy cập nhiều khả năng sẽ sớm được dùng lại) và <strong>tính cục bộ theo không gian</strong> (<em>Spatial Locality</em> — các ô nhớ nằm lân cận địa chỉ vừa truy cập nhiều khả năng sẽ được dùng kế tiếp).
+      </p>
+      <p>
+        Hệ thống VtCPU L1 D-Cache phiên bản <code>v6a_ws</code> được thiết kế đồng nhất thông số (<em>1:1 Iso-Spec</em>) với Rocket Baseline: tổng dung lượng dữ liệu <strong>32 KiB</strong>, tổ chức theo cấu trúc <strong>tập kết hợp 8 đường (8-Way Set-Associative)</strong> với kích thước mỗi dòng đệm (cache line) là <strong>64 Byte</strong> (tương ứng 8 từ 64-bit). Từ các tham số đó, tổng số tập (sets) của bộ nhớ đệm là <code>32,768 B / (8 ways × 64 B) = 64 sets</code>. Địa chỉ vật lý 32-bit đi vào bộ nhớ đệm được phân tách thành bốn trường cố định không tốn cổng logic: <strong>Byte Offset <code>addr[2:0]</code></strong> (3 bit, định vị từng byte trong từ 64-bit để định dạng lệnh <code>LB/LH/LW/LD</code> và mặt nạ ghi 8-bit <code>byteen</code>), <strong>Word Offset <code>addr[5:3]</code></strong> (3 bit, định vị 1 trong 8 từ 64-bit thuộc cùng một cache line), <strong>Set Index <code>addr[11:6]</code></strong> (6 bit, chọn 1 trong 64 tập), và <strong>Tag <code>addr[31:12]</code></strong> (20 bit, định danh duy nhất dòng bộ nhớ đang lưu tại way đó).
+      </p>
+      <p>
+        Về chính sách ghi và thay thế, L1 D-Cache áp dụng cơ chế <strong>Ghi sau kết hợp cấp phát khi ghi trượt (Write-Back, Write-Allocate)</strong>. Thay vì đẩy mọi lệnh ghi thẳng xuống L2/DDR4 gây bão hòa băng thông bus như chính sách Write-Through, mọi lệnh ghi trúng (Write Hit) chỉ cập nhật trực tiếp vào mảng dữ liệu L1 và bật cờ bẩn (<code>dirty_reg = 1</code>) trong <code>custom_tag_array</code>. Dữ liệu chỉ được ghi trả xuống bộ nhớ cấp dưới (<em>Write-Back / Eviction</em>) khi dòng bẩn đó bị chọn làm nạn nhân thay thế hoặc khi nhận yêu cầu đồng bộ từ hệ thống. Để lựa chọn nạn nhân thay thế trong 8 way mà không tốn chi phí diện tích khổng lồ của ma trận LRU chính xác (<code>8×7/2 = 28</code> bit/set), thiết kế dùng thuật toán <strong>NMRU (Not Most Recently Used)</strong> kết hợp mặt nạ các way đang hoạt động (<code>active_way_mask</code>) và mặt nạ các way đang có giao dịch MSHR dở dang (<code>pend_ways_mask</code>), giúp giữ tỷ lệ trượt xung đột cực thấp trong khi chi phí thanh ghi trạng thái giảm xuống tối thiểu.
+      </p>
+
+      <h3>3.2. Kiến trúc đường ống Không chặn (Non-Blocking Pipeline) và phân tách Fast-Path / Slow-Path</h3>
+      <p>
+        Một bộ nhớ đệm chặn (Blocking Cache) truyền thống buộc toàn bộ lõi vi xử lý phải dừng cứng ngay khi xảy ra một lần trượt bộ nhớ đệm (Cache Miss) cho đến khi toàn bộ 64 Byte từ L2 quay về. Nhằm vượt qua giới hạn đó, VtCPU L1 D-Cache được xây dựng theo kiến trúc <strong>Không chặn (Non-Blocking / Lockup-Free Cache)</strong> phân làm hai làn vận hành độc lập:
+      </p>
+      <ul>
+        <li><strong>Làn nhanh 1 chu kỳ (Fast-Path S0 → S1):</strong> Phục vụ trường hợp phổ biến nhất (chiếm 90–99% tổng truy cập trên các ứng dụng thông thường). Tại chu kỳ <strong>S0</strong>, địa chỉ vật lý từ <code>l1_dcache_wrapper</code> được đưa đồng thời vào <code>custom_tag_array</code> (so sánh song song 8 thẻ 20-bit trên LUTRAM) và vào <code>data_array</code> (đọc suy đoán đồng thời các way hợp lệ đang mở trên <code>RAMB36E2</code> với độ trễ đồng bộ 1 chu kỳ). Sang chu kỳ <strong>S1</strong>, nếu phát hiện Hit, tín hiệu <code>read_way[2:0]</code> chọn đúng từ 64-bit từ ngõ ra BRAM. Đặc biệt, đối với lệnh Ghi trúng nhanh (Fast Store Hit), dữ liệu không ghi ngay vào BRAM trong chu kỳ S1 mà được đưa vào <strong>Hàng đợi Ghi vòng tròn 4 mục (4-Entry Circular Ring Store Buffer — STB)</strong> để tách rời độ trễ ghi và cho phép CPU tiếp tục ngay ở chu kỳ sau. Khi một lệnh Load nhanh truy cập trùng địa chỉ với một hoặc nhiều lệnh Store chưa kịp xả khỏi STB, mạch <strong>Store-to-Load Forwarding theo thứ tự tuổi mức byte</strong> (<code>stb_age3..0</code>) tự động ghi đè các byte mới nhất từ STB lên dữ liệu đọc từ BRAM ngay trong chu kỳ S1, bảo toàn tuyệt đối thứ tự bộ nhớ chương trình mà không gây stall.</li>
+        <li><strong>Làn chậm không chặn (Slow-Path Miss, MSHR &amp; Linked-List Coalescing):</strong> Khi xảy ra Cache Miss (hoặc thao tác AMO/Slow-Path), yêu cầu chuyển qua máy trạng thái <code>fsm_nb</code> để cấp phát một khe trong <strong>Bảng thanh ghi trạng thái trượt 8 mục (<code>tl_mshr</code> — Miss Status Holding Register)</strong>. <code>tl_mshr</code> sử dụng mảng CAM liên kết 8×26-bit (<code>line_addr_table</code>) cho phép triển khai đồng thời ba tính năng cao cấp: <em>Hit-under-Miss</em> (CPU tiếp tục phục vụ các lệnh Hit trên Fast-Path trong lúc 1 đến 8 Miss đang chờ L2), <em>Miss-under-Miss</em> (cho phép nhiều Miss khác địa chỉ dòng cùng lúc phát giao dịch ra L2 để tận dụng độ song song cấp bộ nhớ — MLP), và <em>Secondary Miss Coalescing</em> (nếu một lệnh Load/Store mới trượt vào chính dòng 64B đã có Primary Miss đang bay, <code>tl_mshr</code> liên kết nó vào chuỗi <code>next_index</code> mà không phát trùng yêu cầu <code>AcquireBlock</code> thứ hai ra L2). Khi 8 beat 64-bit từ L2 quay về bộ đệm <strong>Ping-Pong <code>2×(8×64b)</code> LUTRAM</strong>, toàn bộ chuỗi yêu cầu được phát lại (replay) lần lượt về CPU trong khi bank còn lại sẵn sàng đón dòng nạp tiếp theo.</li>
+      </ul>
+
+      <h3>3.3. Giao thức nhất quán bộ nhớ TileLink-C (5 kênh A–B–C–D–E) và Kỷ luật bất khả Deadlock</h3>
+      <p>
+        Khác với các bus đơn giản chỉ hỗ trợ đọc/ghi như AXI4-Lite, hệ thống VtCPU/Chipyard sử dụng giao thức <strong>TileLink Cached (TileLink-C)</strong> với 5 kênh vật lý tách biệt nhằm hỗ trợ đầy đủ tính nhất quán bộ nhớ đệm (Cache Coherence) giữa nhiều master (CPU, DMA, bộ tăng tốc phần cứng) và L2 Directory:
+      </p>
+      <ol>
+        <li><strong>Channel A (<code>AcquireBlock</code>):</strong> Kênh yêu cầu từ L1 gửi xuống L2 để xin quyền đọc (<code>NtoB</code>) hoặc quyền ghi độc quyền (<code>NtoT / BtoT</code>) cho một dòng 64B khi xảy ra Primary Miss.</li>
+        <li><strong>Channel B (<code>Probe</code>):</strong> Kênh truy vấn đồng bộ từ L2 bắn ngược lên L1 khi một master khác cần dữ liệu hoặc quyền sở hữu dòng mà L1 đang nắm giữ.</li>
+        <li><strong>Channel C (<code>ReleaseData / ProbeAck / ProbeAckData</code>):</strong> Kênh phản hồi từ L1 xuống L2 do <code>tl_channel_c_engine</code> quản lý — dùng để trả lời <code>Probe</code> (kèm 8 beat dữ liệu nếu dòng bị bẩn) hoặc chủ động ghi trả dòng nạn nhân bẩn khi thay thế (<code>ReleaseData</code>).</li>
+        <li><strong>Channel D (<code>GrantData / ReleaseAck</code>):</strong> Kênh dữ liệu từ L2 trả về L1 mang 8 beat 64-bit của dòng mới nạp (<code>GrantData</code> kèm mã định danh <code>sink</code>) hoặc xác nhận hoàn tất việc ghi trả nạn nhân (<code>ReleaseAck</code>).</li>
+        <li><strong>Channel E (<code>GrantAck</code>):</strong> Kênh xác nhận cuối cùng từ L1 gửi xuống L2 (mang lại đúng mã <code>sink</code> đã nhận từ Channel D) nhằm báo hiệu L1 đã tiếp nhận xong dòng cache, giải phóng khóa thư mục tại L2.</li>
+      </ol>
+      <p>
+        Theo đặc tả hình thức của TileLink-C, để tuyệt đối không phát sinh vòng chờ chết (Deadlock) trên mạng liên kết, hệ thống bắt buộc tuân thủ thứ tự ưu tiên thoát nghẽn nghiêm ngặt <strong><code>E &gt; D &gt; C &gt; B &gt; A</code></strong>: một kênh ưu tiên thấp hơn không bao giờ được phép chặn kênh ưu tiên cao hơn. Trong quá trình xây dựng <code>v6a_ws</code>, hai nguyên tắc chống deadlock sống còn đã được chứng minh và cài cứng vào RTL: <strong>(i) Ưu tiên tuyệt đối Snoop trên Refill Commit (Bug A Fix)</strong> — <code>tl_channel_c_engine</code> và <code>cache_controller_nb</code> luôn cho phép <code>Channel B Probe</code> đi trước <code>return_commit</code> của Channel D, cắt đứt vòng chờ chết <code>return_ready ↔ snoop_can_accept</code>; và <strong>(ii) Tách tín hiệu phát đọc chậm <code>fsm_rd_launch</code> khỏi <code>fsm_valid</code> (Bug B Fix)</strong> — đảm bảo khi <code>tag_array</code> đang dừng chờ eviction thì bộ nạp nền <code>refill_bg_step</code> vẫn có thể xả xong bộ đệm Ping-Pong, giải phóng toàn hệ thống.
+      </p>
+
+      <h3>3.4. Lý thuyết tối ưu năng lượng động Dynamic Way-Shutdown trên FPGA UltraScale+ (<code>v6a_atd_dirty</code>)</h3>
+      <p>
+        Trên các công nghệ bán dẫn tiên tiến (22nm/16nm FinFET như Xilinx ZCU102 UltraScale+), dòng rò tĩnh (<em>static leakage power</em>) của mảng SRAM chiếm tỷ trọng lớn trong tổng ngân sách năng lượng của phân hệ bộ nhớ đệm, trong khi rất nhiều pha thực thi ứng dụng nhúng chỉ sử dụng tập dữ liệu làm việc (<em>working set</em>) nhỏ hơn dung lượng 32 KiB. Khối <code>way_shutdown_ctrl</code> trong <code>v6a_ws</code> giải quyết bài toán này bằng cách điều khiển trực tiếp chân phần cứng <strong><code>SLEEP</code></strong> tích hợp sẵn trên các khối cứng <strong><code>RAMB36E2</code></strong> (đưa mạch ngoại vi và bộ cảm biến của BRAM vào trạng thái ngủ sâu mà vẫn có thể tắt/mở động theo pha chương trình):
+      </p>
+      <ul>
+        <li><strong>Thư mục thẻ phụ lấy mẫu (Sampled-Set ATD <code>16×8</code>):</strong> Thay vì theo dõi cả 64 set (tốn nhiều LUTRAM), bộ điều khiển áp dụng lý thuyết lấy mẫu tập hợp (<em>Set Sampling</em>): chỉ lấy mẫu đúng <code>1/4</code> số set (những địa chỉ có <code>req_set[1:0] == 2'b00</code>, chỉ số <code>atd_idx = req_set[5:2]</code>) và duy trì ngăn xếp LRU đầy đủ 8 bậc bằng 8 bank LUTRAM <code>16×20b</code>. Mỗi lần truy cập trúng bậc <code>d ∈ {0..7}</code> trong ngăn xếp LRU của ATD sẽ tăng bộ đếm hit tại bậc đó, cho phép phần cứng <em>dự đoán chính xác</em> số lượng hit nếu cache chỉ mở 2, 4, 6 hay 8 way mà không làm nhiễu hoạt động thực của cache chính.</li>
+        <li><strong>Bộ đánh giá lợi ích biên cố định điểm (Fixed-Point Epoch Evaluator):</strong> Sau mỗi chu kỳ <strong>Epoch = 256 truy cập L1D</strong>, mạch tính toán thuần số nguyên dịch bit (không dùng bộ nhân/chia tốn DSP): nếu phát hiện mẫu truy cập dạng luồng <em>streaming</em> (tỷ lệ trúng trên ATD nhỏ hơn 5%: <code>20 × hits &lt; sampled</code>), tự động giới hạn về <code>4 ways</code> để tránh lãng phí điện mở cả 8 way vô ích; ngược lại, tìm số way chẵn nhỏ nhất <code>k ∈ {2, 4, 6, 8}</code> sao cho tổng hit cộng dồn phủ tối thiểu <strong><code>98.44%</code></strong> tổng số hit toàn bộ 8 way (<code>total - (total &gt;&gt; 6)</code>). Hai way cơ sở (Ways 0–1) luôn mở để bảo đảm tính hoạt động liên tục, trong khi <strong>6/8 way còn lại (Ways 2–7)</strong> được đóng/mở động.</li>
+        <li><strong>Cơ chế bảo vệ 0 Dirty Flush &amp; Kỷ luật UG573 2 chu kỳ:</strong> Điểm đột phá giúp cấu hình <code>v6a_atd_dirty</code> vượt trội các giải pháp tắt way cổ điển là <em>Dirty-Flush Guard</em>: một way chỉ được phép hạ sang trạng thái <code>SLEEP</code> khi đồng thời thỏa mãn <code>way_has_dirty[w] == 0</code> (không còn dòng bẩn nào trong way đó, tránh phát sinh bão writeback tốn năng lượng và chu kỳ!) và <code>way_busy_mask[w] == 0</code> (không có MSHR, STB hay Refill nào đang trỏ tới). Trước khi bật chân <code>SLEEP</code>, hệ thống phát xung 1 chu kỳ <code>way_inv_pulse</code> vô hiệu hóa cột valid tương ứng; khi đánh thức ngược từ <code>SLEEP = 1 → 0</code>, bộ điều khiển dựng tín hiệu <code>way_waking</code> giữ <code>ena = 0</code> trọn 2 cạnh xung nhịp theo đúng đặc tả điện áp bitline trong tài liệu Xilinx UG573.</li>
+      </ul>
+
+      <h3>3.5. Tối ưu ánh xạ tài nguyên FPGA ZCU102 và Tiền đề cho Lộ trình nâng cấp <code>v6b → v7</code></h3>
+      <p>
+        Một bài học thiết kế phần cứng quan trọng trên FPGA là không thể ánh xạ máy móc kiến trúc ASIC sang RTL mà phải tôn trọng cấu trúc nguyên thủy của CLB Slice (<code>LUT6</code>, <code>MUXF7</code>, <code>Distributed RAM32X1S</code>) và khối nhớ cứng (<code>RAMB36E2</code>). Trong <code>v6a_ws</code>, việc chọn chế độ <code>xpm_memory_sdpram</code> cho phép nhồi đủ <code>512 × 64-bit</code> vào đúng <strong>1 khối <code>RAMB36E2</code> cho mỗi way</strong> (tổng 8 BRAM thay vì 16 BRAM như khi dùng <code>spram</code> thông thường); đồng thời, việc chuyển các bảng dữ liệu lớn không cần reset bất đồng bộ (bộ đệm <em>Ping-Pong</em> <code>2×(8×64b)</code>, <code>tag_meta_tbl</code>, <code>payload_ram</code>, <code>data_ram</code>, <code>atd_tag_bank</code>) sang <strong>Distributed LUTRAM</strong> đã cắt bỏ hàng nghìn Flip-Flop dư thừa, đưa toàn bộ L1 D-Cache <code>v6a_ws</code> xuống chỉ còn <strong><code>5,809 LUTs</code></strong>, <strong><code>2,310 FFs</code></strong> và <strong><code>8 RAMB36E2</code></strong> với <strong><code>WNS = +0.398 ns</code></strong> ở 50 MHz (0 lỗi DRC).
+      </p>
+      <p>
+        Chính nền tảng gọn sạch và đã chứng minh độ đúng đắn tuyệt đối của <code>v6a_ws</code> này đã phơi bày rõ bốn dư địa tối ưu lớn nhất cho bước tiến tiếp theo ở phân khu <strong>Upgrades (Phase 1 — <code>v6b</code>)</strong>: (1) giải phóng cổng đọc–ghi thứ hai đang bị khóa uổng phí trong <code>RAMB36E2</code> (Free-SDP Dual-Port + 76-FF Hazard Bypass); (2) tách cây <code>MUX 8:1</code> phẳng tốn 941 LUTs trong <code>data_array</code> thành cây 2 tầng <code>4:1→2:1</code> thân thiện với <code>MUXF7</code>; (3) bổ sung đường rẽ tắt <em>Critical-Word-First</em> từ Channel D lên CPU giảm 4–7 chu kỳ mỗi lần trượt; và (4) tách hàng đợi nạn nhân không chặn <code>nb_evict_buf</code> kèm luật nguyên tử C³ cho phép <code>AcquireBlock</code> (Ch A) chạy song song <code>ReleaseData</code> (Ch C), cắt tiếp 15–25 chu kỳ trên mọi dirty conflict miss.
+      </p>
+    </div>
+
+    <div class="lang-en">
+      <h3>3.1. Role of the L1 Data Cache and 8-Way Set-Associative Organization</h3>
+      <p>
+        In modern processor microarchitectures—and specifically in the 64-bit RISC-V <strong>VtCPU (RV64GC / Rocket)</strong> SoC—the widening latency gap between CPU core execution frequency and main DRAM access time (tens to hundreds of clock cycles, known as the <em>Memory Wall</em>) is the dominant performance bottleneck. The Level-1 Data Cache (<strong>L1 D-Cache</strong>) sits directly adjacent to the Load/Store Unit to exploit two fundamental properties of program memory behavior: <strong>Temporal Locality</strong> (a recently accessed memory location is highly likely to be accessed again soon) and <strong>Spatial Locality</strong> (memory locations near a recently accessed address are likely to be referenced next).
+      </p>
+      <p>
+        The VtCPU L1 D-Cache (<code>v6a_ws</code>) is engineered to strict <em>1:1 Iso-Spec</em> parity with the Rocket Baseline: <strong>32 KiB</strong> total data capacity organized as an <strong>8-Way Set-Associative</strong> cache with a <strong>64-Byte</strong> cache line size (eight 64-bit words per line). This yields <code>32,768 B / (8 ways × 64 B) = 64 sets</code>. Every incoming 32-bit physical address is partitioned via zero-logic bit slicing into four fields: <strong>Byte Offset <code>addr[2:0]</code></strong> (3 bits, selecting individual bytes within a 64-bit word for <code>LB/LH/LW/LD</code> formatting and 8-bit <code>byteen</code> masks), <strong>Word Offset <code>addr[5:3]</code></strong> (3 bits, indexing one of 8 doublewords per line), <strong>Set Index <code>addr[11:6]</code></strong> (6 bits, addressing one of 64 sets), and <strong>Tag <code>addr[31:12]</code></strong> (20 bits, uniquely identifying the resident memory block).
+      </p>
+      <p>
+        For write and replacement policies, the L1 D-Cache employs <strong>Write-Back with Write-Allocate</strong>. Rather than propagating every store to L2/DDR4 and saturating bus bandwidth (as in Write-Through), store hits update the L1 data array locally and assert the line's dirty bit (<code>dirty_reg = 1</code>) inside <code>custom_tag_array</code>. Modified data is only written back downstream (<em>Eviction / ReleaseData</em>) when a dirty line is selected as a replacement victim or invalidated by a coherence snoop. To select victims across 8 ways without incurring the area cost of a true LRU matrix (<code>8×7/2 = 28</code> bits/set), the cache combines <strong>NMRU-Guard</strong> with a global <strong>Stride-8 2-bit SRRIP</strong> detector, masked by both <code>active_way_mask</code> and <code>pend_ways_mask</code> to keep conflict misses low with minimal state registers.
+      </p>
+
+      <h3>3.2. Non-Blocking Pipeline Architecture and Fast-Path / Slow-Path Decoupling</h3>
+      <p>
+        A conventional Blocking Cache halts the entire processor pipeline upon any L1 miss until all 64 bytes return from L2/DRAM. To overcome this limitation, VtCPU L1 D-Cache implements a <strong>Non-Blocking (Lockup-Free)</strong> pipeline split into two cooperative execution lanes:
+      </p>
+      <ul>
+        <li><strong>1-Cycle Fast-Path (S0 → S1):</strong> Handles the common case (90–99% of accesses in typical workloads). During cycle <strong>S0</strong>, the physical address from <code>l1_dcache_wrapper</code> simultaneously probes <code>custom_tag_array</code> (8 parallel 20-bit LUTRAM tag comparisons) and speculatively reads enabled valid ways from <code>data_array</code> (<code>RAMB36E2</code>, 1-cycle synchronous read latency). In cycle <strong>S1</strong>, upon a tag hit, <code>read_way[2:0]</code> selects the target 64-bit word. For Fast Store Hits, data is enqueued into a <strong>4-Entry Circular Ring Store Buffer (STB)</strong> rather than stalling the SRAM immediately, allowing the CPU to proceed on the very next cycle. If a subsequent Fast Load hits an address matching one or more pending STB entries, an <strong>Age-Ordered Byte-Level Store-to-Load Forwarding</strong> network (<code>stb_age3..0</code>) merges the newest STB bytes onto the BRAM readout in S1 with zero stall cycles.</li>
+        <li><strong>Non-Blocking Slow-Path (Misses, MSHR &amp; Linked-List Coalescing):</strong> On a cache miss (or AMO/slow-path operation), the request enters <code>fsm_nb</code> to allocate a slot in the <strong>8-Entry Miss Status Holding Register (<code>tl_mshr</code>)</strong>. Using an 8×26-bit associative CAM (<code>line_addr_table</code>), <code>tl_mshr</code> simultaneously enables <em>Hit-under-Miss</em> (serving Fast-Path hits while 1–8 misses are in flight), <em>Miss-under-Miss</em> (issuing multiple distinct line misses concurrently for Memory-Level Parallelism), and <em>Secondary Miss Coalescing</em> (linking subsequent misses to an already in-flight 64B line via <code>next_index</code> without emitting duplicate <code>AcquireBlock</code> requests). When the eight 64-bit beats return from L2 into the <strong>Ping-Pong <code>2×(8×64b)</code> LUTRAM</strong> refill buffer, the entire coalesced chain replays cleanly while the alternate buffer accepts the next grant.</li>
+      </ul>
+
+      <h3>3.3. TileLink-C 5-Channel Coherence Protocol (A–B–C–D–E) and Deadlock-Freedom Invariants</h3>
+      <p>
+        Unlike simple read/write interconnects such as AXI4-Lite, the VtCPU/Chipyard SoC implements <strong>TileLink Cached (TileLink-C)</strong> with five independent physical channels to maintain full hardware cache coherence across multiple masters (CPUs, DMA, accelerators) and the L2 Directory:
+      </p>
+      <ol>
+        <li><strong>Channel A (<code>AcquireBlock</code>):</strong> Request channel from L1 to L2 requesting shared read (<code>NtoB</code>) or exclusive write (<code>NtoT / BtoT</code>) permissions for a 64B block on a primary miss.</li>
+        <li><strong>Channel B (<code>Probe</code>):</strong> Coherence snoop channel from L2 to L1 triggered when another master requires data or ownership of a line currently cached in L1.</li>
+        <li><strong>Channel C (<code>ReleaseData / ProbeAck / ProbeAckData</code>):</strong> Response/writeback channel managed by <code>tl_channel_c_engine</code> to answer Probes (carrying 8 data beats if dirty) or voluntarily write back dirty victims (<code>ReleaseData</code>).</li>
+        <li><strong>Channel D (<code>GrantData / ReleaseAck</code>):</strong> Data/acknowledgment channel from L2 to L1 delivering 8×64-bit refill beats (<code>GrantData</code> with a <code>sink</code> ID) or confirming dirty victim completion (<code>ReleaseAck</code>).</li>
+        <li><strong>Channel E (<code>GrantAck</code>):</strong> Final handshake from L1 to L2 echoing the Channel D <code>sink</code> ID to notify L2 that L1 has accepted the block and releasing directory serialization locks.</li>
+      </ol>
+      <p>
+        Under the formal TileLink-C specification, deadlock freedom across the interconnect requires strict channel progress priority <strong><code>E &gt; D &gt; C &gt; B &gt; A</code></strong>: a lower-priority channel must never block a higher-priority channel. Two critical anti-deadlock invariants are hardened directly into <code>v6a_ws</code> RTL: <strong>(i) Absolute Snoop Priority over Refill Commit (Bug A Fix)</strong> — <code>tl_channel_c_engine</code> and <code>cache_controller_nb</code> always prioritize <code>Channel B Probe</code> ahead of Channel D <code>return_commit</code>, breaking any circular <code>return_ready ↔ snoop_can_accept</code> dependency; and <strong>(ii) Decoupling Slow Read Launch <code>fsm_rd_launch</code> from <code>fsm_valid</code> (Bug B Fix)</strong> — ensuring background refill drains (<code>refill_bg_step</code>) can always complete even while <code>tag_array</code> pauses for an eviction.
+      </p>
+
+      <h3>3.4. Dynamic Way-Shutdown Energy Optimization on UltraScale+ FPGA (<code>v6a_atd_dirty</code>)</h3>
+      <p>
+        In advanced FinFET nodes (22nm/16nm such as Xilinx ZCU102 UltraScale+), SRAM static leakage accounts for a major share of cache energy, even though many embedded execution phases operate on working sets well below 32 KiB. The <code>way_shutdown_ctrl</code> module addresses this by directly driving the native hardware <strong><code>SLEEP</code></strong> pin of each <strong><code>RAMB36E2</code></strong> bank, placing idle BRAM periphery and sense amplifiers into low-power sleep dynamically:
+      </p>
+      <ul>
+        <li><strong>Sampled-Set Auxiliary Tag Directory (<code>16×8</code> ATD):</strong> Rather than tracking all 64 sets, the controller applies <em>Set Sampling</em> to monitor <code>1/4</code> of sets (<code>req_set[1:0] == 2'b00</code>, <code>atd_idx = req_set[5:2]</code>) in an 8-deep LRU stack stored across eight <code>16×20b</code> LUTRAM banks. Each hit at LRU stack depth <code>d ∈ {0..7}</code> increments its depth hit counter, allowing hardware to estimate exact hit rates for 2, 4, 6, or 8 active ways without perturbing the main cache.</li>
+        <li><strong>Fixed-Point Epoch Evaluator:</strong> Every <strong>Epoch = 256 L1D accesses</strong>, pure integer shift/add logic (zero DSPs) selects the target way count: if streaming behavior is detected (ATD hit rate &lt; 5%: <code>20 × hits &lt; sampled</code>), it caps ways to save energy; otherwise, it picks the smallest even way count <code>k ∈ {2, 4, 6, 8}</code> whose cumulative stack hits capture at least <strong><code>98.44%</code></strong> of full 8-way hits (<code>total - (total &gt;&gt; 6)</code>). Ways 0–1 remain permanently active while <strong>Ways 2–7 (6/8 banks)</strong> toggle dynamically.</li>
+        <li><strong>Zero-Dirty-Flush Guard &amp; UG573 2-Cycle Wakeup Discipline:</strong> A key advantage over classic selective-ways designs is the <em>Dirty-Flush Guard</em>: a way may enter <code>SLEEP</code> only when <code>way_has_dirty[w] == 0</code> (eliminating energy-intensive forced writeback storms) and <code>way_busy_mask[w] == 0</code> (no in-flight MSHR, STB, or refill reference). Before asserting <code>SLEEP</code>, a 1-cycle <code>way_inv_pulse</code> invalidates the way's valid column; upon wakeup (<code>SLEEP: 1 → 0</code>), <code>way_waking</code> holds <code>ena = 0</code> across two full rising clock edges per Xilinx UG573 bitline recovery requirements.</li>
+      </ul>
+
+      <h3>3.5. ZCU102 FPGA Resource Mapping and Foundation for the <code>v6b → v7</code> Upgrade Roadmap</h3>
+      <p>
+        Effective FPGA RTL design respects the physical architecture of UltraScale+ CLB Slices (<code>LUT6</code>, <code>MUXF7</code>, <code>Distributed RAM32X1S</code>) and hard memory blocks (<code>RAMB36E2</code>). In <code>v6a_ws</code>, instantiating <code>xpm_memory_sdpram</code> packs each <code>512 × 64-bit</code> way into exactly <strong>1 single <code>RAMB36E2</code></strong> (8 BRAMs total instead of 16 in <code>spram</code> mode), while mapping non-resettable tables (Ping-Pong <code>2×(8×64b)</code> buffers, <code>tag_meta_tbl</code>, <code>payload_ram</code>, <code>data_ram</code>, <code>atd_tag_bank</code>) onto <strong>Distributed LUTRAM</strong> eliminates thousands of redundant flip-flops—yielding a compact <strong><code>5,809 LUTs</code></strong>, <strong><code>2,310 FFs</code></strong>, and <strong><code>8 RAMB36E2</code></strong> footprint with <strong><code>WNS = +0.398 ns</code></strong> at 50 MHz (0 DRC errors).
+      </p>
+      <p>
+        This clean, hardware-verified baseline exposes four high-leverage opportunities targeted in the <strong>Upgrades (Phase 1 — <code>v6b</code>)</strong> section: (1) unlocking the idle second port already present inside every <code>RAMB36E2</code> (Free-SDP Dual-Port + 76-FF Hazard Bypass); (2) splitting the flat 941-LUT <code>8:1</code> output MUX in <code>data_array</code> into a <code>MUXF7</code>-friendly 2-stage <code>4:1→2:1</code> tree; (3) adding a <em>Critical-Word-First</em> early load bypass from Channel D to the CPU (-4 to -7 cycles/miss); and (4) decoupling a non-blocking victim queue (<code>nb_evict_buf</code>) with C³ atomicity so <code>AcquireBlock</code> (Ch A) runs concurrently with <code>ReleaseData</code> (Ch C), cutting 15–25 cycles per dirty conflict miss.
+      </p>
+    </div>
+
+  </div>
+</section>
+
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../" data-section="arch" data-page="arch-darr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>data_array (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/nav.js"></script>
+</head>
+<body>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Architecture / data_array + mem_model</strong></div>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
+          <button class="lang-btn" type="button" data-lang="en">ENG</button>
+        </div>
+        <button class="theme-btn" id="theme-toggle">Dark / Light</button>
+      </div>
+    </header>
+    <main class="content">
+      
+<section class="hero">
+  <div class="hero-kicker">Architecture · Module Detail (v6a_ws Current RTL)</div>
+  <h1><code>module data_array</code> → <code>mem_model</code> → <code>xilinx_single_port_ram_no_change</code></h1>
+  <p class="lang-vi">
+    Phân tích đầy đủ mức cổng logic (<code>G1–G6</code>, <code>U1–U6</code>), module instance (<code>I1–I2</code>), thanh ghi đồng bộ (<code>FF1–FF2</code>),
+    3 giản đồ thời gian chi tiết và 4 nút cổ chai Performance/PPA hiện tại.
+    Xem đề xuất nâng cấp tương ứng tại <a href="../upgrades/v6b_data_array.html"><strong>Upgrades → data_array (v6a → v6b)</strong></a>.
+  </p>
+  <p class="lang-en">
+    Complete gate-level decomposition (<code>G1–G6</code>, <code>U1–U6</code>), module instances (<code>I1–I2</code>), synchronous registers (<code>FF1–FF2</code>),
+    three cycle-accurate timing waveforms, and four current Performance/PPA bottlenecks.
+    See the matching upgrade proposal at <a href="../upgrades/v6b_data_array.html"><strong>Upgrades → data_array (v6a → v6b)</strong></a>.
+  </p>
+</section>
+
+<section class="card" id="s-top">
+  <div class="card-hdr">
+    <h2>1. Gate-Level Schematic — <code>module data_array</code> (<code>v6a_ws</code>)</h2>
+    <span class="tag">DEC 3→8 · 8 Banks (0..7) × mem_model · 0 Direct FFs</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1420 748" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="m1-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="m1-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="m1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="m1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="m1-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="164" y="28" width="1086" height="694" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+<rect data-role="container" x="652" y="214" width="424" height="424" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-soft)" stroke-width="1.3"/>
+<rect data-role="container" x="644" y="206" width="424" height="424" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 46 72 L 898 72 L 898 240" fill="none" stroke="var(--svg-wire)" stroke-width="1.6" marker-end="url(#m1-k)"/>
+<path d="M 60 102 L 936 102 L 936 240" fill="none" stroke="var(--svg-wire)" stroke-width="1.6" marker-end="url(#m1-k)"/>
+<path d="M 94 138 L 212 138" fill="none" stroke="var(--svg-wire)" stroke-width="1.9" marker-end="url(#m1-k)"/>
+<path d="M 312 138 L 974 138 L 974 240" fill="none" stroke="var(--svg-wire)" stroke-width="1.9" marker-end="url(#m1-k)"/>
+<path d="M 152 172 L 1012 172 L 1012 240" fill="none" stroke="var(--svg-wire)" stroke-width="1.9" marker-end="url(#m1-k)"/>
+<path d="M 58 244 L 229 244" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.7"/>
+<path d="M 84 272 L 229 272" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.7"/>
+<circle cx="200" cy="272" r="3.1" fill="var(--svg-stroke-new)"/>
+<path d="M 200 272 L 200 492 L 516 492 L 516 424" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.6" marker-end="url(#m1-a)"/>
+<path d="M 56 314 L 294 314 L 294 281 L 316 281" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 274 257 L 316 257" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.7"/>
+<circle cx="182" cy="314" r="3.1" fill="var(--svg-stroke-accent)"/>
+<path d="M 182 314 L 182 520 L 734 520" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path d="M 364 269 L 692 269" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<circle cx="426" cy="269" r="3.1" fill="var(--svg-stroke-new)"/>
+<path d="M 426 269 L 426 348" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.6" marker-end="url(#m1-a)"/>
+<path d="M 120 396 L 402 396" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<path d="M 380 364 L 402 364" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 450 379 L 492 379" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<path d="M 464 410 L 492 410" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 540 391 L 776 391" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2.0"/>
+<path d="M 80 446 L 550 446" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.8" marker-end="url(#m1-a)"/>
+<path d="M 622 446 L 670 446 L 670 293 L 692 293" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.7"/>
+<path d="M 740 281 L 800 281 L 800 342" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.7" marker-end="url(#m1-a)"/>
+<path d="M 760 358 L 776 358" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 824 373 L 872 373" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2.0" marker-end="url(#m1-a)"/>
+<path d="M 100 542 L 734 542" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path d="M 120 588 L 662 588" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<path d="M 698 588 L 714 588 L 714 564 L 734 564" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<circle cx="604" cy="588" r="3.1" fill="var(--svg-stroke-sage)"/>
+<path d="M 604 588 L 604 616 L 872 616" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8" marker-end="url(#m1-g)"/>
+<path d="M 786 543 L 872 543" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#m1-b)"/>
+<path d="M 1048 436 L 1126 436" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.2" marker-end="url(#m1-b)"/>
+<path d="M 114 684 L 1164 684 L 1164 514" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#m1-b)"/>
+<path d="M 1198 436 L 1274 436" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.2" marker-end="url(#m1-b)"/>
+<path d="M 1188 110 L 1274 110" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#m1-k)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="216" y="120" width="96" height="36" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<path data-gate="G2a" data-kind="OR" data-nin="2" data-box="224,236,50,42" d="M 224 236 Q 235 257.0 224 278 Q 255.0 278 274 257.0 Q 255.0 236 224 236 Z" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<path data-gate="G2b" data-kind="AND" data-nin="2" data-box="316,248,48,42" d="M 316 248 L 343.0 248 A 21.0 21.0 0 0 1 343.0 290 L 316 290 Z" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<polygon data-gate="G3a" data-kind="MUX" data-nin="2" data-sel="top" data-box="402,346,48,66" points="402,346 450,356 450,402 402,412" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<polygon data-gate="G3b" data-kind="MUX" data-nin="2" data-sel="bottom" data-box="492,358,48,66" points="492,358 540,368 540,414 492,424" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<rect data-gate="G5a" data-kind="DEC" data-nin="1" data-box="554,422,68,48" x="554" y="422" width="68" height="48" rx="4" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<path data-gate="G5b" data-kind="AND" data-nin="2" data-box="692,260,48,42" d="M 692 260 L 719.0 260 A 21.0 21.0 0 0 1 719.0 302 L 692 302 Z" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<polygon data-gate="G5c" data-kind="MUX" data-nin="2" data-sel="top" data-box="776,340,48,66" points="776,340 824,350 824,396 776,406" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<polygon data-gate="G4a" data-kind="NOT" data-nin="1" data-box="662,575,36.4,26" points="662,575 690,588.0 662,601" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<circle cx="694.2" cy="588.0" r="4.2" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<path data-gate="G4b" data-kind="AND" data-nin="3" data-box="734,514,52,58" d="M 734 514 L 757.0 514 A 29.0 29.0 0 0 1 757.0 572 L 734 572 Z" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="876" y="244" width="172" height="378" rx="5" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<polygon data-gate="G6" data-kind="MUX" data-nin="1" data-sel="bottom" data-box="1130,356,68,160" points="1130,356 1198,366 1198,506 1130,516" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="1142" y="96" width="46" height="28" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+  </g>
+  <g id="layer-labels">
+<rect x="182" y="16" width="166" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="194" y="32" class="mono" font-size="11.5" font-weight="700" style="fill:#ffffff">module data_array</text>
+<rect x="658" y="194" width="192" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="668" y="209" class="mono" font-size="10.2" font-weight="700" style="fill:#ffffff">8 Ways (0..7) · ×8 Banks</text>
+<text x="248.5" y="260.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-new)">OR2</text>
+<text x="249.0" y="230.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G2a</text>
+<text x="336.2" y="272.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-new)">AND2</text>
+<text x="340.0" y="242.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G2b</text>
+<text x="408" y="371.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-new)">0</text>
+<text x="408" y="393.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-new)">1</text>
+<text x="430.8" y="375.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-new)">M1</text>
+<text x="430.8" y="391.0" text-anchor="middle" class="mono sub" font-size="8.8">2:1</text>
+<text x="426.0" y="425.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G3a</text>
+<text x="498" y="383.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-new)">0</text>
+<text x="498" y="405.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-new)">1</text>
+<text x="520.8" y="387.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-new)">M2</text>
+<text x="520.8" y="403.0" text-anchor="middle" class="mono sub" font-size="8.8">2:1</text>
+<text x="516.0" y="352.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G3b</text>
+<text x="712.2" y="284.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-new)">AND2</text>
+<text x="716.0" y="254.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G5b</text>
+<text x="782" y="365.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-new)">0</text>
+<text x="782" y="387.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-new)">1</text>
+<text x="804.8" y="369.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-new)">M3</text>
+<text x="804.8" y="385.0" text-anchor="middle" class="mono sub" font-size="8.8">2:1</text>
+<text x="800.0" y="419.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G5c</text>
+<text x="676.0" y="569.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G4a</text>
+<text x="755.8" y="546.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">AND3</text>
+<text x="760.0" y="508.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G4b</text>
+<text x="1136" y="399.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-accent)">0</text>
+<text x="1136" y="439.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-accent)">...</text>
+<text x="1136" y="479.5" class="mono" font-size="8.8" style="fill:var(--svg-stroke-accent)">7</text>
+<text x="1170.8" y="432.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">M4</text>
+<text x="1170.8" y="448.0" text-anchor="middle" class="mono sub" font-size="8.8">8 : 1</text>
+<text x="1164.0" y="350.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G6</text>
+<text x="14" y="76" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">clk</text>
+<text x="14" y="106" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">rst_n</text>
+<text x="14" y="142" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">addr[31:0]</text>
+<text x="14" y="176" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">in_word_data[63:0]</text>
+<text x="14" y="248" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-new)">write</text>
+<text x="14" y="276" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-new)">write_all</text>
+<text x="14" y="318" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-accent)">valid</text>
+<text x="14" y="400" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">in_byteen[7:0]</text>
+<text x="14" y="450" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-new)">way[2:0]</text>
+<text x="14" y="546" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-accent)">way_en[7:0]</text>
+<text x="14" y="592" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-sage)">way_sleep[7:0]</text>
+<text x="14" y="688" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-accent)">read_way[2:0]</text>
+<text x="1280" y="114" text-anchor="start" class="mono" font-size="10.5" font-weight="700" style="fill:var(--svg-text)">busy (legacy=0)</text>
+<text x="1280" y="440" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-accent)">out_word_data[63:0]</text>
+<text x="264" y="114" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G1</text>
+<text x="264" y="142" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-text)">addr[11:3]</text>
+<text x="340" y="131" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">word_ram_addr[8:0]</text>
+<text x="390" y="485" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-new)">write_all</text>
+<text x="454" y="262" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-new)">write_click</text>
+<text x="684" y="513" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-accent)">valid</text>
+<text x="346" y="368" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">8'h00</text>
+<text x="454" y="404" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">8'hFF</text>
+<text x="546" y="383" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-new)">byte_mask[7:0]</text>
+<text x="588" y="416" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G5a</text>
+<text x="588" y="443" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:var(--svg-stroke-new)">DEC</text>
+<text x="588" y="458" text-anchor="middle" class="mono" font-size="9.2" style="fill:var(--svg-sub)">3 → 8</text>
+<text x="676" y="336" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-new)">way_oh[0..7]</text>
+<text x="748" y="274" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-new)">wr_sel</text>
+<text x="726" y="362" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">8'h00</text>
+<text x="832" y="366" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-new)">wren</text>
+<text x="756" y="610" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-sage)">way_sleep</text>
+<text x="806" y="536" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">en[0..7]</text>
+<text x="1062" y="428" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">8×64b</text>
+<text x="1056" y="452" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">dout[0..7]</text>
+<text x="1172" y="650" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-accent)">read_way</text>
+<text x="1165" y="114" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:var(--svg-text)">1'b0</text>
+<text x="898" y="261" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">clk</text>
+<text x="936" y="261" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">rst_n</text>
+<text x="974" y="261" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">addr</text>
+<text x="1012" y="261" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">din</text>
+<text x="962" y="302" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">I1 (×8 Banks: 0..7)</text>
+<text x="962" y="324" text-anchor="middle" class="mono" font-size="12" font-weight="700" style="fill:var(--svg-stroke-accent)">mem_model</text>
+<text x="962" y="342" text-anchor="middle" class="mono" font-size="9.5" style="fill:var(--svg-sub)">data_array_inst</text>
+<text x="962" y="359" text-anchor="middle" class="mono" font-size="9" style="fill:var(--svg-sub)">64b × 512 / way</text>
+<text x="962" y="375" text-anchor="middle" class="mono" font-size="9" style="fill:var(--svg-sub)">"XILINX_LOW"</text>
+<text x="884" y="377" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-text)">wren</text>
+<text x="884" y="547" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-text)">en</text>
+<text x="884" y="618" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-sage)">sleep</text>
+<text x="1040" y="440" text-anchor="end" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">out_data</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card" id="s-bram">
+  <div class="card-hdr">
+    <h2>2. Zoom-In 1 Way Bank — <code>mem_model</code> → <code>xilinx_single_port_ram_no_change</code> → <code>u_xpm_sdpram</code></h2>
+    <span class="tag">U1..U6 · 1 × RAMB36E2 · FF1 (ram_data_q) · FF2 (sleep_wake_cnt_q)</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1440 726" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="m2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="m2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="m2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="m2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="m2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="142" y="28" width="1148" height="672" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+<rect data-role="container" x="284" y="58" width="986" height="624" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<rect data-role="container" x="714" y="84" width="534" height="298" rx="5" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+<rect data-role="container" x="336" y="464" width="912" height="198" rx="5" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 44 102 L 710 102" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#m2-k)"/>
+<path d="M 106 136 L 710 136" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#m2-k)"/>
+<circle cx="654" cy="136" r="3.1" fill="var(--svg-stroke-rose)"/>
+<path d="M 654 136 L 654 306 L 710 306" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.8" marker-end="url(#m2-r)"/>
+<path d="M 112 170 L 710 170" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#m2-k)"/>
+<path d="M 86 232 L 331 232" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<circle cx="304" cy="232" r="3.1" fill="var(--svg-stroke-new)"/>
+<path d="M 304 232 L 304 190 L 710 190" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.8" marker-end="url(#m2-a)"/>
+<path d="M 376 233 L 526 233" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.7"/>
+<circle cx="392" cy="233" r="3.1" fill="var(--svg-stroke-new)"/>
+<path d="M 392 233 L 392 318 L 408 318" fill="none" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<path d="M 444 318 L 526 318" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path d="M 78 258 L 526 258" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<circle cx="504" cy="258" r="3.1" fill="var(--svg-stroke-accent)"/>
+<path d="M 504 258 L 504 340 L 526 340" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<circle cx="312" cy="258" r="3.1" fill="var(--svg-stroke-accent)"/>
+<path d="M 312 258 L 312 624 L 1076 624 L 1076 580 L 1098 580" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path d="M 60 372 L 408 372" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<path d="M 444 372 L 486 372 L 486 282 L 526 282" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<circle cx="486" cy="360" r="3.1" fill="var(--svg-stroke-sage)"/>
+<path d="M 486 360 L 526 360" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<circle cx="366" cy="372" r="3.1" fill="var(--svg-stroke-sage)"/>
+<path d="M 366 372 L 366 408 L 920 408 L 920 386" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8" marker-end="url(#m2-g)"/>
+<circle cx="366" cy="408" r="3.1" fill="var(--svg-stroke-sage)"/>
+<path d="M 366 408 L 366 492 L 1004 492 L 1004 568 L 1020 568" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<circle cx="626" cy="492" r="3.1" fill="var(--svg-stroke-sage)"/>
+<path d="M 626 492 L 626 518" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<path d="M 60 442 L 176 442" fill="none" stroke="var(--svg-wire)" stroke-width="1.7"/>
+<path d="M 210 442 L 784 442 L 784 386" fill="none" stroke="var(--svg-wire)" stroke-width="1.6" marker-end="url(#m2-k)"/>
+<circle cx="784" cy="442" r="3.1" fill="var(--svg-wire)"/>
+<path d="M 784 442 L 784 510" fill="none" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<path d="M 214 490 L 280 490" fill="none" stroke="var(--svg-wire)" stroke-width="1.4" marker-end="url(#m2-k)"/>
+<path d="M 578 257 L 710 257" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2.0" marker-end="url(#m2-a)"/>
+<path d="M 578 343 L 710 343" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#m2-b)"/>
+<path d="M 982 268 L 1048 268" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#m2-b)"/>
+<path d="M 1226 268 L 1316 268" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.2" marker-end="url(#m2-b)"/>
+<path d="M 480 526 L 508 526" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 460 552 L 508 552" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 554 541 L 602 541" fill="none" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<path d="M 578 564 L 602 564" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 648 547 L 692 547" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.8" marker-end="url(#m2-r)"/>
+<path d="M 852 547 L 892 547 L 892 644 L 358 644 L 358 552 L 382 552" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.5" marker-end="url(#m2-r)"/>
+<circle cx="892" cy="547" r="3.1" fill="var(--svg-stroke-rose)"/>
+<path d="M 892 547 L 926 547" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.6" marker-end="url(#m2-r)"/>
+<path d="M 956 565 L 956 604 L 531 604 L 531 568" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.5" marker-end="url(#m2-r)"/>
+<path d="M 982 547 L 1020 547" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.7"/>
+<path d="M 1062 558 L 1098 558" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.7"/>
+<path d="M 1146 569 L 1176 569" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.8" marker-end="url(#m2-r)"/>
+  </g>
+  <g id="layer-primitives">
+<polygon data-gate="M0" data-kind="NOT" data-nin="1" data-box="176,429,34.4,26" points="176,429 202,442.0 176,455" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<circle cx="206.2" cy="442.0" r="4.2" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<rect x="172" y="478" width="42" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.4"/>
+<path data-gate="U1" data-kind="OR" data-nin="1" data-box="326,212,50,42" d="M 326 212 Q 337 233.0 326 254 Q 357.0 254 376 233.0 Q 357.0 212 326 212 Z" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<polygon data-gate="U2" data-kind="NOT" data-nin="1" data-box="408,305,36.4,26" points="408,305 436,318.0 408,331" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<circle cx="440.2" cy="318.0" r="4.2" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<polygon data-gate="U3" data-kind="NOT" data-nin="1" data-box="408,359,36.4,26" points="408,359 436,372.0 408,385" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<circle cx="440.2" cy="372.0" r="4.2" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<path data-gate="U4" data-kind="AND" data-nin="3" data-box="526,224,52,66" d="M 526 224 L 545.0 224 A 33.0 33.0 0 0 1 545.0 290 L 526 290 Z" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.8"/>
+<path data-gate="U5" data-kind="AND" data-nin="3" data-box="526,310,52,66" d="M 526 310 L 545.0 310 A 33.0 33.0 0 0 1 545.0 376 L 526 376 Z" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="738" y="116" width="244" height="238" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="752" y="178" width="216" height="62" rx="4" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.3"/>
+<rect x="752" y="254" width="216" height="62" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.3"/>
+<rect data-gate="FF1" data-kind="FF" data-nin="1" data-box="1052,222,174,102" x="1052" y="222" width="174" height="102" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon points="1052,304 1062,311 1052,318" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+<rect x="386" y="534" width="74" height="36" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<polygon data-gate="C2" data-kind="MUX" data-nin="2" data-sel="bottom" data-box="508,510,46,62" points="508,510 554,520 554,562 508,572" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<polygon data-gate="C3" data-kind="MUX" data-nin="2" data-sel="top" data-box="602,516,46,62" points="602,516 648,526 648,568 602,578" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.8"/>
+<rect data-gate="FF2" data-kind="FF" data-nin="1" data-box="696,510,156,80" x="696" y="510" width="156" height="80" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.8"/>
+<polygon points="696,570 706,577 696,584" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.5"/>
+<rect x="930" y="529" width="52" height="36" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<path data-gate="U6a" data-kind="OR" data-nin="2" data-box="1016,538,46,40" d="M 1016 538 Q 1027 558.0 1016 578 Q 1044.5 578 1062 558.0 Q 1044.5 538 1016 538 Z" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.8"/>
+<path data-gate="U6b" data-kind="AND" data-nin="2" data-box="1098,548,48,42" d="M 1098 548 L 1125.0 548 A 21.0 21.0 0 0 1 1125.0 590 L 1098 590 Z" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.8"/>
+<rect x="1180" y="553" width="56" height="32" rx="4" fill="var(--svg-stroke-rose)"/>
+  </g>
+  <g id="layer-labels">
+<rect x="160" y="16" width="302" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="172" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module mem_model (1 Way · "XILINX_LOW")</text>
+<rect x="302" y="46" width="322" height="24" rx="4" fill="var(--svg-stroke-accent)"/>
+<text x="314" y="62" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module xilinx_single_port_ram_no_change</text>
+<rect x="730" y="72" width="296" height="22" rx="3" fill="var(--svg-stroke)"/>
+<text x="740" y="87" class="mono" font-size="10.2" font-weight="700" style="fill:#ffffff">I2: u_xpm_sdpram (1 × RAMB36E2)</text>
+<rect x="402" y="452" width="334" height="22" rx="3" fill="var(--svg-stroke-rose)"/>
+<text x="412" y="467" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">SIM CHECKER (`ifndef SYNTHESIS — UG573)</text>
+<text x="189.0" y="423.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">M0</text>
+<text x="350.5" y="236.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-new)">|wea</text>
+<text x="351.0" y="206.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">U1</text>
+<text x="422.0" y="299.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">U2</text>
+<text x="422.0" y="398.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">U3</text>
+<text x="547.8" y="260.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-new)">AND3</text>
+<text x="552.0" y="303.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">U4</text>
+<text x="547.8" y="346.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">AND3</text>
+<text x="552.0" y="389.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">U5</text>
+<text x="1059" y="240" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">D</text>
+<text x="1212" y="240" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">Q</text>
+<text x="1139.0" y="272.0" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">ram_data_q</text>
+<text x="1139.0" y="287.0" text-anchor="middle" class="mono sub" font-size="8.8">[63:0] (LAT=1)</text>
+<text x="1139.0" y="216.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">FF1</text>
+<text x="514" y="534.2" class="mono" font-size="8.8" style="fill:var(--svg-stroke)">0</text>
+<text x="514" y="554.8" class="mono" font-size="8.8" style="fill:var(--svg-stroke)">1</text>
+<text x="535.6" y="537.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke)">M5</text>
+<text x="535.6" y="553.0" text-anchor="middle" class="mono sub" font-size="8.8">2:1</text>
+<text x="531.0" y="504.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">C2</text>
+<text x="608" y="540.2" class="mono" font-size="8.8" style="fill:var(--svg-stroke-sage)">0</text>
+<text x="608" y="560.8" class="mono" font-size="8.8" style="fill:var(--svg-stroke-sage)">1</text>
+<text x="629.6" y="543.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-sage)">M6</text>
+<text x="629.6" y="559.0" text-anchor="middle" class="mono sub" font-size="8.8">2:1</text>
+<text x="625.0" y="591.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">C3</text>
+<text x="703" y="528" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-rose)">D</text>
+<text x="838" y="528" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-rose)">Q</text>
+<text x="774.0" y="549.0" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-rose)">sleep_wake_cnt_q</text>
+<text x="774.0" y="564.0" text-anchor="middle" class="mono sub" font-size="8.8">[1:0] (R=rsta)</text>
+<text x="700.0" y="504.0" text-anchor="start" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">FF2</text>
+<text x="1038.5" y="561.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-rose)">OR2</text>
+<text x="1039.0" y="532.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">U6a</text>
+<text x="1118.2" y="572.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-rose)">AND2</text>
+<text x="1122.0" y="542.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">U6b</text>
+<text x="14" y="106" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">clk</text>
+<text x="14" y="140" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">in_addr[8:0]</text>
+<text x="14" y="174" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">in_data[63:0]</text>
+<text x="14" y="236" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-new)">wren[7:0]</text>
+<text x="14" y="262" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-accent)">en (ena)</text>
+<text x="14" y="376" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-sage)">sleep</text>
+<text x="14" y="446" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-text)">rst_n</text>
+<text x="1322" y="272" text-anchor="start" class="mono" font-size="11" font-weight="700" style="fill:var(--svg-stroke-accent)">out_data[63:0]</text>
+<text x="672" y="95" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">clka</text>
+<text x="664" y="129" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">addra</text>
+<text x="660" y="299" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-rose)">addrb</text>
+<text x="670" y="163" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">dina</text>
+<text x="662" y="184" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-new)">wea[7:0]</text>
+<text x="428" y="226" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-new)">any_we</text>
+<text x="446" y="311" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-accent)">!we</text>
+<text x="446" y="365" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-sage)">!slp</text>
+<text x="584" y="250" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-new)">sdp_wr_en</text>
+<text x="584" y="336" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">sdp_rd_en</text>
+<text x="798" y="401" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-sage)">sleep (to RAMB36E2)</text>
+<text x="478" y="485" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-sage)">sleep (from port)</text>
+<text x="886" y="485" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-sage)">sleep (from port)</text>
+<text x="954" y="617" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">ena (from en)</text>
+<text x="224" y="435" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">rsta (!rst_n)</text>
+<text x="792" y="476" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">rsta</text>
+<text x="193" y="494" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-text)">1'b1</text>
+<text x="224" y="483" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">regcea</text>
+<text x="860" y="142" text-anchor="middle" class="mono" font-size="11.2" font-weight="700" style="fill:var(--svg-text)">BRAM[0:511][63:0]</text>
+<text x="860" y="159" text-anchor="middle" class="mono" font-size="9.2" style="fill:var(--svg-sub)">512 × 64-bit Array</text>
+<text x="762" y="200" text-anchor="start" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-new)">PORT A (WR): sdp_wr_en</text>
+<text x="762" y="220" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">wea[7:0], addra, dina[63:0]</text>
+<text x="762" y="276" text-anchor="start" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">PORT B (RD): sdp_rd_en</text>
+<text x="762" y="296" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-rose)">addrb = addra (SHARED)</text>
+<text x="784" y="344" text-anchor="middle" class="mono" font-size="8.8" style="fill:var(--svg-sub)">rstb</text>
+<text x="920" y="344" text-anchor="middle" class="mono" font-size="9" style="fill:var(--svg-stroke-sage)">sleep</text>
+<text x="1062" y="302" text-anchor="start" class="mono" font-size="8.8" style="fill:var(--svg-sub)">CE: sdp_rd_en</text>
+<text x="1062" y="316" text-anchor="start" class="mono" font-size="8.8" style="fill:var(--svg-sub)">regceb = 1'b1</text>
+<text x="423" y="528" text-anchor="middle" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">C1</text>
+<text x="423" y="556" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:var(--svg-text)">cnt - 1</text>
+<text x="476" y="519" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">2'd0</text>
+<text x="562" y="578" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-sub)">2'd2</text>
+<text x="594" y="637" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-rose)">sleep_wake_cnt_q[1:0]</text>
+<text x="956" y="523" text-anchor="middle" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">C4</text>
+<text x="956" y="551" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:var(--svg-stroke-rose)">!= 0</text>
+<text x="748" y="599" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-rose)">cnt != 0</text>
+<text x="1208" y="573" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">$fatal</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card" id="s-wf">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">3. Giản đồ thời gian (Waveforms A / B / C) &amp; Giải thích từng chu kỳ</span><span class="lang-en">3. Timing Waveforms (A / B / C) &amp; Cycle-by-Cycle Walkthrough</span></h2>
+    <span class="tag">CYCLE-ACCURATE RISING-EDGE TIMING</span>
+  </div>
+  <div class="card-body">
+    <div class="svg-wrap"><svg viewBox="0 0 1290 610" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="1288" height="608" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
+<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">Waveform A - Combinational Control in data_array (G1 -> G6, Ways 6-7 in SLEEP)</text>
+<line x1="218" y1="38" x2="218" y2="598" stroke="var(--border)" stroke-width="1"/>
+<text x="305.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Idle)</text>
+<line x1="392" y1="38" x2="392" y2="598" stroke="var(--border)" stroke-width="1"/>
+<text x="479.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Wr Byte)</text>
+<line x1="566" y1="38" x2="566" y2="598" stroke="var(--border)" stroke-width="1"/>
+<text x="653.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Wr All)</text>
+<line x1="740" y1="38" x2="740" y2="598" stroke="var(--border)" stroke-width="1"/>
+<text x="827.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (S0 Read)</text>
+<line x1="914" y1="38" x2="914" y2="598" stroke="var(--border)" stroke-width="1"/>
+<text x="1001.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (S1 Out)</text>
+<line x1="1088" y1="38" x2="1088" y2="598" stroke="var(--border)" stroke-width="1"/>
+<text x="1175.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (Idle)</text>
+<line x1="1262" y1="38" x2="1262" y2="598" stroke="var(--border)" stroke-width="1"/>
+<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clk</text>
+<path d="M 218.0 76.0 L 218.0 54.0 L 305.0 54.0 L 305.0 76.0 L 392.0 76.0 L 392.0 54.0 L 479.0 54.0 L 479.0 76.0 L 566.0 76.0 L 566.0 54.0 L 653.0 54.0 L 653.0 76.0 L 740.0 76.0 L 740.0 54.0 L 827.0 54.0 L 827.0 76.0 L 914.0 76.0 L 914.0 54.0 L 1001.0 54.0 L 1001.0 76.0 L 1088.0 76.0 L 1088.0 54.0 L 1175.0 54.0 L 1175.0 76.0 L 1262.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<rect x="8" y="82" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">valid</text>
+<path d="M 218.0 110.0 L 392.0 110.0 L 392.0 110.0 L 392.0 88.0 L 566.0 88.0 L 740.0 88.0 L 914.0 88.0 L 914.0 88.0 L 914.0 110.0 L 1088.0 110.0 L 1262.0 110.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="226" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="574" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="748" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="922" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">write</text>
+<path d="M 218.0 144.0 L 392.0 144.0 L 392.0 144.0 L 392.0 122.0 L 566.0 122.0 L 566.0 122.0 L 566.0 144.0 L 740.0 144.0 L 914.0 144.0 L 1088.0 144.0 L 1262.0 144.0" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2"/>
+<text x="226" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="140" class="mono sub" font-size="8.5">1</text>
+<text x="574" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="748" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="922" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="132" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="150" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">write_all</text>
+<path d="M 218.0 178.0 L 392.0 178.0 L 566.0 178.0 L 566.0 178.0 L 566.0 156.0 L 740.0 156.0 L 740.0 156.0 L 740.0 178.0 L 914.0 178.0 L 1088.0 178.0 L 1262.0 178.0" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2"/>
+<text x="226" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="574" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="748" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="922" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="166" class="mono sub" font-size="8.5">0</text>
+<rect x="12" y="191" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="203" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G1</text>
+<text x="56" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">addr[11:3]</text>
+<polygon points="218,201.0 225,190 385,190 392,201.0 385,212 225,212" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="305.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">---</text>
+<polygon points="392,201.0 399,190 907,190 914,201.0 907,212 399,212" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="653.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x0A5</text>
+<polygon points="914,201.0 921,190 1255,190 1262,201.0 1255,212 921,212" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="1088.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">---</text>
+<rect x="8" y="218" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">way[2:0]</text>
+<polygon points="218,235.0 225,224 385,224 392,235.0 385,246 225,246" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="305.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0</text>
+<polygon points="392,235.0 399,224 733,224 740,235.0 733,246 399,246" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="566.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">3</text>
+<polygon points="740,235.0 747,224 1255,224 1262,235.0 1255,246 747,246" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="1001.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0</text>
+<rect x="12" y="259" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="271" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G5a</text>
+<text x="56" y="273.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">way_oh[7:0]</text>
+<polygon points="218,269.0 225,258 385,258 392,269.0 385,280 225,280" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="305.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x01</text>
+<polygon points="392,269.0 399,258 733,258 740,269.0 733,280 399,280" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="566.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x08 (W3)</text>
+<polygon points="740,269.0 747,258 1255,258 1262,269.0 1255,280 747,280" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="1001.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x01</text>
+<rect x="8" y="286" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="307.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">in_byteen[7:0]</text>
+<polygon points="218,303.0 225,292 385,292 392,303.0 385,314 225,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="305.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x00</text>
+<polygon points="392,303.0 399,292 559,292 566,303.0 559,314 399,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="479.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x0F</text>
+<polygon points="566,303.0 573,292 733,292 740,303.0 733,314 573,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="653.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x0F (X)</text>
+<polygon points="740,303.0 747,292 1255,292 1262,303.0 1255,314 747,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="1001.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x00</text>
+<text x="14" y="341.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">way_en[7:0]</text>
+<polygon points="218,337.0 225,326 385,326 392,337.0 385,348 225,348" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="305.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x00</text>
+<polygon points="392,337.0 399,326 733,326 740,337.0 733,348 399,348" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="566.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x08 (W3)</text>
+<polygon points="740,337.0 747,326 907,326 914,337.0 907,348 747,348" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="827.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0xFF (All)</text>
+<polygon points="914,337.0 921,326 1255,326 1262,337.0 1255,348 921,348" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1088.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x00</text>
+<rect x="8" y="354" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="375.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">way_sleep[7:0]</text>
+<polygon points="218,371.0 225,360 1255,360 1262,371.0 1255,382 225,382" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="740.0" y="375.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">0xC0 (W6,7)</text>
+<rect x="12" y="395" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="407" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G2</text>
+<text x="56" y="409.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">write_click</text>
+<rect x="393" y="394" width="172" height="22" fill="var(--svg-box-new)" stroke="none"/>
+<rect x="567" y="394" width="172" height="22" fill="var(--svg-box-new)" stroke="none"/>
+<path d="M 218.0 416.0 L 392.0 416.0 L 392.0 416.0 L 392.0 394.0 L 566.0 394.0 L 740.0 394.0 L 740.0 394.0 L 740.0 416.0 L 914.0 416.0 L 1088.0 416.0 L 1262.0 416.0" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2"/>
+<text x="226" y="404" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="412" class="mono sub" font-size="8.5">1</text>
+<text x="574" y="412" class="mono sub" font-size="8.5">1</text>
+<text x="748" y="404" class="mono sub" font-size="8.5">0</text>
+<text x="922" y="404" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="404" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="422" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="429" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="441" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G3</text>
+<text x="56" y="443.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">byte_mask</text>
+<polygon points="218,439.0 225,428 385,428 392,439.0 385,450 225,450" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="305.0" y="443.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x00</text>
+<polygon points="392,439.0 399,428 559,428 566,439.0 559,450 399,450" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="479.0" y="443.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x0F</text>
+<polygon points="566,439.0 573,428 733,428 740,439.0 733,450 573,450" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="653.0" y="443.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0xFF (M2)</text>
+<polygon points="740,439.0 747,428 1255,428 1262,439.0 1255,450 747,450" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="1001.0" y="443.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x00</text>
+<rect x="12" y="463" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="475" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G4</text>
+<text x="56" y="477.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">en[7:0]</text>
+<polygon points="218,473.0 225,462 385,462 392,473.0 385,484 225,484" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="305.0" y="477.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x00 (0/8)</text>
+<polygon points="392,473.0 399,462 733,462 740,473.0 733,484 399,484" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="566.0" y="477.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x08 (W3)</text>
+<polygon points="740,473.0 747,462 907,462 914,473.0 907,484 747,484" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="827.0" y="477.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x3F (6/8)</text>
+<polygon points="914,473.0 921,462 1255,462 1262,473.0 1255,484 921,484" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1088.0" y="477.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x00 (0/8)</text>
+<rect x="8" y="490" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="497" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="509" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G5c</text>
+<text x="56" y="511.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">wren_3[7:0]</text>
+<polygon points="218,507.0 225,496 385,496 392,507.0 385,518 225,518" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="305.0" y="511.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x00</text>
+<polygon points="392,507.0 399,496 559,496 566,507.0 559,518 399,518" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="479.0" y="511.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x0F</text>
+<polygon points="566,507.0 573,496 733,496 740,507.0 733,518 573,518" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="653.0" y="511.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0xFF</text>
+<polygon points="740,507.0 747,496 1255,496 1262,507.0 1255,518 747,518" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="1001.0" y="511.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x00</text>
+<text x="14" y="545.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">read_way[2:0]</text>
+<polygon points="218,541.0 225,530 907,530 914,541.0 907,552 225,552" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="566.0" y="545.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">---</text>
+<polygon points="914,541.0 921,530 1081,530 1088,541.0 1081,552 921,552" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1001.0" y="545.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">3 (S1)</text>
+<polygon points="1088,541.0 1095,530 1255,530 1262,541.0 1255,552 1095,552" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1175.0" y="545.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">---</text>
+<rect x="8" y="558" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="565" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="577" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G6</text>
+<text x="56" y="579.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">out_word_data</text>
+<polygon points="218,575.0 225,564 907,564 914,575.0 907,586 225,586" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="566.0" y="579.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">old</text>
+<polygon points="914,575.0 921,564 1081,564 1088,575.0 1081,586 921,586" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1001.0" y="579.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0xCAFE..5678</text>
+<polygon points="1088,575.0 1095,564 1255,564 1262,575.0 1255,586 1095,586" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1175.0" y="579.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0xCAFE..5678</text>
+</svg></div>
+    <div class="wf-note">
+      <div class="lang-vi">
+        <strong>Waveform A (<code>G1 → G6</code>, Ways 6–7 đang ngủ <code>way_sleep=0xC0</code>):</strong>
+        <strong>T0</strong> nhàn rỗi (<code>valid=0 → en=0x00</code>, 0/8 BRAM bật);
+        <strong>T1</strong> CPU partial store vào Way 3 (<code>DEC 3→8</code> giải mã <code>way_oh=0x08</code>, <code>M1/M2</code> xuất <code>0x0F</code>, chỉ bật 1/8 BRAM);
+        <strong>T2</strong> Refill full-word (<code>write_all=1</code> tại <code>M2</code> ép <code>0xFF</code> đè qua <code>in_byteen</code>);
+        <strong>T3</strong> S0 speculative read (<code>way_en=0xFF</code> nhưng <code>G4a/G4b</code> khóa Ways 6–7 còn <code>en=0x3F</code>);
+        <strong>T4</strong> S1 readout (<code>M4: MUX 8:1</code> chọn <code>dout[3] = 0xCAFE..5678</code>).
+      </div>
+      <div class="lang-en">
+        <strong>Waveform A (<code>G1 → G6</code>, Ways 6–7 sleeping <code>way_sleep=0xC0</code>):</strong>
+        <strong>T0</strong> idle (<code>valid=0 → en=0x00</code>, 0/8 BRAMs enabled);
+        <strong>T1</strong> CPU partial store to Way 3 (<code>DEC 3→8</code> decodes <code>way_oh=0x08</code>, <code>M1/M2</code> drives <code>0x0F</code>, only 1/8 BRAM active);
+        <strong>T2</strong> Refill full-word write (<code>write_all=1</code> at <code>M2</code> forces <code>0xFF</code> overriding <code>in_byteen</code>);
+        <strong>T3</strong> S0 speculative read (<code>way_en=0xFF</code>, masked by <code>G4a/G4b</code> against sleeping Ways 6–7 to <code>en=0x3F</code>);
+        <strong>T4</strong> S1 readout (<code>M4: MUX 8:1</code> selects <code>dout[3] = 0xCAFE..5678</code>).
+      </div>
+    </div>
+
+    <div class="svg-wrap"><svg viewBox="0 0 1290 405" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="1288" height="403" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
+<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">Waveform B - Sync Operation in xilinx_single_port_ram_no_change (Way 3, addra=0x0A5, NO_CHANGE &amp; LAT=1)</text>
+<line x1="218" y1="38" x2="218" y2="394" stroke="var(--border)" stroke-width="1"/>
+<text x="305.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Idle)</text>
+<line x1="392" y1="38" x2="392" y2="394" stroke="var(--border)" stroke-width="1"/>
+<text x="479.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Wr Lo32)</text>
+<line x1="566" y1="38" x2="566" y2="394" stroke="var(--border)" stroke-width="1"/>
+<text x="653.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Wr All64)</text>
+<line x1="740" y1="38" x2="740" y2="394" stroke="var(--border)" stroke-width="1"/>
+<text x="827.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Read Req)</text>
+<line x1="914" y1="38" x2="914" y2="394" stroke="var(--border)" stroke-width="1"/>
+<text x="1001.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (Data Out)</text>
+<line x1="1088" y1="38" x2="1088" y2="394" stroke="var(--border)" stroke-width="1"/>
+<text x="1175.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (Hold)</text>
+<line x1="1262" y1="38" x2="1262" y2="394" stroke="var(--border)" stroke-width="1"/>
+<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clka</text>
+<path d="M 218.0 76.0 L 218.0 54.0 L 305.0 54.0 L 305.0 76.0 L 392.0 76.0 L 392.0 54.0 L 479.0 54.0 L 479.0 76.0 L 566.0 76.0 L 566.0 54.0 L 653.0 54.0 L 653.0 76.0 L 740.0 76.0 L 740.0 54.0 L 827.0 54.0 L 827.0 76.0 L 914.0 76.0 L 914.0 54.0 L 1001.0 54.0 L 1001.0 76.0 L 1088.0 76.0 L 1088.0 54.0 L 1175.0 54.0 L 1175.0 76.0 L 1262.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<rect x="8" y="82" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">ena (=en[3])</text>
+<path d="M 218.0 110.0 L 392.0 110.0 L 392.0 110.0 L 392.0 88.0 L 566.0 88.0 L 740.0 88.0 L 914.0 88.0 L 914.0 88.0 L 914.0 110.0 L 1088.0 110.0 L 1262.0 110.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="226" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="574" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="748" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="922" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">sleep[3]</text>
+<path d="M 218.0 144.0 L 392.0 144.0 L 566.0 144.0 L 740.0 144.0 L 914.0 144.0 L 1088.0 144.0 L 1262.0 144.0" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="2"/>
+<text x="226" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="574" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="748" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="922" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="132" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="150" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">wea[7:0]</text>
+<polygon points="218,167.0 225,156 385,156 392,167.0 385,178 225,178" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="305.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x00</text>
+<polygon points="392,167.0 399,156 559,156 566,167.0 559,178 399,178" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="479.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x0F</text>
+<polygon points="566,167.0 573,156 733,156 740,167.0 733,178 573,178" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="653.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0xFF</text>
+<polygon points="740,167.0 747,156 1255,156 1262,167.0 1255,178 747,178" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="1001.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x00</text>
+<rect x="12" y="191" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="203" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">U1</text>
+<text x="56" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">|wea (any_we)</text>
+<path d="M 218.0 212.0 L 392.0 212.0 L 392.0 212.0 L 392.0 190.0 L 566.0 190.0 L 740.0 190.0 L 740.0 190.0 L 740.0 212.0 L 914.0 212.0 L 1088.0 212.0 L 1262.0 212.0" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2"/>
+<text x="226" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="208" class="mono sub" font-size="8.5">1</text>
+<text x="574" y="208" class="mono sub" font-size="8.5">1</text>
+<text x="748" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="922" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="200" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="218" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="225" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="237" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">U4</text>
+<text x="56" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">sdp_wr_en</text>
+<rect x="393" y="224" width="172" height="22" fill="var(--svg-box-new)" stroke="none"/>
+<rect x="567" y="224" width="172" height="22" fill="var(--svg-box-new)" stroke="none"/>
+<path d="M 218.0 246.0 L 392.0 246.0 L 392.0 246.0 L 392.0 224.0 L 566.0 224.0 L 740.0 224.0 L 740.0 224.0 L 740.0 246.0 L 914.0 246.0 L 1088.0 246.0 L 1262.0 246.0" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2"/>
+<text x="226" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="574" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="748" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="922" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="234" class="mono sub" font-size="8.5">0</text>
+<rect x="12" y="259" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="271" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">U5</text>
+<text x="56" y="273.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">sdp_rd_en</text>
+<rect x="741" y="258" width="172" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<path d="M 218.0 280.0 L 392.0 280.0 L 566.0 280.0 L 740.0 280.0 L 740.0 280.0 L 740.0 258.0 L 914.0 258.0 L 914.0 258.0 L 914.0 280.0 L 1088.0 280.0 L 1262.0 280.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="226" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="400" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="574" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="748" y="276" class="mono sub" font-size="8.5">1</text>
+<text x="922" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="1096" y="268" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="286" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="307.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">dina[63:0]</text>
+<polygon points="218,303.0 225,292 385,292 392,303.0 385,314 225,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="305.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">---</text>
+<polygon points="392,303.0 399,292 559,292 566,303.0 559,314 399,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="479.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x0000_DEADBEEF</text>
+<polygon points="566,303.0 573,292 733,292 740,303.0 733,314 573,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="653.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0xCAFEBABE_12345678</text>
+<polygon points="740,303.0 747,292 1255,292 1262,303.0 1255,314 747,314" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="1001.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">---</text>
+<rect x="12" y="327" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="339" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">I2</text>
+<text x="56" y="341.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">BRAM[0x0A5]</text>
+<polygon points="218,337.0 225,326 559,326 566,337.0 559,348 225,348" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="392.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x1111_0000</text>
+<polygon points="566,337.0 573,326 733,326 740,337.0 733,348 573,348" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="653.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x1111_DEADBEEF</text>
+<polygon points="740,337.0 747,326 907,326 914,337.0 907,348 747,348" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="827.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0xCAFE..5678</text>
+<polygon points="914,337.0 921,326 1255,326 1262,337.0 1255,348 921,348" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
+<text x="1088.0" y="341.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0xCAFE..5678</text>
+<rect x="8" y="354" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="361" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="373" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">FF1</text>
+<text x="56" y="375.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">ram_data_q</text>
+<polygon points="218,371.0 225,360 385,360 392,371.0 385,382 225,382" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="305.0" y="375.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0xAAAA_AAAA</text>
+<polygon points="392,371.0 399,360 907,360 914,371.0 907,382 399,382" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="653.0" y="375.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0xAAAA_AAAA (Hold)</text>
+<polygon points="914,371.0 921,360 1081,360 1088,371.0 1081,382 921,382" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1001.0" y="375.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0xCAFE..5678 (LAT=1)</text>
+<polygon points="1088,371.0 1095,360 1255,360 1262,371.0 1255,382 1095,382" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1175.0" y="375.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0xCAFE..5678 (Hold)</text>
+</svg></div>
+    <div class="wf-note">
+      <div class="lang-vi">
+        <strong>Waveform B (Way 3 · <code>addra=0x0A5</code> · <code>NO_CHANGE</code> &amp; <code>RD_LATENCY=1</code>):</strong>
+        <strong>T1–T2</strong> có <code>|wea=1</code> nên <code>U4 (sdp_wr_en)=1</code> và <code>U5 (sdp_rd_en)=0</code>: tại cạnh lên, <code>BRAM[0x0A5]</code> cập nhật từng byte (<code>0x1111_DEADBEEF</code> → <code>0xCAFE..5678</code>) nhưng <strong><code>FF1 (ram_data_q)</code> giữ nguyên <code>0xAAAA_AAAA</code></strong> (đặc tính <code>NO_CHANGE</code>).
+        <strong>T3</strong> có <code>|wea=0</code> nên <code>U5=1</code>: qua cạnh lên <code>T3→T4</code>, <code>FF1</code> chốt <code>0xCAFE..5678</code> xuất ổn định suốt <strong>T4</strong>.
+      </div>
+      <div class="lang-en">
+        <strong>Waveform B (Way 3 · <code>addra=0x0A5</code> · <code>NO_CHANGE</code> &amp; <code>RD_LATENCY=1</code>):</strong>
+        During <strong>T1–T2</strong>, <code>|wea=1</code> drives <code>U4 (sdp_wr_en)=1</code> and <code>U5 (sdp_rd_en)=0</code>: on each rising clock edge, <code>BRAM[0x0A5]</code> updates byte-wise (<code>0x1111_DEADBEEF</code> → <code>0xCAFE..5678</code>) while <strong><code>FF1 (ram_data_q)</code> holds <code>0xAAAA_AAAA</code></strong> (<code>NO_CHANGE</code> behavior).
+        During <strong>T3</strong>, <code>|wea=0</code> asserts <code>U5=1</code>: across the <code>T3→T4</code> clock edge, <code>FF1</code> latches <code>0xCAFE..5678</code> and holds it stable throughout <strong>T4</strong>.
+      </div>
+    </div>
+
+    <div class="svg-wrap"><svg viewBox="0 0 1320 340" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="1318" height="338" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
+<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">Waveform C - FF2 (sleep_wake_cnt_q[1:0]) &amp; UG573 2-Cycle RAMB36E2 Wakeup Window (Way 6)</text>
+<line x1="218" y1="38" x2="218" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="295.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Active)</text>
+<line x1="372" y1="38" x2="372" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="449.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Sleep)</text>
+<line x1="526" y1="38" x2="526" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="603.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Sleep)</text>
+<line x1="680" y1="38" x2="680" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="757.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Wake #1)</text>
+<line x1="834" y1="38" x2="834" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="911.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (Wake #2)</text>
+<line x1="988" y1="38" x2="988" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="1065.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (Safe)</text>
+<line x1="1142" y1="38" x2="1142" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="1219.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T6 (Violation)</text>
+<line x1="1296" y1="38" x2="1296" y2="326" stroke="var(--border)" stroke-width="1"/>
+<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clka</text>
+<path d="M 218.0 76.0 L 218.0 54.0 L 295.0 54.0 L 295.0 76.0 L 372.0 76.0 L 372.0 54.0 L 449.0 54.0 L 449.0 76.0 L 526.0 76.0 L 526.0 54.0 L 603.0 54.0 L 603.0 76.0 L 680.0 76.0 L 680.0 54.0 L 757.0 54.0 L 757.0 76.0 L 834.0 76.0 L 834.0 54.0 L 911.0 54.0 L 911.0 76.0 L 988.0 76.0 L 988.0 54.0 L 1065.0 54.0 L 1065.0 76.0 L 1142.0 76.0 L 1142.0 54.0 L 1219.0 54.0 L 1219.0 76.0 L 1296.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<rect x="8" y="82" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">rsta (!rst_n)</text>
+<path d="M 218.0 110.0 L 372.0 110.0 L 526.0 110.0 L 680.0 110.0 L 834.0 110.0 L 988.0 110.0 L 1142.0 110.0 L 1296.0 110.0" fill="none" stroke="var(--svg-wire)" stroke-width="2"/>
+<text x="226" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="380" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="534" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="688" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="842" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="996" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="1150" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">way_sleep[6]</text>
+<rect x="373" y="122" width="152" height="22" fill="var(--svg-box-sage)" stroke="none"/>
+<rect x="527" y="122" width="152" height="22" fill="var(--svg-box-sage)" stroke="none"/>
+<path d="M 218.0 144.0 L 372.0 144.0 L 372.0 144.0 L 372.0 122.0 L 526.0 122.0 L 680.0 122.0 L 680.0 122.0 L 680.0 144.0 L 834.0 144.0 L 988.0 144.0 L 1142.0 144.0 L 1296.0 144.0" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="2"/>
+<text x="226" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="380" y="140" class="mono sub" font-size="8.5">1</text>
+<text x="534" y="140" class="mono sub" font-size="8.5">1</text>
+<text x="688" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="842" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="996" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="1150" y="132" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="150" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="157" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="169" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">FF2</text>
+<text x="56" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">sleep_wake_cnt_q</text>
+<polygon points="218,167.0 225,156 519,156 526,167.0 519,178 225,178" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="372.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd0</text>
+<polygon points="526,167.0 533,156 673,156 680,167.0 673,178 533,178" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="603.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd2 (Load)</text>
+<polygon points="680,167.0 687,156 827,156 834,167.0 827,178 687,178" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="757.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd2 (Block)</text>
+<polygon points="834,167.0 841,156 981,156 988,167.0 981,178 841,178" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="911.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd1 (Block)</text>
+<polygon points="988,167.0 995,156 1135,156 1142,167.0 1135,178 995,178" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="1065.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd0 (Ready)</text>
+<polygon points="1142,167.0 1149,156 1289,156 1296,167.0 1289,178 1149,178" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="1219.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd1 (Demo)</text>
+<rect x="12" y="191" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="203" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">U6a</text>
+<text x="56" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">sleep | (cnt!=0)</text>
+<rect x="373" y="190" width="152" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="527" y="190" width="152" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="681" y="190" width="152" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="835" y="190" width="152" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<path d="M 218.0 212.0 L 372.0 212.0 L 372.0 212.0 L 372.0 190.0 L 526.0 190.0 L 680.0 190.0 L 834.0 190.0 L 988.0 190.0 L 988.0 190.0 L 988.0 212.0 L 1142.0 212.0 L 1142.0 212.0 L 1142.0 190.0 L 1296.0 190.0" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="2"/>
+<text x="226" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="380" y="208" class="mono sub" font-size="8.5">1</text>
+<text x="534" y="208" class="mono sub" font-size="8.5">1</text>
+<text x="688" y="208" class="mono sub" font-size="8.5">1</text>
+<text x="842" y="208" class="mono sub" font-size="8.5">1</text>
+<text x="996" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="1150" y="208" class="mono sub" font-size="8.5">1</text>
+<rect x="8" y="218" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="225" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="237" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">G4b</text>
+<text x="56" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">ena (Valid UG573)</text>
+<rect x="219" y="224" width="152" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="989" y="224" width="152" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<path d="M 218.0 224.0 L 372.0 224.0 L 372.0 224.0 L 372.0 246.0 L 526.0 246.0 L 680.0 246.0 L 834.0 246.0 L 988.0 246.0 L 988.0 246.0 L 988.0 224.0 L 1142.0 224.0 L 1142.0 224.0 L 1142.0 246.0 L 1296.0 246.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="226" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="380" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="534" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="688" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="842" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="996" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="1150" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="273.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">ena (If Violated)</text>
+<rect x="1143" y="258" width="152" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<path d="M 218.0 280.0 L 372.0 280.0 L 526.0 280.0 L 680.0 280.0 L 834.0 280.0 L 988.0 280.0 L 1142.0 280.0 L 1142.0 280.0 L 1142.0 258.0 L 1296.0 258.0" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="2"/>
+<text x="226" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="380" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="534" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="688" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="842" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="996" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="1150" y="276" class="mono sub" font-size="8.5">1</text>
+<rect x="8" y="286" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="293" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="305" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">U6b</text>
+<text x="56" y="307.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">$fatal trigger</text>
+<rect x="1143" y="292" width="152" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<path d="M 218.0 314.0 L 372.0 314.0 L 526.0 314.0 L 680.0 314.0 L 834.0 314.0 L 988.0 314.0 L 1142.0 314.0 L 1142.0 314.0 L 1142.0 292.0 L 1296.0 292.0" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="2"/>
+<text x="226" y="302" class="mono sub" font-size="8.5">0</text>
+<text x="380" y="302" class="mono sub" font-size="8.5">0</text>
+<text x="534" y="302" class="mono sub" font-size="8.5">0</text>
+<text x="688" y="302" class="mono sub" font-size="8.5">0</text>
+<text x="842" y="302" class="mono sub" font-size="8.5">0</text>
+<text x="996" y="302" class="mono sub" font-size="8.5">0</text>
+<text x="1150" y="310" class="mono sub" font-size="8.5">1</text>
+</svg></div>
+    <div class="wf-note">
+      <div class="lang-vi">
+        <strong>Waveform C (<code>FF2: sleep_wake_cnt_q[1:0]</code> &amp; Cửa sổ đánh thức 2 chu kỳ UG573, Way 6):</strong>
+        Khi <code>sleep=1</code> ở <strong>T1–T2</strong>, <code>FF2</code> nạp <code>2'd2</code>. Khi <code>sleep</code> hạ <code>1→0</code> ở <strong>T3</strong>, <code>FF2</code> đếm <code>2</code> (T3) → <code>1</code> (T4) khiến <code>U6a=1</code>, bắt buộc giữ <code>ena=0</code> đủ 2 cạnh xung. Tới <strong>T5</strong> (<code>FF2=0</code>) mới an toàn mở <code>ena=1</code>; <strong>T6</strong> minh họa nếu vi phạm thì <code>U6b</code> lập tức gọi <code>$fatal</code>.
+      </div>
+      <div class="lang-en">
+        <strong>Waveform C (<code>FF2: sleep_wake_cnt_q[1:0]</code> &amp; UG573 2-Cycle Wakeup Window, Way 6):</strong>
+        While <code>sleep=1</code> in <strong>T1–T2</strong>, <code>FF2</code> reloads <code>2'd2</code>. When <code>sleep</code> deasserts <code>1→0</code> at <strong>T3</strong>, <code>FF2</code> counts down <code>2</code> (T3) → <code>1</code> (T4), keeping <code>U6a=1</code> and requiring <code>ena=0</code> across two full clock edges. Only at <strong>T5</strong> (<code>FF2=0</code>) is <code>ena=1</code> legal; <strong>T6</strong> illustrates an illegal assertion where <code>U6b</code> immediately triggers <code>$fatal</code>.
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="s-explain">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">4. Bảng ánh xạ 1:1 từng cổng Logic, MUX, Instance &amp; FF</span><span class="lang-en">4. 1:1 Mapping of Logic Gates, MUXes, Instances &amp; Registers</span></h2>
+    <span class="tag">EXACT RTL MAPPING</span>
+  </div>
+  <div class="card-body">
+    <table class="spec-table">
+      <thead><tr><th style="width:110px">ID</th><th style="width:200px"><span class="lang-vi">Thành phần</span><span class="lang-en">Component</span></th><th><span class="lang-vi">Biểu thức &amp; Chức năng thực tế</span><span class="lang-en">Boolean Expression &amp; Hardware Function</span></th></tr></thead>
+      <tbody>
+        <tr><td><span class="id-pill">G1</span></td><td>Bit-Slice <code>[11:3]</code></td><td><code>word_ram_addr = addr[11:3]</code> (<span class="lang-vi">6b set + 3b word offset</span><span class="lang-en">6-bit set index + 3-bit word offset</span>).</td></tr>
+        <tr><td><span class="id-pill">G2a, G2b</span></td><td><code>OR2</code> + <code>AND2</code></td><td><code>write_click = valid &amp;&amp; (write | write_all)</code>.</td></tr>
+        <tr><td><span class="id-pill">G3a, G3b</span></td><td><code>M1, M2 (MUX 2:1)</code></td><td><code>byte_mask = write_all ? 8'hFF : (write_click ? in_byteen : 8'h00)</code>.</td></tr>
+        <tr><td><span class="id-pill">G5a–G5c</span></td><td><code>DEC 3→8</code> + <code>AND2</code> + <code>M3</code></td><td><span class="lang-vi">Giải mã <code>way[2:0]</code> sang one-hot <code>way_oh[0..7]</code> → cấp <code>wren</code> duy nhất cho way đích.</span><span class="lang-en">Decodes <code>way[2:0]</code> to one-hot <code>way_oh[0..7]</code> → enables <code>wren</code> strictly on the target way.</span></td></tr>
+        <tr><td><span class="id-pill">G4a, G4b</span></td><td><code>NOT</code> + <code>AND3</code> (×8)</td><td><code>en = valid &amp; way_en &amp; ~way_sleep</code> — <span class="lang-vi">tắt bank nhàn rỗi/ngủ.</span><span class="lang-en">gates off idle and sleeping banks.</span></td></tr>
+        <tr><td><span class="id-pill">I1 / G6</span></td><td><code>8× mem_model</code> / <code>M4 (8:1)</code></td><td><span class="lang-vi">8 bank 512×64b (32 KiB) đổ phẳng vào <code>M4</code> chọn bởi <code>read_way[2:0]</code>.</span><span class="lang-en">Eight 512×64b banks (32 KiB) feeding a flat <code>M4</code> 8:1 MUX selected by <code>read_way[2:0]</code>.</span></td></tr>
+        <tr><td><span class="id-pill">1'b0 → busy</span></td><td>Legacy Tie-Off</td><td><code>assign busy = 1'b0</code> (<code>data_array.v:73</code>); <span class="lang-vi">kế thừa từ bản multi-beat cũ, để hở tại <code>cache_controller_nb.v:870</code> (0 LUT/FF).</span><span class="lang-en">legacy port from multi-beat RTL, left unconnected at <code>cache_controller_nb.v:870</code> (0 LUT/FF).</span></td></tr>
+        <tr><td><span class="id-pill">U1–U5 / I2</span></td><td><code>OR8</code>, <code>NOT</code>, <code>2×AND3</code>, <code>RAMB36E2</code></td><td><code>sdp_wr_en = ena &amp; !sleep &amp; (|wea)</code> <span class="lang-vi">loại trừ</span><span class="lang-en">mutually exclusive with</span> <code>sdp_rd_en = ena &amp; !sleep &amp; !(|wea)</code>; <span class="lang-vi">nối chung</span><span class="lang-en">sharing</span> <code>addrb=addra</code>.</td></tr>
+        <tr><td><span class="id-pill">FF1 / FF2</span></td><td><code>ram_data_q</code> / <code>sleep_wake_cnt_q</code></td><td><span class="lang-vi"><code>FF1</code> chốt ngõ ra đọc 64b (<code>LAT=1</code>); <code>FF2</code> đếm lùi 2 chu kỳ bảo vệ UG573 (<code>U6a/U6b → $fatal</code>).</span><span class="lang-en"><code>FF1</code> registers the 64-bit read output (<code>LAT=1</code>); <code>FF2</code> counts down the 2-cycle UG573 wakeup guard (<code>U6a/U6b → $fatal</code>).</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" id="s-ppa">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">5. Bốn vấn đề hiện tại cản trở Performance &amp; PPA</span><span class="lang-en">5. Four Current Performance &amp; PPA Bottlenecks</span></h2>
+    <span class="tag"><span class="lang-vi">CƠ SỞ NÂNG CẤP LÊN v6b</span><span class="lang-en">MOTIVATION FOR v6b UPGRADE</span></span>
+  </div>
+  <div class="card-body">
+    <div class="issue-grid">
+      <div class="issue-box">
+        <div class="issue-meta">Performance · -50% Bandwidth</div>
+        <h4><span class="lang-vi"><code>addrb = addra</code> &amp; <code>U4/U5</code> khóa loại trừ nhau</span><span class="lang-en">Shared <code>addrb = addra</code> &amp; Mutually Exclusive <code>U4/U5</code></span></h4>
+        <p class="lang-vi">Lãng phí cổng thứ 2 có sẵn của <code>RAMB36E2</code>: S0 Load chặn cứng Refill/STB drain và ngược lại → sửa tại <a href="../upgrades/v6b_mem_sdp.html">v6b_mem_sdp</a>.</p>
+        <p class="lang-en">Wastes the free second port built into every <code>RAMB36E2</code>: S0 Loads stall Refill/STB drains and vice versa → fixed in <a href="../upgrades/v6b_mem_sdp.html">v6b_mem_sdp</a>.</p>
+      </div>
+      <div class="issue-box">
+        <div class="issue-meta">Area &amp; Timing · 941 LUTs</div>
+        <h4><span class="lang-vi">Flat <code>M4 (MUX 8:1)</code> phình LUT &amp; đè đường găng S1</span><span class="lang-en">Flat <code>M4 (MUX 8:1)</code> Bloats LUTs &amp; Pressures S1 Critical Path</span></h4>
+        <p class="lang-vi">Vivado nhồi <code>730 LUTs</code> vào <code>g_data_ways[3]</code>, đẩy tổng <code>d_array = 941 LUTs</code> và kéo <code>WNS = +0.398 ns</code> → sửa thành 2-Stage <code>4:1→2:1</code> tại <a href="../upgrades/v6b_data_array.html">v6b_data_array</a>.</p>
+        <p class="lang-en">Vivado packs <code>730 LUTs</code> into <code>g_data_ways[3]</code>, inflating <code>d_array</code> to <code>941 LUTs</code> and limiting <code>WNS</code> to <code>+0.398 ns</code> → replaced with a 2-stage <code>4:1→2:1</code> tree in <a href="../upgrades/v6b_data_array.html">v6b_data_array</a>.</p>
+      </div>
+      <div class="issue-box">
+        <div class="issue-meta">Dynamic Power · S0 Load</div>
+        <h4><span class="lang-vi">Đọc suy đoán đồng thời nhiều BRAM (<code>en = 0x3F</code>)</span><span class="lang-en">Speculative Multi-Bank BRAM Reads (<code>en = 0x3F</code>)</span></h4>
+        <p class="lang-vi">Đánh đổi chủ đích để giữ Hit Latency = 1 chu kỳ; <code>way_shutdown_ctrl</code> đã cắt trung bình xuống <code>3.59/8</code> ways mở.</p>
+        <p class="lang-en">Intentional trade-off to preserve 1-cycle Hit Latency; <code>way_shutdown_ctrl</code> reduces the active bank average to <code>3.59/8</code> ways.</p>
+      </div>
+      <div class="issue-box">
+        <div class="issue-meta">Correctness · Dual-Port Guard</div>
+        <h4><span class="lang-vi">Ràng buộc 2 chu kỳ <code>SLEEP</code> &amp; Same-Word Hazard</span><span class="lang-en">2-Cycle <code>SLEEP</code> Guard &amp; Same-Word Hazard</span></h4>
+        <p class="lang-vi">Khi nâng lên 2 cổng ở <code>v6b</code>, bắt buộc kiểm tra <code>wr_en | rd_en</code> trên cả 2 cổng và thêm mạch <code>FF_H</code> (76 FFs) bypass mức byte.</p>
+        <p class="lang-en">Upgrading to true dual-port in <code>v6b</code> requires checking <code>wr_en | rd_en</code> across both ports and adding the 76-FF <code>FF_H</code> byte-level bypass.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../" data-section="upgrades" data-page="up-v6b-ctrl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phase 1 Next Modules — VtCPU L1 D-Cache Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/nav.js"></script>
+</head>
+<body>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Upgrades / Phase 1 (v6b) / Remaining Modules</strong></div>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
+          <button class="lang-btn" type="button" data-lang="en">ENG</button>
+        </div>
+        <button class="theme-btn" id="theme-toggle">Dark / Light</button>
+      </div>
+    </header>
+    <main class="content">
+      
+<section class="hero">
+  <div class="hero-kicker">Phase 1 (v6b) · Remaining Modified Modules</div>
+  <h1><span class="lang-vi">Các module tiếp theo cần sửa trong Phase 1 (<code>v6b</code>)</span><span class="lang-en">Remaining Modified Modules in Phase 1 (<code>v6b</code>)</span></h1>
+  <p class="lang-vi">
+    Sau khi hoàn tất thiết kế so sánh cho <code>data_array</code> và <code>mem_model_sdp</code>, bốn nhóm module dưới đây là các mục tiếp theo sẽ được vẽ sơ đồ Cũ–Mới và Waveform đối chiếu theo đúng chuẩn <code>rtl-schematic-svg</code>.
+  </p>
+  <p class="lang-en">
+    Following the completed comparison designs for <code>data_array</code> and <code>mem_model_sdp</code>, the four module groups below are next in queue for Old-above-New <code>rtl-schematic-svg</code> diagrams and timing waveforms.
+  </p>
+</section>
+
+<section class="card" id="ctrl">
+  <div class="card-hdr"><h2>1. <code>cache_controller_nb</code> — Split Port-A/B Arbiters + CWF Skid FF + 3-Way Resp Arb</h2><span class="tag">NEXT</span></div>
+  <div class="card-body">
+    <p class="lang-vi">Tách bộ phân xử đơn cổng (dòng 809–858) thành <strong>Port-A Write Arbiter</strong> (<code>refill_wr_step &gt; mshr_store_commit &gt; cpu_write_hit &gt; stb_drain_fire</code>) và <strong>Port-B Read Arbiter</strong> (<code>snoop_read_data_en &gt; tag_evict_rd_en &gt; fsm_rd_launch &gt; s0_data_read</code>); bổ sung mạch CWF Direct Bypass + 1-Entry Skid FF (75 FFs) và 3-Way Response Arbiter.</p>
+    <p class="lang-en">Splits the single-port arbiter (lines 809–858) into an independent <strong>Port-A Write Arbiter</strong> (<code>refill_wr_step &gt; mshr_store_commit &gt; cpu_write_hit &gt; stb_drain_fire</code>) and <strong>Port-B Read Arbiter</strong> (<code>snoop_read_data_en &gt; tag_evict_rd_en &gt; fsm_rd_launch &gt; s0_data_read</code>); adds CWF Direct Bypass + 1-Entry Skid FF (75 FFs) and a 3-Way Response Arbiter.</p>
+  </div>
+</section>
+
+<section class="card" id="tag">
+  <div class="card-hdr"><h2>2. <code>custom_tag_array</code> + <code>nb_evict_buf</code> — Non-Blocking Victim Handoff</h2><span class="tag">NEXT</span></div>
+  <div class="card-body">
+    <p class="lang-vi">Chuyển quyền sở hữu bộ đệm <code>8×64b</code> LUTRAM <code>evict_buf_ram</code> thành <code>nb_evict_buf</code> độc lập (kèm 28 FFs metadata <code>vld_q, addr_q[25:0], sent_q</code>) để <code>STATE_COMPARE</code> giải phóng về <code>STATE_IDLE</code> ngay sau khi Port B đọc xong beat 7.</p>
+    <p class="lang-en">Decouples the existing <code>8×64b</code> LUTRAM <code>evict_buf_ram</code> into a standalone <code>nb_evict_buf</code> (with 28 metadata FFs: <code>vld_q, addr_q[25:0], sent_q</code>) so <code>STATE_COMPARE</code> returns to <code>STATE_IDLE</code> immediately after Port B finishes reading beat 7.</p>
+  </div>
+</section>
+
+<section class="card" id="mshr">
+  <div class="card-hdr"><h2>3. <code>tl_mshr</code> — Critical-Word-First Tracking FFs (+40 FFs)</h2><span class="tag">NEXT</span></div>
+  <div class="card-body">
+    <p class="lang-vi">Thêm 3 mảng thanh ghi siêu nhỏ: <code>mshr_prim_word[0..7]</code> (24 FFs), <code>mshr_prim_is_ld[0..7]</code> (8 FFs), <code>mshr_cwf_sent[0..7]</code> (8 FFs) để phát sớm từ tới hạn cho primary load và tự bỏ qua khi dequeue lúc commit, giữ nguyên replay cho secondary coalesced misses.</p>
+    <p class="lang-en">Adds three compact register arrays — <code>mshr_prim_word[0..7]</code> (24 FFs), <code>mshr_prim_is_ld[0..7]</code> (8 FFs), and <code>mshr_cwf_sent[0..7]</code> (8 FFs) — to deliver the critical word early for primary loads and suppress duplicate dequeue on commit while preserving replay for coalesced secondary misses.</p>
+  </div>
+</section>
+
+<section class="card" id="tl">
+  <div class="card-hdr"><h2>4. <code>cache_system_tl_top</code> &amp; <code>tl_channel_c_engine</code> — Parallel AcquireBlock || ReleaseData + C³ Atomicity</h2><span class="tag">NEXT</span></div>
+  <div class="card-body">
+    <p class="lang-vi">Mở khóa <code>refill_req_ready = !(c_evict_busy &amp;&amp; (evict_addr_hi == refill_req_addr[31:6]))</code> để Channel A chạy song song Channel C khi khác dòng cache; bổ sung luật C³ trả ngay <code>ProbeAck(NtoN)</code> nếu Channel B <code>Probe</code> đánh trúng dòng đang đợi <code>ReleaseAck</code>.</p>
+    <p class="lang-en">Unlocks <code>refill_req_ready = !(c_evict_busy &amp;&amp; (evict_addr_hi == refill_req_addr[31:6]))</code> so Channel A executes concurrently with Channel C on distinct cache lines, and adds the C³ atomicity rule returning immediate <code>ProbeAck(NtoN)</code> if a Channel B <code>Probe</code> hits a line awaiting <code>ReleaseAck</code>.</p>
+  </div>
+</section>
+
+    </main>
+  </div>
+</body>
+</html>

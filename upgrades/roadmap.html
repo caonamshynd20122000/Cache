@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../" data-section="upgrades" data-page="up-road">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4-Phase Upgrade Roadmap — VtCPU L1 D-Cache Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/nav.js"></script>
+</head>
+<body>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Upgrades / 4-Phase Roadmap</strong></div>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
+          <button class="lang-btn" type="button" data-lang="en">ENG</button>
+        </div>
+        <button class="theme-btn" id="theme-toggle">Dark / Light</button>
+      </div>
+    </header>
+    <main class="content">
+      
+<section class="hero">
+  <div class="hero-kicker">Upgrade Proposals · 4-Phase Roadmap (v6b → v6c → v6d → v7)</div>
+  <h1><span class="lang-vi">Lộ trình nâng cấp VtCPU L1 D-Cache (chỉ liệt kê các module cần sửa)</span><span class="lang-en">VtCPU L1 D-Cache Upgrade Roadmap (Modified Modules Only)</span></h1>
+  <p class="lang-vi">
+    Phân khu <strong>UPGR</strong> tách biệt hoàn toàn với phân khu <strong>ARCH</strong>: mỗi trang chỉ tập trung vào đúng các module cần thay đổi,
+    đặt sơ đồ kiến trúc Cũ ngay bên trên Mới và Waveform Cũ ngay bên trên Mới để đối chiếu 1:1.
+  </p>
+  <p class="lang-en">
+    The <strong>UPGR</strong> section is cleanly decoupled from <strong>ARCH</strong>: each page isolates only the modules being modified,
+    stacking Old-above-New schematics and Old-above-New waveforms for direct 1:1 visual comparison.
+  </p>
+</section>
+
+<section class="card" id="p1">
+  <div class="card-hdr">
+    <h2>Phase 1 (<code>v6b</code>) — Free-SDP Dual-Port + 2-Stage MUX + CWF + Non-Blocking Eviction</h2>
+    <span class="tag"><span class="lang-vi">ĐANG TRIỂN KHAI THIẾT KẾ</span><span class="lang-en">ACTIVE DESIGN PHASE</span></span>
+  </div>
+  <div class="card-body">
+    <table class="spec-table">
+      <thead><tr><th><span class="lang-vi">Module cần sửa</span><span class="lang-en">Modified Module</span></th><th><span class="lang-vi">Thay đổi cốt lõi</span><span class="lang-en">Core Architectural Change</span></th><th><span class="lang-vi">Mục tiêu PPA / Perform</span><span class="lang-en">PPA / Performance Target</span></th><th><span class="lang-vi">Trạng thái</span><span class="lang-en">Status</span></th></tr></thead>
+      <tbody>
+        <tr><td><a href="v6b_data_array.html"><code>data_array</code></a></td><td><span class="lang-vi">Tách Port A Write || Port B Read + 2-Stage <code>2×(4:1)→2:1</code> MUX + 76-FF Hazard Bypass</span><span class="lang-en">Split Port A Write || Port B Read + 2-Stage <code>2×(4:1)→2:1</code> MUX + 76-FF Hazard Bypass</span></td><td><span class="lang-vi">2× băng thông, giảm ~600 LUTs, 0 BRAM thêm</span><span class="lang-en">2× bandwidth, -600 LUTs, 0 extra BRAM</span></td><td><strong>DONE ✓</strong></td></tr>
+        <tr><td><a href="v6b_mem_sdp.html"><code>mem_model</code> → <code>mem_model_sdp</code></a></td><td><span class="lang-vi">Gỡ <code>addrb=addra</code> &amp; <code>|wea</code> loại trừ; mở rộng UG573 <code>SLEEP</code> checker cho <code>wr_en | rd_en</code></span><span class="lang-en">Remove shared <code>addrb=addra</code> &amp; <code>|wea</code> mutex; extend UG573 <code>SLEEP</code> checker to <code>wr_en | rd_en</code></span></td><td><span class="lang-vi">Mở khóa cổng 2 của <code>RAMB36E2</code>, 0 BRAM thêm</span><span class="lang-en">Unlocks native 2nd port of <code>RAMB36E2</code>, 0 extra BRAM</span></td><td><strong>DONE ✓</strong></td></tr>
+        <tr><td><a href="v6b_pending.html#ctrl"><code>cache_controller_nb</code></a></td><td><span class="lang-vi">Tách Port-A Write Arbiter &amp; Port-B Read Arbiter + CWF Bypass + 1-Entry Skid FF (75 FFs) + 3-Way Resp Arb</span><span class="lang-en">Split Port-A Write &amp; Port-B Read Arbiters + CWF Bypass + 1-Entry Skid FF (75 FFs) + 3-Way Resp Arb</span></td><td><span class="lang-vi">Triệt tiêu stall S0 vs Refill/STB; -4..7 cyc/miss</span><span class="lang-en">Eliminates S0 vs Refill/STB stalls; -4..7 cyc/miss</span></td><td>NEXT</td></tr>
+        <tr><td><a href="v6b_pending.html#tag"><code>custom_tag_array</code></a></td><td><span class="lang-vi">Tách <code>evict_buf_ram</code> thành <code>nb_evict_buf</code> độc lập khỏi <code>STATE_COMPARE</code></span><span class="lang-en">Decouple <code>evict_buf_ram</code> into independent <code>nb_evict_buf</code> outside <code>STATE_COMPARE</code></span></td><td><span class="lang-vi">Giải phóng pipeline ngay sau đọc beat 7</span><span class="lang-en">Releases pipeline immediately after beat 7 read</span></td><td>NEXT</td></tr>
+        <tr><td><a href="v6b_pending.html#mshr"><code>tl_mshr</code></a></td><td><span class="lang-vi">Thêm 40 FFs (<code>mshr_prim_word/is_ld/cwf_sent</code>) chặn gửi trùng sau CWF</span><span class="lang-en">Add 40 FFs (<code>mshr_prim_word/is_ld/cwf_sent</code>) to prevent duplicate responses after CWF</span></td><td><span class="lang-vi">Đảm bảo đúng 1 response/tag + coalescing</span><span class="lang-en">Guarantees exact 1 response/tag + coalescing</span></td><td>NEXT</td></tr>
+        <tr><td><a href="v6b_pending.html#tl"><code>cache_system_tl_top</code> + <code>tl_channel_c_engine</code></a></td><td><span class="lang-vi">Mở khóa <code>AcquireBlock</code> song song <code>ReleaseData</code> khi khác 26-bit line; luật C³ trả <code>ProbeAck(NtoN)</code></span><span class="lang-en">Unlock parallel <code>AcquireBlock || ReleaseData</code> for distinct 26-bit lines; C³ rule returns <code>ProbeAck(NtoN)</code></span></td><td><span class="lang-vi">-15..25 cyc/dirty miss, 0 deadlock</span><span class="lang-en">-15..25 cyc/dirty miss, 0 deadlock</span></td><td>NEXT</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" id="p2">
+  <div class="card-hdr"><h2>Phase 2 (<code>v6c</code>) — ATD-Guided Streaming Bypass &amp; Way-Aware Prefetcher</h2><span class="tag">PLANNED</span></div>
+  <div class="card-body">
+    <p class="lang-vi">Khai thác trực tiếp tín hiệu streaming đã có trong <code>way_shutdown_ctrl</code> để áp dụng bypass/way-isolation kiểu <em>Aventado</em>, kết hợp bộ tìm nạp trước Stride/Next-Line tôn trọng <code>active_way_mask</code> (<em>UW-Madison '14</em>).</p>
+    <p class="lang-en">Reuses the streaming detector inside <code>way_shutdown_ctrl</code> for <em>Aventado</em>-style streaming bypass/way-isolation, paired with a Stride/Next-Line prefetcher that strictly respects <code>active_way_mask</code> (<em>UW-Madison '14</em>).</p>
+  </div>
+</section>
+
+<section class="card" id="p3">
+  <div class="card-hdr"><h2>Phase 3 (<code>v6d</code>) — BRAM Double-Pumping &amp; Adaptive Fast-Wakeup</h2><span class="tag">PLANNED</span></div>
+  <div class="card-body">
+    <p class="lang-vi">Nghiên cứu nhân đôi xung BRAM <code>2×</code> (100 MHz trên hệ 50 MHz, <em>FCCM '12</em>) cùng cơ chế đánh thức nhanh thích ứng và CSR Power-Cap trong <code>way_shutdown_ctrl</code>.</p>
+    <p class="lang-en">Explores <code>2×</code> BRAM double-pumping (100 MHz SRAM within the 50 MHz core domain, <em>FCCM '12</em>) alongside adaptive fast-wakeup and CSR power-capping inside <code>way_shutdown_ctrl</code>.</p>
+  </div>
+</section>
+
+<section class="card" id="p4">
+  <div class="card-hdr"><h2>Phase 4 (<code>v7</code>) — Multi-Master / Accelerator Coherence</h2><span class="tag">PLANNED</span></div>
+  <div class="card-body">
+    <p class="lang-vi">Mở rộng sang hệ nhiều lõi / Accelerator Tile với bộ lọc Mis-Direction Filter (<em>Kobold</em>, 0.09% area) và Non-Inclusive L2 bypass.</p>
+    <p class="lang-en">Scales to multi-core and accelerator tiles using a Mis-Direction Filter (<em>Kobold</em>, 0.09% area overhead) and Non-Inclusive L2 bypass.</p>
+  </div>
+</section>
+
+    </main>
+  </div>
+</body>
+</html>

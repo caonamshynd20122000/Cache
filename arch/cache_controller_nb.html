@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../" data-section="arch" data-page="arch-ctrl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cache_controller_nb (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/nav.js"></script>
+</head>
+<body>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Architecture / cache_controller_nb</strong></div>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
+          <button class="lang-btn" type="button" data-lang="en">ENG</button>
+        </div>
+        <button class="theme-btn" id="theme-toggle">Dark / Light</button>
+      </div>
+    </header>
+    <main class="content">
+      
+<section class="hero">
+  <div class="hero-kicker">Architecture · Active v6a_ws Submodule Specification</div>
+  <h1><code>module cache_controller_nb</code></h1>
+  <p class="lang-vi">Lõi điều phối Non-Blocking Cache: chứa 4-entry Circular Ring Store Buffer kèm Age-Ordered S1 Store-to-Load Forwarding, bộ đệm Ping-Pong <code>2×(8×64b)</code> LUTRAM cho Refill/Snoop, bộ phân xử mảng dữ liệu (hiện đơn cổng) và kết nối tất cả khối con <code>tag_array</code>, <code>d_array</code>, <code>mshr_inst</code>, <code>c_fsm</code>, <code>u_way_sd</code>.</p>
+  <p class="lang-en">Central Non-Blocking Cache coordinator: houses the 4-entry Circular Ring Store Buffer with Age-Ordered S1 Store-to-Load Forwarding, <code>2×(8×64b)</code> Ping-Pong LUTRAM buffers for Refill/Snoop, single-port <code>data_array</code> arbiter, and interconnects <code>tag_array</code>, <code>d_array</code>, <code>mshr_inst</code>, <code>c_fsm</code>, and <code>u_way_sd</code>.</p>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">Cache_Full/rtl_2/cache_controller_nb.v</div><div class="kpi-sub">Active in ZCU102 v6a_ws</div></div>
+    <div class="kpi"><div class="kpi-label">Post-Route LUTs</div><div class="kpi-val">654 LUTs (334 Logic / 320 LUTRAM)</div><div class="kpi-sub">utilization_hier_l1d.rpt</div></div>
+    <div class="kpi"><div class="kpi-label">Post-Route FFs</div><div class="kpi-val">196 FFs</div><div class="kpi-sub">Vivado 2024.2 Routed</div></div>
+    <div class="kpi"><div class="kpi-label">BRAM (RAMB36E2)</div><div class="kpi-val">0 (self)</div><div class="kpi-sub">36Kb block RAMs</div></div>
+  </div>
+</section>
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">Trạng thái bản vẽ Gate-Level &amp; Liên kết Nâng cấp</span><span class="lang-en">Gate-Level Schematic Status &amp; Upgrade Links</span></h2>
+    <span class="tag">READY FOR GATE-LEVEL SCHEMATIC + WAVEFORM</span>
+  </div>
+  <div class="card-body">
+    <p class="lang-vi"><strong>Kế hoạch nâng cấp liên quan:</strong> Sửa ở Phase 1 (<code>v6b</code>): tách đôi Port-A Write Arbiter và Port-B Read Arbiter, thêm mạch CWF Direct Bypass + 1-Entry Skid FF (75 FFs), 3-Way Response Arbiter và quản lý <code>nb_evict_buf</code>.</p>
+    <p class="lang-en"><strong>Related Upgrade Plan:</strong> Modified in Phase 1 (<code>v6b</code>): splits into independent Port-A Write and Port-B Read Arbiters, adds CWF Direct Bypass + 1-Entry Skid FF (75 FFs), 3-Way Response Arbiter, and <code>nb_evict_buf</code> control.</p>
+    <p class="lang-vi" style="margin-bottom:0">Trang này đã được định vị sẵn trong cây phân cấp chính thức của cổng tài liệu. Khi bạn yêu cầu mổ xẻ chi tiết mức cổng logic + waveform cho <code>cache_controller_nb</code>, sơ đồ 4-layer (đạt chuẩn <code>rtl-schematic-svg</code> 9/9) sẽ được điền trực tiếp vào trang này.</p>
+    <p class="lang-en" style="margin-bottom:0">This page is registered in the official portal hierarchy. Whenever a gate-level schematic and waveform deep-dive is requested for <code>cache_controller_nb</code>, a 4-layer <code>rtl-schematic-svg</code> (9/9 audited) diagram will populate directly here.</p>
+  </div>
+</section>
+
+    </main>
+  </div>
+</body>
+</html>
