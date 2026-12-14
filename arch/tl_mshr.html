@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>tl_mshr (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <title>tl_mshr — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
@@ -20,29 +20,135 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Architecture · Active v6a_ws Submodule Specification</div>
+  <div class="hero-kicker">Architecture · Official Verified Submodule Specification</div>
   <h1><code>module tl_mshr</code></h1>
-  <p class="lang-vi">Bảng MSHR 8-entry không chặn hỗ trợ Hit-under-Miss, Miss-under-Miss và Linked-List Coalescing (<code>line_addr_table</code>, <code>next_index</code>, <code>payload_ram</code>, <code>data_ram</code> LUTRAM), xuất mặt nạ <code>pend_ways_mask</code> &amp; <code>all_pend_ways_mask</code> bảo vệ <code>way_shutdown_ctrl</code>.</p>
-  <p class="lang-en">Non-blocking 8-entry MSHR table supporting Hit-under-Miss, Miss-under-Miss, and Linked-List Coalescing (<code>line_addr_table</code>, <code>next_index</code>, <code>payload_ram</code>, <code>data_ram</code> LUTRAM), exporting <code>pend_ways_mask</code> and <code>all_pend_ways_mask</code> to guard <code>way_shutdown_ctrl</code>.</p>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">Cache_Full/rtl_2/tilelinkC/tl_mshr.sv</div><div class="kpi-sub">Active in ZCU102 v6a_ws</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route LUTs</div><div class="kpi-val">1,591 LUTs (1,531 Logic / 60 LUTRAM)</div><div class="kpi-sub">utilization_hier_l1d.rpt</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route FFs</div><div class="kpi-val">280 FFs</div><div class="kpi-sub">Vivado 2024.2 Routed</div></div>
-    <div class="kpi"><div class="kpi-label">BRAM (RAMB36E2)</div><div class="kpi-val">0</div><div class="kpi-sub">36Kb block RAMs</div></div>
-  </div>
+  <p class="lang-vi">Bảng MSHR 8-entry không chặn dùng CAM <code>8×26b</code> (<code>line_addr_table</code>) hỗ trợ đồng thời Hit-under-Miss, Miss-under-Miss và Linked-List Coalescing, được mở rộng thêm <strong>40 FFs theo dõi CWF</strong> (<code>mshr_prim_word</code>, <code>mshr_prim_is_ld</code>, <code>mshr_cwf_sent</code>) để đảm bảo đúng 1 response/tag.</p>
+  <p class="lang-en">Non-blocking 8-entry MSHR using an <code>8×26b</code> CAM (<code>line_addr_table</code>) supporting Hit-under-Miss, Miss-under-Miss, and Linked-List Coalescing, extended with <strong>40 CWF tracking FFs</strong> (<code>mshr_prim_word</code>, <code>mshr_prim_is_ld</code>, <code>mshr_cwf_sent</code>) guaranteeing exact single response per CPU tag.</p>
+  <div class="kpi-grid"><div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">tl_mshr.sv</div><div class="kpi-sub">Official Post-Phase-1</div></div><div class="kpi"><div class="kpi-label">Capacity</div><div class="kpi-val" style="font-size:16px">8-Entry CAM</div><div class="kpi-sub">Hit/Miss-under-Miss</div></div><div class="kpi"><div class="kpi-label">Coalescing</div><div class="kpi-val" style="font-size:15px">Linked-List Chain</div><div class="kpi-sub">1 AcquireBlock / Line</div></div><div class="kpi"><div class="kpi-label">CWF Tracking</div><div class="kpi-val" style="font-size:15px">+40 FFs (8×5b)</div><div class="kpi-sub">0 Duplicate Responses</div></div></div>
 </section>
+
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Trạng thái bản vẽ Gate-Level &amp; Liên kết Nâng cấp</span><span class="lang-en">Gate-Level Schematic Status &amp; Upgrade Links</span></h2>
-    <span class="tag">READY FOR GATE-LEVEL SCHEMATIC + WAVEFORM</span>
+    <h2>1. Internal Block Diagram — 8×26b CAM, Linked-List Coalescer & 40-FF CWF Tracking</h2>
+    <span class="tag">8-ENTRY NON-BLOCKING MSHR · LINKED-LIST COALESCING · 40-FF CWF DEDUP</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1420 580" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="ms-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="ms-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="ms-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="ms-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="ms-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="1064" height="524" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+<rect data-role="container" x="206" y="68" width="548" height="222" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect data-role="container" x="206" y="318" width="548" height="204" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect data-role="container" x="790" y="68" width="424" height="454" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 140 L 234 140" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#ms-b)"/>
+<path d="M 144 224 L 234 224" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ms-k)"/>
+<path d="M 450 180 L 506 180" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ms-b)"/>
+<path d="M 144 412 L 234 412" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ms-k)"/>
+<path d="M 450 412 L 506 412" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.7" marker-end="url(#ms-g)"/>
+<path d="M 724 160 L 824 160" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ms-b)"/>
+<path d="M 724 228 L 766 228 L 766 372 L 824 372" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ms-k)"/>
+<path d="M 1002 260 L 1002 312" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ms-b)"/>
+<path d="M 1176 150 L 1266 150" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#ms-b)"/>
+<path d="M 1176 392 L 1266 392" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#ms-b)"/>
+<path d="M 724 464 L 766 464 L 766 536 L 1266 536" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8" marker-end="url(#ms-g)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="238" y="100" width="212" height="162" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="510" y="100" width="214" height="162" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="238" y="344" width="212" height="150" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="510" y="344" width="214" height="150" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect data-gate="FF_CWF" data-kind="FF" data-nin="1" data-box="828,108,348,152" x="828" y="108" width="348" height="152" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon points="828,240 838,247 828,254" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+<rect x="828" y="316" width="348" height="166" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="388" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module tl_mshr (8-Entry CAM + 40-FF CWF Track)</text>
+<rect x="222" y="56" width="248" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="232" y="71" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">8x26b CAM &amp; LINKED-LIST COALESCING</text>
+<rect x="222" y="306" width="224" height="22" rx="3" fill="var(--svg-stroke)"/>
+<text x="232" y="321" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">LUTRAM PAYLOAD &amp; WAY GUARDS</text>
+<rect x="806" y="56" width="276" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="816" y="71" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">40-FF CWF TRACKING &amp; DEDUP LOGIC</text>
+<text x="344.0" y="147.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">line_addr_table CAM</text>
+<text x="344.0" y="166.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">8 x 26-bit Line Addrs</text>
+<text x="344.0" y="185.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Hit-under-Miss Lookup</text>
+<text x="344.0" y="204.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Secondary Miss Detect</text>
+<text x="344.0" y="223.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Same-Line Match ID</text>
+<text x="617.0" y="147.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Linked-List Coalescer</text>
+<text x="617.0" y="166.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">next_index[0..7] Chain</text>
+<text x="617.0" y="185.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Primary -&gt; Secondary</text>
+<text x="617.0" y="204.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">1 AcquireBlock / Line</text>
+<text x="617.0" y="223.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Dequeue Chain Walker</text>
+<text x="344.0" y="394.5" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">payload / data LUTRAM</text>
+<text x="344.0" y="413.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">8x Source Tag / Size</text>
+<text x="344.0" y="432.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">8x 64-bit Store Data</text>
+<text x="344.0" y="451.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">8x Byte Write Mask</text>
+<text x="617.0" y="394.5" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Way-Pending Masks</text>
+<text x="617.0" y="413.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">pend_ways_mask[7:0]</text>
+<text x="617.0" y="432.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">all_pend_ways_mask</text>
+<text x="617.0" y="451.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Blocks WSD Sleep</text>
+<text x="835" y="126" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">D</text>
+<text x="1162" y="126" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">Q</text>
+<text x="1002.0" y="183.0" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">CWF Tracking Arrays (40 FFs)</text>
+<text x="1002.0" y="198.0" text-anchor="middle" class="mono sub" font-size="8.8">prim_word[0..7](24b) · is_ld(8b) · cwf_sent(8b)</text>
+<text x="1002.0" y="102.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_CWF</text>
+<text x="1002.0" y="365.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Replay &amp; Duplicate Suppression</text>
+<text x="1002.0" y="384.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">If Primary &amp;&amp; cwf_sent[id] == 1:</text>
+<text x="1002.0" y="403.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">  Suppress Duplicate CPU Resp</text>
+<text x="1002.0" y="422.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">  Advance to next_index[id] in 1 cyc</text>
+<text x="1002.0" y="441.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">No CWF for Store/AMO or Post-Store</text>
+<text x="14" y="144" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">alloc_req / addr</text>
+<text x="14" y="228" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">fill_valid / id</text>
+<text x="14" y="416" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">alloc_wdata/mask</text>
+<text x="1274" y="154" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">prim_word / is_ld</text>
+<text x="1274" y="396" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">deq_valid / payload</text>
+<text x="1274" y="540" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-sage)">all_pend_ways_mask</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <span class="tag">Cache_Full/rtl_2/tilelinkC/tl_mshr.sv</span>
   </div>
   <div class="card-body">
-    <p class="lang-vi"><strong>Kế hoạch nâng cấp liên quan:</strong> Sửa ở Phase 1 (<code>v6b</code>): thêm 40 FFs theo dõi CWF (<code>mshr_prim_word[0..7]</code>, <code>mshr_prim_is_ld[0..7]</code>, <code>mshr_cwf_sent[0..7]</code>) để tránh gửi trùng phản hồi sau khi CWF đã phát.</p>
-    <p class="lang-en"><strong>Related Upgrade Plan:</strong> Modified in Phase 1 (<code>v6b</code>): adds 40 CWF tracking FFs (<code>mshr_prim_word[0..7]</code>, <code>mshr_prim_is_ld[0..7]</code>, <code>mshr_cwf_sent[0..7]</code>) to suppress duplicate responses after early CWF delivery.</p>
-    <p class="lang-vi" style="margin-bottom:0">Trang này đã được định vị sẵn trong cây phân cấp chính thức của cổng tài liệu. Khi bạn yêu cầu mổ xẻ chi tiết mức cổng logic + waveform cho <code>tl_mshr</code>, sơ đồ 4-layer (đạt chuẩn <code>rtl-schematic-svg</code> 9/9) sẽ được điền trực tiếp vào trang này.</p>
-    <p class="lang-en" style="margin-bottom:0">This page is registered in the official portal hierarchy. Whenever a gate-level schematic and waveform deep-dive is requested for <code>tl_mshr</code>, a 4-layer <code>rtl-schematic-svg</code> (9/9 audited) diagram will populate directly here.</p>
+    <div class="lang-vi">
+    <ul>
+      <li><strong>CAM <code>line_addr_table</code> &amp; Linked-List Coalescing:</strong> So sánh địa chỉ dòng 26-bit (<code>[31:6]</code>) của mọi miss mới với 8 mục đang bay. Nếu trùng dòng, gán vào chuỗi <code>next_index</code> mà không phát <code>AcquireBlock</code> thứ hai ra L2; nếu khác dòng, cấp phát Primary Entry mới.</li>
+      <li><strong>40 FFs theo dõi CWF (<code>8 × 5 FFs</code>):</strong> Gồm <code>mshr_prim_word[0..7]</code> (24 FFs, lưu <code>addr[5:3]</code> của primary miss), <code>mshr_prim_is_ld[0..7]</code> (8 FFs, chỉ bật khi là Load thuần — tắt với Store/AMO) và <code>mshr_cwf_sent[0..7]</code> (8 FFs, đặt <code>1</code> ngay khi mạch CWF trả dữ liệu sớm cho CPU).</li>
+      <li><strong>Luật chống gửi trùng (Duplicate Suppression):</strong> Khi <code>fill_valid</code> kích hoạt xả chuỗi replay sau beat 7, nếu mục đầu chuỗi là Primary Load có <code>mshr_cwf_sent[id] == 1</code>, <code>tl_mshr</code> <strong>không phát <code>deq_valid</code></strong> ra CPU mà nhảy thẳng sang <code>next_index[id]</code> (cho các coalesced entry đi sau) hoặc giải phóng slot ngay trong 1 chu kỳ.</li>
+      <li><strong>Mặt nạ bảo vệ Way-Shutdown:</strong> Xuất liên tục <code>all_pend_ways_mask[7:0]</code> sang <code>way_shutdown_ctrl</code> để không bao giờ đưa way đang chờ refill vào trạng thái ngủ <code>SLEEP</code>.</li>
+    </ul>
+    </div>
+    <div class="lang-en">
+    <ul>
+      <li><strong><code>line_addr_table</code> CAM &amp; Linked-List Coalescing:</strong> Matches incoming 26-bit line addresses against all 8 in-flight entries; secondary misses link onto <code>next_index</code> without issuing a redundant <code>AcquireBlock</code>.</li>
+      <li><strong>40 CWF Tracking FFs (<code>8 × 5 FFs</code>):</strong> Stores <code>mshr_prim_word[0..7]</code> (24 FFs), <code>mshr_prim_is_ld[0..7]</code> (8 FFs, disabled for Store/AMO), and <code>mshr_cwf_sent[0..7]</code> (8 FFs, latched once early CWF fires).</li>
+      <li><strong>Single-Response Invariant:</strong> Upon <code>fill_valid</code> dequeue, any primary load with <code>mshr_cwf_sent[id] == 1</code> suppresses <code>deq_valid</code> and immediately steps to <code>next_index[id]</code> (serving coalesced followers) or frees the slot in 1 cycle.</li>
+      <li><strong>Way-Shutdown Protection:</strong> Exports <code>all_pend_ways_mask[7:0]</code> continuously so no way with an in-flight refill can enter <code>SLEEP</code>.</li>
+    </ul>
+    </div>
   </div>
 </section>
 

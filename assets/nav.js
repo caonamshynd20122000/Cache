@@ -7,60 +7,56 @@
     {
       title: "00 · System Overview",
       items: [
-        { id: "overview", label: "System Architecture", sub: "v6a_ws", href: "index.html", badge: "DONE", cls: "tb-done" }
+        { id: "overview", label: "System Architecture", href: "index.html", badge: "DONE", cls: "tb-done" }
       ]
     },
     {
       title: "01 · Top & TileLink Wrappers",
       items: [
-        { id: "arch-wrap", label: "l1_dcache_wrapper", href: "arch/l1_dcache_wrapper.html", badge: "SPEC", cls: "tb-spec" },
-        { id: "arch-tltop", label: "cache_system_tl_top", href: "arch/cache_system_tl_top.html", badge: "SPEC", cls: "tb-spec" },
-        { id: "arch-chc", label: "tl_channel_c_engine", href: "arch/tl_channel_c_engine.html", badge: "SPEC", cls: "tb-spec" }
+        { id: "arch-wrap", label: "l1_dcache_wrapper", href: "arch/l1_dcache_wrapper.html", badge: "DONE", cls: "tb-done" },
+        { id: "arch-tltop", label: "cache_system_tl_top", href: "arch/cache_system_tl_top.html", badge: "DONE", cls: "tb-done" },
+        { id: "arch-chc", label: "tl_channel_c_engine", href: "arch/tl_channel_c_engine.html", badge: "DONE", cls: "tb-done" }
       ]
     },
     {
       title: "02 · Core Cache Submodules",
       items: [
-        { id: "arch-ctrl", label: "cache_controller_nb", href: "arch/cache_controller_nb.html", badge: "SPEC", cls: "tb-spec" },
-        { id: "arch-darr", label: "data_array", href: "arch/data_array.html", badge: "DONE", cls: "tb-done" },
-        { id: "arch-mem", label: "mem_model / BRAM", href: "arch/data_array.html#s-bram", badge: "DONE", cls: "tb-done" },
-        { id: "arch-tag", label: "custom_tag_array", href: "arch/tag_array.html", badge: "SPEC", cls: "tb-spec" },
-        { id: "arch-mshr", label: "tl_mshr", href: "arch/tl_mshr.html", badge: "SPEC", cls: "tb-spec" },
-        { id: "arch-fsm", label: "fsm_nb", href: "arch/fsm_nb.html", badge: "SPEC", cls: "tb-spec" },
-        { id: "arch-wsd", label: "way_shutdown_ctrl", href: "arch/way_shutdown_ctrl.html", badge: "SPEC", cls: "tb-spec" }
+        { id: "arch-ctrl", label: "cache_controller_nb", href: "arch/cache_controller_nb.html", badge: "DONE", cls: "tb-done" },
+        { id: "arch-darr", label: "data_array (Free-SDP)", href: "arch/data_array.html", badge: "DONE", cls: "tb-done" },
+        { id: "arch-mem", label: "mem_model_sdp / BRAM", href: "arch/data_array.html#s-bram", badge: "DONE", cls: "tb-done" },
+        { id: "arch-tag", label: "custom_tag_array", href: "arch/tag_array.html", badge: "DONE", cls: "tb-done" },
+        { id: "arch-mshr", label: "tl_mshr (CWF Track)", href: "arch/tl_mshr.html", badge: "DONE", cls: "tb-done" },
+        { id: "arch-fsm", label: "fsm_nb", href: "arch/fsm_nb.html", badge: "DONE", cls: "tb-done" },
+        { id: "arch-wsd", label: "way_shutdown_ctrl", href: "arch/way_shutdown_ctrl.html", badge: "DONE", cls: "tb-done" }
       ]
     }
   ];
 
   const UPGRADE_GROUPS = [
     {
-      title: "00 · Upgrade Overview",
+      title: "00 · Upgrade Roadmap",
       items: [
-        { id: "up-road", label: "4-Phase Roadmap (v6b-v7)", href: "upgrades/roadmap.html", badge: "PLAN", cls: "tb-done" }
+        { id: "up-road", label: "4-Phase Roadmap", href: "upgrades/roadmap.html", badge: "LIVE", cls: "tb-done" }
       ]
     },
     {
-      title: "Phase 1 (v6b) · Modified Modules",
+      title: "Phase 1 · Completed (In ARCH)",
       items: [
-        { id: "up-v6b-darr", label: "data_array (v6a -> v6b)", href: "upgrades/v6b_data_array.html", badge: "DONE", cls: "tb-done" },
+        { id: "up-v6b-darr", label: "data_array (Old vs New)", href: "upgrades/v6b_data_array.html", badge: "DONE", cls: "tb-done" },
         { id: "up-v6b-mem", label: "mem_model_sdp / BRAM", href: "upgrades/v6b_mem_sdp.html", badge: "DONE", cls: "tb-done" },
-        { id: "up-v6b-ctrl", label: "cache_controller_nb", href: "upgrades/v6b_pending.html#ctrl", badge: "NEXT", cls: "tb-next" },
-        { id: "up-v6b-tag", label: "tag_array + nb_evict", href: "upgrades/v6b_pending.html#tag", badge: "NEXT", cls: "tb-next" },
-        { id: "up-v6b-mshr", label: "tl_mshr + CWF Bypass", href: "upgrades/v6b_pending.html#mshr", badge: "NEXT", cls: "tb-next" },
-        { id: "up-v6b-tl", label: "cache_system_tl_top", href: "upgrades/v6b_pending.html#tl", badge: "NEXT", cls: "tb-next" }
+        { id: "up-v6b-ctrl", label: "Controller / Tag / MSHR / TL", href: "upgrades/v6b_pending.html", badge: "DONE", cls: "tb-done" }
       ]
     },
     {
-      title: "Phase 2-4 · Future Phases",
+      title: "Phase 2-4 · Next Roadmap",
       items: [
-        { id: "up-v6c", label: "Phase 2 (v6c): ATD Bypass", href: "upgrades/roadmap.html#p2", badge: "PLAN", cls: "tb-spec" },
-        { id: "up-v6d", label: "Phase 3 (v6d): 2x Pump", href: "upgrades/roadmap.html#p3", badge: "PLAN", cls: "tb-spec" },
-        { id: "up-v7",  label: "Phase 4 (v7): Multi-Tile", href: "upgrades/roadmap.html#p4", badge: "PLAN", cls: "tb-spec" }
+        { id: "up-v6c", label: "Phase 2: Bypass & Prefetch", href: "upgrades/roadmap.html#p2", badge: "NEXT", cls: "tb-next" },
+        { id: "up-v6d", label: "Phase 3: 2x Pump & PowerCap", href: "upgrades/roadmap.html#p3", badge: "PLAN", cls: "tb-spec" },
+        { id: "up-v7",  label: "Phase 4: Multi-Tile Coherence", href: "upgrades/roadmap.html#p4", badge: "PLAN", cls: "tb-spec" }
       ]
     }
   ];
 
-  // Apply saved theme & language immediately (zero-flicker before paint)
   if (localStorage.getItem("vtcpu_theme") === "dark") {
     document.documentElement.setAttribute("data-theme", "dark");
   }
@@ -71,8 +67,8 @@
   function renderTree(activeSection, filterText) {
     const groups = activeSection === "upgrades" ? UPGRADE_GROUPS : ARCH_GROUPS;
     const q = (filterText || "").trim().toLowerCase();
-    const kicker = activeSection === "upgrades" ? "UPGRADES · MODIFIED MODULES" : "ARCHITECTURE · v6a_ws RTL";
-    const title = activeSection === "upgrades" ? "Upgrade Proposals" : "L1 D-Cache Hierarchy";
+    const kicker = activeSection === "upgrades" ? "UPGRADES · ROADMAP & ARCHIVE" : "ARCHITECTURE · CURRENT RTL";
+    const title = activeSection === "upgrades" ? "Upgrade Roadmap" : "L1 D-Cache Hierarchy";
     document.getElementById("tree-kicker").textContent = kicker;
     document.getElementById("tree-title").textContent = title;
 
@@ -104,11 +100,11 @@
       <div class="rail-list">
         <a class="rail-btn ${SECTION === 'arch' ? 'active' : ''}" id="rail-arch" href="${ROOT}index.html">
           <span class="rail-btn-code">ARCH</span>
-          <span class="rail-btn-sub">v6a_ws</span>
+          <span class="rail-btn-sub">Current</span>
         </a>
-        <a class="rail-btn ${SECTION === 'upgrades' ? 'active' : ''}" id="rail-upgr" href="${ROOT}upgrades/v6b_data_array.html">
+        <a class="rail-btn ${SECTION === 'upgrades' ? 'active' : ''}" id="rail-upgr" href="${ROOT}upgrades/roadmap.html">
           <span class="rail-btn-code">UPGR</span>
-          <span class="rail-btn-sub">v6b→v7</span>
+          <span class="rail-btn-sub">Phases</span>
         </a>
       </div>
       <div class="rail-div"></div>

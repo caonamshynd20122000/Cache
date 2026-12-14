@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cache_system_tl_top (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <title>cache_system_tl_top — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
@@ -20,29 +20,138 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Architecture · Active v6a_ws Submodule Specification</div>
+  <div class="hero-kicker">Architecture · Official Verified Submodule Specification</div>
   <h1><code>module cache_system_tl_top</code></h1>
-  <p class="lang-vi">Khối tích hợp <code>cache_controller_nb</code> với 5 kênh TileLink-C (A, B, C, D, E): quản lý máy trạng thái 8 MSHR refill (<code>r_state_q</code>, <code>r_beat_q</code>, <code>r_sink_q</code>), nhận streaming 64-bit Channel D, phát <code>AcquireBlock</code> trên Channel A, hàng đợi <code>GrantAck</code> trên Channel E và kết nối <code>tl_channel_c_engine</code>.</p>
-  <p class="lang-en">Integrates <code>cache_controller_nb</code> with all 5 TileLink-C channels (A–E): tracks 8 MSHR refill FSM slots (<code>r_state_q</code>, <code>r_beat_q</code>, <code>r_sink_q</code>), streams 64-bit Channel D beats, issues <code>AcquireBlock</code> on Ch A, queues <code>GrantAck</code> on Ch E, and wraps <code>tl_channel_c_engine</code>.</p>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">Cache_Full/rtl_2/cache_system_tl_top.sv</div><div class="kpi-sub">Active in ZCU102 v6a_ws</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route LUTs</div><div class="kpi-val">49 LUTs (45 Logic / 4 LUTRAM)</div><div class="kpi-sub">utilization_hier_l1d.rpt</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route FFs</div><div class="kpi-val">303 FFs</div><div class="kpi-sub">Vivado 2024.2 Routed</div></div>
-    <div class="kpi"><div class="kpi-label">BRAM (RAMB36E2)</div><div class="kpi-val">0</div><div class="kpi-sub">36Kb block RAMs</div></div>
-  </div>
+  <p class="lang-vi">Bộ quản lý giao dịch TileLink-C 5 kênh kết nối <code>cache_controller_nb</code> với bus L2: điều hành 8 slot Refill FSM, mở khóa <strong>phát <code>AcquireBlock</code> song song với <code>ReleaseData</code></strong> khi khác địa chỉ dòng 26-bit, trích trực tiếp tín hiệu <strong><code>d_stream_*</code></strong> cho CWF và xếp hàng <code>GrantAck</code> trên Channel E.</p>
+  <p class="lang-en">5-channel TileLink-C transaction manager bridging <code>cache_controller_nb</code> to the L2 bus: tracks 8 refill FSM slots, enables <strong>parallel <code>AcquireBlock || ReleaseData</code></strong> for distinct 26-bit cache lines, taps <strong><code>d_stream_*</code></strong> live for CWF, and queues Channel E <code>GrantAck</code>.</p>
+  <div class="kpi-grid"><div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">cache_system_tl_top.sv</div><div class="kpi-sub">Official Post-Phase-1</div></div><div class="kpi"><div class="kpi-label">Bus Protocol</div><div class="kpi-val" style="font-size:16px">TileLink-C (5-Ch)</div><div class="kpi-sub">A · B · C · D · E</div></div><div class="kpi"><div class="kpi-label">Ch A || Ch C</div><div class="kpi-val" style="font-size:15px">26-bit Line Guard</div><div class="kpi-sub">Parallel Diff-Line Tx</div></div><div class="kpi"><div class="kpi-label">CWF Tap</div><div class="kpi-val" style="font-size:15px">d_stream_* Live</div><div class="kpi-sub">Zero-Cycle Ch D Tap</div></div></div>
 </section>
+
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Trạng thái bản vẽ Gate-Level &amp; Liên kết Nâng cấp</span><span class="lang-en">Gate-Level Schematic Status &amp; Upgrade Links</span></h2>
-    <span class="tag">READY FOR GATE-LEVEL SCHEMATIC + WAVEFORM</span>
+    <h2>1. Internal Block Diagram — Same-Line Guard (Ch A || Ch C), 8-Slot Refill FSM & CWF Tap</h2>
+    <span class="tag">C1–C3 SAME-LINE GUARD · 8-SLOT REFILL STATE · CH D CWF TAP · CH E GRANTACK</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1420 580" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="tl-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="tl-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="tl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="tl-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="tl-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="1064" height="524" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+<rect data-role="container" x="206" y="68" width="516" height="220" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect data-role="container" x="206" y="316" width="516" height="206" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect data-role="container" x="760" y="68" width="454" height="454" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 134 L 242 134" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#tl-b)"/>
+<path d="M 144 174 L 242 174" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#tl-k)"/>
+<path d="M 144 240 L 350 240 L 350 178 L 382 178" fill="none" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<path d="M 334 154 L 382 154" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 430 166 L 470 166" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 506 166 L 558 166" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path d="M 484 214 L 558 214" fill="none" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<path d="M 484 250 L 528 250 L 528 236 L 558 236" fill="none" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<path d="M 610 200 L 792 200" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#tl-b)"/>
+<path d="M 1266 394 L 1186 394" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#tl-b)"/>
+<path d="M 796 394 L 674 394" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#tl-b)"/>
+<path d="M 242 394 L 148 394" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#tl-b)"/>
+<path d="M 242 466 L 148 466" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#tl-k)"/>
+<path d="M 1182 148 L 1266 148" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#tl-b)"/>
+<path d="M 1182 266 L 1266 266" fill="none" stroke="var(--svg-wire)" stroke-width="1.9" marker-end="url(#tl-k)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="246" y="114" width="88" height="76" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path data-gate="C1" data-kind="AND" data-nin="2" data-box="382,144,48,44" d="M 382 144 L 408.0 144 A 22.0 22.0 0 0 1 408.0 188 L 382 188 Z" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon data-gate="C2" data-kind="NOT" data-nin="1" data-box="470,153,36.4,26" points="470,153 498,166.0 470,179" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<circle cx="502.2" cy="166.0" r="4.2" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path data-gate="C3" data-kind="AND" data-nin="3" data-box="558,156,52,92" d="M 558 156 L 564.0 156 A 46.0 46.0 0 0 1 564.0 248 L 558 248 Z" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="246" y="352" width="424" height="144" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="796" y="104" width="386" height="110" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="796" y="236" width="386" height="94" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="796" y="356" width="386" height="134" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="414" height="24" rx="4" fill="var(--svg-stroke-accent)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module cache_system_tl_top (Parallel Ch A || Ch C)</text>
+<rect x="222" y="56" width="290" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="232" y="71" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">SAME-LINE GUARD: ACQUIRE || RELEASE</text>
+<rect x="222" y="304" width="248" height="22" rx="3" fill="var(--svg-stroke)"/>
+<text x="232" y="319" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">CH D STREAMING &amp; CWF TAP</text>
+<rect x="776" y="56" width="268" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="786" y="71" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">8-SLOT REFILL FSM &amp; CH E QUEUE</text>
+<text x="290.0" y="137.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">CMP 26b</text>
+<text x="290.0" y="156.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">[31:6]==</text>
+<text x="290.0" y="175.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Same Line</text>
+<text x="402.2" y="169.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">AND2</text>
+<text x="406.0" y="138.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">C1</text>
+<text x="484.0" y="147.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">C2</text>
+<text x="579.8" y="205.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">AND3</text>
+<text x="584.0" y="150.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">C3</text>
+<text x="458.0" y="390.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch D Beat Router &amp; CWF Tap</text>
+<text x="458.0" y="409.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">d_stream_valid = d_grant_fire &amp;&amp; (opcode == GrantData)</text>
+<text x="458.0" y="428.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">d_stream_id = d_id  |  d_stream_beat = r_beat_q[d_id]</text>
+<text x="458.0" y="447.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">d_stream_data = mem_d_data -&gt; cache_controller_nb</text>
+<text x="458.0" y="466.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">ReleaseAck -&gt; clears rel_ack_wait_q in Ch C Engine</text>
+<text x="989.0" y="144.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch A AcquireBlock &amp; 8-Slot FSM</text>
+<text x="989.0" y="163.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">r_state_q[0..7] · r_beat_q[0..7] · r_sink_q[0..7]</text>
+<text x="989.0" y="182.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Issues AcquireBlock Parallel to Different-Line Release</text>
+<text x="989.0" y="268.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">Ch E GrantAck Queue</text>
+<text x="989.0" y="287.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Returns sink ID on Ch E after Beat 7</text>
+<text x="989.0" y="306.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Strict E &gt; D &gt; C &gt; B &gt; A Priority</text>
+<text x="989.0" y="408.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Channel D Receiver &amp; Demux</text>
+<text x="989.0" y="427.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Handles GrantData (8 beats) &amp; ReleaseAck</text>
+<text x="989.0" y="446.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Feeds Ping-Pong Refill Buffer + CWF Tap</text>
+<text x="14" y="138" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-accent)">refill_addr[31:6]</text>
+<text x="14" y="178" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">evict_addr[31:6]</text>
+<text x="14" y="244" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">c_evict_busy</text>
+<text x="476" y="218" text-anchor="end" class="mono" font-size="8.6" style="fill:var(--svg-sub)">slot_idle</text>
+<text x="476" y="254" text-anchor="end" class="mono" font-size="8.6" style="fill:var(--svg-sub)">!addr_confl</text>
+<text x="698" y="190" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">refill_req_ready</text>
+<text x="14" y="398" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-accent)">d_stream_* (CWF)</text>
+<text x="14" y="470" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">refill_beat_wr</text>
+<text x="1274" y="152" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch A: AcquireBlock</text>
+<text x="1274" y="270" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">Ch E: GrantAck</text>
+<text x="1274" y="398" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch D: Grant/RelAck</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <span class="tag">Cache_Full/rtl_2/cache_system_tl_top.sv</span>
   </div>
   <div class="card-body">
-    <p class="lang-vi"><strong>Kế hoạch nâng cấp liên quan:</strong> Sửa ở Phase 1 (<code>v6b</code>): mở khóa <code>refill_req_ready</code> để Channel A chạy song song Channel C khi khác 26-bit line address, và xuất <code>refill_beat_wr_id</code> cho CWF.</p>
-    <p class="lang-en"><strong>Related Upgrade Plan:</strong> Modified in Phase 1 (<code>v6b</code>): unlocks <code>refill_req_ready</code> so Ch A runs concurrently with Ch C for different 26-bit line addresses, and exports <code>d_stream_*</code> taps for CWF.</p>
-    <p class="lang-vi" style="margin-bottom:0">Trang này đã được định vị sẵn trong cây phân cấp chính thức của cổng tài liệu. Khi bạn yêu cầu mổ xẻ chi tiết mức cổng logic + waveform cho <code>cache_system_tl_top</code>, sơ đồ 4-layer (đạt chuẩn <code>rtl-schematic-svg</code> 9/9) sẽ được điền trực tiếp vào trang này.</p>
-    <p class="lang-en" style="margin-bottom:0">This page is registered in the official portal hierarchy. Whenever a gate-level schematic and waveform deep-dive is requested for <code>cache_system_tl_top</code>, a 4-layer <code>rtl-schematic-svg</code> (9/9 audited) diagram will populate directly here.</p>
+    <div class="lang-vi">
+    <ul>
+      <li><strong>Mở khóa <code>AcquireBlock || ReleaseData</code> (Cổng <code>CMP 26b</code> + <code>C1/C2/C3</code>):</strong> Thay vì chặn toàn bộ Channel A khi <code>c_evict_busy=1</code>, bộ so sánh 26-bit kiểm tra <code>evict_addr_conflict = c_evict_busy &amp;&amp; (refill_addr[31:6] == evict_addr[31:6])</code>. Khi khác địa chỉ dòng (<code>C2=1</code>), <code>C3 (AND3)</code> lập tức bật <code>refill_req_ready=1</code> cho phép <code>AcquireBlock</code> chạy song song với <code>ReleaseData</code> (cắt 15–25 chu kỳ trên dirty miss); chỉ khi trùng đúng dòng 26-bit mới đợi <code>ReleaseAck</code>.</li>
+      <li><strong>Trích luồng CWF từ Channel D:</strong> Ngay khi có beat <code>GrantData</code> hợp lệ (<code>d_grant_fire &amp;&amp; opcode==GrantData</code>), xuất thẳng bộ 4 tín hiệu <code>d_stream_valid</code>, <code>d_stream_id=d_id</code>, <code>d_stream_beat=r_beat_q[d_id]</code>, <code>d_stream_data=mem_d_data</code> sang <code>cache_controller_nb</code> mà không qua bất kỳ tầng đệm trung gian nào.</li>
+      <li><strong>Thứ tự thoát nghẽn TileLink-C (<code>E &gt; D &gt; C &gt; B &gt; A</code>):</strong> Hàng đợi <code>GrantAck</code> trên Channel E luôn xả ưu tiên cao nhất sau beat 7 của <code>GrantData</code> để giải phóng khóa thư mục tại L2.</li>
+    </ul>
+    </div>
+    <div class="lang-en">
+    <ul>
+      <li><strong>Parallel <code>AcquireBlock || ReleaseData</code> (<code>CMP 26b</code> + <code>C1/C2/C3</code>):</strong> Replaces the blanket <code>!c_evict_busy</code> stall with an exact 26-bit line check: <code>evict_addr_conflict = c_evict_busy &amp;&amp; (refill_addr[31:6] == evict_addr[31:6])</code>. Distinct lines issue <code>AcquireBlock</code> concurrently with <code>ReleaseData</code> (saving 15–25 cycles per dirty miss); same-line conflicts safely wait for <code>ReleaseAck</code>.</li>
+      <li><strong>Zero-Latency Channel D CWF Tap:</strong> Whenever <code>d_grant_fire &amp;&amp; (opcode == GrantData)</code>, directly exports <code>d_stream_valid/id/beat/data</code> to <code>cache_controller_nb</code>.</li>
+      <li><strong>TileLink-C Progress Order (<code>E &gt; D &gt; C &gt; B &gt; A</code>):</strong> Drains Channel E <code>GrantAck</code> immediately after beat 7 to release L2 directory locks.</li>
+    </ul>
+    </div>
   </div>
 </section>
 

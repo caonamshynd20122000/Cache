@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>l1_dcache_wrapper (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <title>l1_dcache_wrapper — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
@@ -20,29 +20,128 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Architecture · Active v6a_ws Submodule Specification</div>
+  <div class="hero-kicker">Architecture · Official Verified Submodule Specification</div>
   <h1><code>module l1_dcache_wrapper</code></h1>
-  <p class="lang-vi">Cầu nối HellaCache (Rocket CPU) sang hệ thống cache TileLink-C bên trong. Chứa S0/S1 pipeline FFs, bảng metadata <code>tag_meta_tbl</code> (128×12b LUTRAM), bộ cộng/so sánh AMO dùng chung 64-bit, đường bypass MMIO uncached, FSM Flush/FENCE.I và bộ định dạng dữ liệu sub-word/sign-extend.</p>
-  <p class="lang-en">Bridge from the Rocket CPU HellaCache interface to the internal TileLink-C cache core. Houses S0/S1 pipeline FFs, <code>tag_meta_tbl</code> (128×12b LUTRAM), shared 64-bit AMO ALU, uncached MMIO bypass path, Flush/FENCE.I FSM, and sub-word/sign-extension formatter.</p>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">Cache_Full/rtl_2/l1_dcache_wrapper.sv</div><div class="kpi-sub">Active in ZCU102 v6a_ws</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route LUTs</div><div class="kpi-val">75 LUTs (59 Logic / 16 LUTRAM)</div><div class="kpi-sub">utilization_hier_l1d.rpt</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route FFs</div><div class="kpi-val">282 FFs</div><div class="kpi-sub">Vivado 2024.2 Routed</div></div>
-    <div class="kpi"><div class="kpi-label">BRAM (RAMB36E2)</div><div class="kpi-val">0</div><div class="kpi-sub">36Kb block RAMs</div></div>
-  </div>
+  <p class="lang-vi">Lớp vỏ ngoài cùng ghép nối trực tiếp với lõi Rocket RV64GC (giao thức HellaCache S0/S1/S2): quản lý thanh ghi đường ống S0→S1, bảng metadata <code>tag_meta_tbl</code> (128×12b LUTRAM tự động phục vụ cả phản hồi sớm CWF), bộ tính toán nguyên tử AMO 64-bit dùng chung, đường bypass MMIO uncached, FSM Flush/FENCE.I và bộ định dạng sub-word.</p>
+  <p class="lang-en">Top-level wrapper interfacing directly with the Rocket RV64GC HellaCache S0/S1/S2 protocol: manages S0→S1 pipeline registers, <code>tag_meta_tbl</code> (128×12b LUTRAM transparently reused by early CWF responses), shared 64-bit AMO ALU, uncached MMIO bypass, Flush/FENCE.I FSM, and sub-word formatter.</p>
+  <div class="kpi-grid"><div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">l1_dcache_wrapper.sv</div><div class="kpi-sub">Official Top Wrapper</div></div><div class="kpi"><div class="kpi-label">CPU Interface</div><div class="kpi-val" style="font-size:15px">HellaCache S0/S1/S2</div><div class="kpi-sub">1-Cycle Fast Load Hit</div></div><div class="kpi"><div class="kpi-label">Metadata RAM</div><div class="kpi-val" style="font-size:15px">tag_meta_tbl 128×12b</div><div class="kpi-sub">LUTRAM · CWF Reuse</div></div><div class="kpi"><div class="kpi-label">Atomic / MMIO</div><div class="kpi-val" style="font-size:15px">Shared 64b AMO ALU</div><div class="kpi-sub">+ Uncached & FENCE.I</div></div></div>
 </section>
+
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Trạng thái bản vẽ Gate-Level &amp; Liên kết Nâng cấp</span><span class="lang-en">Gate-Level Schematic Status &amp; Upgrade Links</span></h2>
-    <span class="tag">READY FOR GATE-LEVEL SCHEMATIC + WAVEFORM</span>
+    <h2>1. Internal Block Diagram — S0/S1 Pipeline FFs, tag_meta_tbl, AMO ALU & Response Formatter</h2>
+    <span class="tag">HELLACACHE S0/S1/S2 · TAG_META_TBL LUTRAM · SHARED AMO ALU · CWF COMPATIBLE</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1380 520" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="wr-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="wr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="wr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="wr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="wr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="1024" height="464" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 148 L 226 148" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#wr-b)"/>
+<path d="M 144 260 L 226 260" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#wr-k)"/>
+<path d="M 444 148 L 522 148" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#wr-b)"/>
+<path d="M 230 194 L 196 194 L 196 396 L 226 396" fill="none" stroke="var(--svg-wire)" stroke-width="1.6" marker-end="url(#wr-k)"/>
+<path d="M 444 396 L 522 396" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#wr-k)"/>
+<path d="M 768 148 L 856 148" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#wr-b)"/>
+<path d="M 768 272 L 856 272" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#wr-k)"/>
+<path d="M 768 396 L 856 396" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#wr-b)"/>
+<path d="M 1158 180 L 1242 180" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#wr-b)"/>
+<path d="M 1246 396 L 1162 396" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#wr-b)"/>
+<path d="M 1006 444 L 1006 474 L 148 474" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#wr-b)"/>
+  </g>
+  <g id="layer-primitives">
+<rect data-gate="FF_S1" data-kind="FF" data-nin="1" data-box="230,88,214,124" x="230" y="88" width="214" height="124" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon points="230,192 240,199 230,206" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+<rect x="230" y="230" width="214" height="72" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="230" y="340" width="214" height="112" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="526" y="92" width="242" height="118" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="526" y="228" width="242" height="92" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="526" y="340" width="242" height="112" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="860" y="100" width="298" height="212" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="860" y="344" width="298" height="100" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="388" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module l1_dcache_wrapper (HellaCache Bridge)</text>
+<text x="237" y="106" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">D</text>
+<text x="430" y="106" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">Q</text>
+<text x="337.0" y="149.0" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">S0 -> S1 Pipeline FFs</text>
+<text x="337.0" y="164.0" text-anchor="middle" class="mono sub" font-size="8.8">addr · tag · cmd · size · signed</text>
+<text x="337.0" y="82.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_S1</text>
+<text x="337.0" y="251.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">S1 Store Data Hold</text>
+<text x="337.0" y="270.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">s1_wdata_hold_q (64b)</text>
+<text x="337.0" y="289.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">s1_wmask_hold_q (8b)</text>
+<text x="337.0" y="371.5" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">tag_meta_tbl LUTRAM</text>
+<text x="337.0" y="390.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">128 x 12-bit Metadata</text>
+<text x="337.0" y="409.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">{addr[2:0], size, sgn, sc}</text>
+<text x="337.0" y="428.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Reused by CWF Early Resp</text>
+<text x="647.0" y="126.5" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">Shared 64-bit AMO ALU</text>
+<text x="647.0" y="145.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">SWAP/ADD/XOR/AND/OR/MIN/MAX</text>
+<text x="647.0" y="164.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Reuses s1_wdata_hold_q</text>
+<text x="647.0" y="183.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">AMO_IDLE -&gt; RD -&gt; WR</text>
+<text x="647.0" y="259.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">MMIO / Flush FSM</text>
+<text x="647.0" y="278.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Uncached Put/Get Bypass</text>
+<text x="647.0" y="297.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">FENCE.I Line Flush Loop</text>
+<text x="647.0" y="371.5" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Sub-Word Formatter</text>
+<text x="647.0" y="390.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Byte/Half/Word Extract</text>
+<text x="647.0" y="409.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Sign/Zero Extension</text>
+<text x="647.0" y="428.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">SC Pass/Fail Encoding</text>
+<text x="1009.0" y="172.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">u_cache_impl Port Adapter</text>
+<text x="1009.0" y="191.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Maps HellaCache Req -&gt;</text>
+<text x="1009.0" y="210.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">  cache_system_tl_top</text>
+<text x="1009.0" y="229.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">S1 Fast-Hit 1-Cycle Path</text>
+<text x="1009.0" y="248.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Early Store Ack Support</text>
+<text x="1009.0" y="379.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">S2 Fast / Slow Resp MUX</text>
+<text x="1009.0" y="398.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Combines Fast S1 Hit +</text>
+<text x="1009.0" y="417.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">CWF / Slow / MSHR Resp</text>
+<text x="14" y="152" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">io_cpu_req (S0)</text>
+<text x="14" y="264" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">io_cpu_s1_data</text>
+<text x="14" y="478" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">io_cpu_resp (S2)</text>
+<text x="1250" y="184" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">to cache_system</text>
+<text x="1250" y="400" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">from cache_system</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <span class="tag">Cache_Full/rtl_2/l1_dcache_wrapper.sv</span>
   </div>
   <div class="card-body">
-    <p class="lang-vi"><strong>Kế hoạch nâng cấp liên quan:</strong> Giữ nguyên giao thức CPU ở Phase 1 (<code>v6b</code>): phản hồi CWF sớm tự động tái sử dụng <code>tag_meta_tbl[out_source]</code>.</p>
-    <p class="lang-en"><strong>Related Upgrade Plan:</strong> CPU protocol remains unchanged in Phase 1 (<code>v6b</code>): early CWF responses transparently reuse <code>tag_meta_tbl[out_source]</code>.</p>
-    <p class="lang-vi" style="margin-bottom:0">Trang này đã được định vị sẵn trong cây phân cấp chính thức của cổng tài liệu. Khi bạn yêu cầu mổ xẻ chi tiết mức cổng logic + waveform cho <code>l1_dcache_wrapper</code>, sơ đồ 4-layer (đạt chuẩn <code>rtl-schematic-svg</code> 9/9) sẽ được điền trực tiếp vào trang này.</p>
-    <p class="lang-en" style="margin-bottom:0">This page is registered in the official portal hierarchy. Whenever a gate-level schematic and waveform deep-dive is requested for <code>l1_dcache_wrapper</code>, a 4-layer <code>rtl-schematic-svg</code> (9/9 audited) diagram will populate directly here.</p>
+    <div class="lang-vi">
+    <ul>
+      <li><strong>Đường ống S0→S1 &amp; <code>tag_meta_tbl</code>:</strong> Tại S0 (<code>s0_fire</code>), chốt địa chỉ/tag/cmd/size/signed vào <code>FF_S1</code> đồng thời ghi 12-bit định dạng <code>{{addr[2:0], size, signed, is_sc}}</code> vào <code>tag_meta_tbl[tag]</code>. Khi CWF hoặc MSHR trả dữ liệu sớm theo đúng <code>out_source</code> (tag), bộ định dạng tra lại <code>tag_meta_tbl</code> ngay lập tức mà không cần đổi giao thức CPU.</li>
+      <li><strong>Tái sử dụng <code>s1_wdata_hold_q</code> cho AMO ALU:</strong> Giảm 64 FFs bằng cách dùng chung thanh ghi dữ liệu ghi để giữ giá trị kết quả mới sau pha đọc AMO (<code>AMO_WAIT_RD → AMO_WRITE</code>).</li>
+      <li><strong>Sub-Word Formatter &amp; S2 Response MUX:</strong> Trích chính xác byte/halfword/word, mở rộng dấu/không dấu và ghép phản hồi Fast-Path S1 (1 chu kỳ) với phản hồi Slow-Path / CWF / MSHR ra <code>io_cpu_resp</code>.</li>
+    </ul>
+    </div>
+    <div class="lang-en">
+    <ul>
+      <li><strong>S0→S1 Pipeline &amp; <code>tag_meta_tbl</code>:</strong> On <code>s0_fire</code>, latches request fields into <code>FF_S1</code> and records 12-bit formatting metadata into <code>tag_meta_tbl[tag]</code> (LUTRAM), enabling early CWF responses to format cleanly with zero CPU-interface changes.</li>
+      <li><strong>Shared 64-bit AMO ALU:</strong> Reuses <code>s1_wdata_hold_q</code> to store the computed atomic result after <code>AMO_WAIT_RD</code>, saving 64 FFs.</li>
+      <li><strong>Sub-Word Formatter &amp; S2 MUX:</strong> Performs byte/half/word extraction, sign/zero extension, and arbitrates 1-cycle fast hits with CWF/MSHR responses onto <code>io_cpu_resp</code>.</li>
+    </ul>
+    </div>
   </div>
 </section>
 

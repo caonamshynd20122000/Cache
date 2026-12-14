@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 1 Next Modules — VtCPU L1 D-Cache Docs</title>
+  <title>Phase 1 Completed Modules — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
 <body>
   <div class="main-wrap">
     <header class="topbar">
-      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Upgrades / Phase 1 (v6b) / Remaining Modules</strong></div>
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Upgrades / Phase 1 / Completed Modules</strong></div>
       <div class="top-actions">
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
@@ -20,47 +20,32 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Phase 1 (v6b) · Remaining Modified Modules</div>
-  <h1><span class="lang-vi">Các module tiếp theo cần sửa trong Phase 1 (<code>v6b</code>)</span><span class="lang-en">Remaining Modified Modules in Phase 1 (<code>v6b</code>)</span></h1>
+  <div class="hero-kicker">Phase 1 Completion Summary · ALL MODULES PROMOTED TO OFFICIAL ARCH ✓</div>
+  <h1><span class="lang-vi">Tổng hợp 4 Module Phase 1 đã hoàn thành (Controller, Tag, MSHR, TileLink-C)</span><span class="lang-en">Completed Phase 1 Modules Summary (Controller, Tag, MSHR, TileLink-C)</span></h1>
   <p class="lang-vi">
-    Sau khi hoàn tất thiết kế so sánh cho <code>data_array</code> và <code>mem_model_sdp</code>, bốn nhóm module dưới đây là các mục tiếp theo sẽ được vẽ sơ đồ Cũ–Mới và Waveform đối chiếu theo đúng chuẩn <code>rtl-schematic-svg</code>.
+    Toàn bộ 4 nhóm module này đã hoàn tất thiết kế RTL, xác thực <code>31/31</code> unit test, <code>10/10</code> FPGA PASS và được chuyển thành trang kiến trúc chính thức có sơ đồ + giải thích chi tiết trong phân khu <strong>ARCH</strong>:
   </p>
   <p class="lang-en">
-    Following the completed comparison designs for <code>data_array</code> and <code>mem_model_sdp</code>, the four module groups below are next in queue for Old-above-New <code>rtl-schematic-svg</code> diagrams and timing waveforms.
+    All four module groups below have completed RTL implementation, passed <code>31/31</code> unit tests and <code>10/10</code> FPGA benchmarks, and have been promoted into full official specification pages in <strong>ARCH</strong>:
   </p>
 </section>
-
-<section class="card" id="ctrl">
-  <div class="card-hdr"><h2>1. <code>cache_controller_nb</code> — Split Port-A/B Arbiters + CWF Skid FF + 3-Way Resp Arb</h2><span class="tag">NEXT</span></div>
-  <div class="card-body">
-    <p class="lang-vi">Tách bộ phân xử đơn cổng (dòng 809–858) thành <strong>Port-A Write Arbiter</strong> (<code>refill_wr_step &gt; mshr_store_commit &gt; cpu_write_hit &gt; stb_drain_fire</code>) và <strong>Port-B Read Arbiter</strong> (<code>snoop_read_data_en &gt; tag_evict_rd_en &gt; fsm_rd_launch &gt; s0_data_read</code>); bổ sung mạch CWF Direct Bypass + 1-Entry Skid FF (75 FFs) và 3-Way Response Arbiter.</p>
-    <p class="lang-en">Splits the single-port arbiter (lines 809–858) into an independent <strong>Port-A Write Arbiter</strong> (<code>refill_wr_step &gt; mshr_store_commit &gt; cpu_write_hit &gt; stb_drain_fire</code>) and <strong>Port-B Read Arbiter</strong> (<code>snoop_read_data_en &gt; tag_evict_rd_en &gt; fsm_rd_launch &gt; s0_data_read</code>); adds CWF Direct Bypass + 1-Entry Skid FF (75 FFs) and a 3-Way Response Arbiter.</p>
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">Liên kết trực tiếp tới tài liệu kiến trúc chính thức</span><span class="lang-en">Direct Links to Official Architecture Pages</span></h2>
+    <span class="tag">ALL 4/4 DONE ✓</span>
   </div>
-</section>
-
-<section class="card" id="tag">
-  <div class="card-hdr"><h2>2. <code>custom_tag_array</code> + <code>nb_evict_buf</code> — Non-Blocking Victim Handoff</h2><span class="tag">NEXT</span></div>
   <div class="card-body">
-    <p class="lang-vi">Chuyển quyền sở hữu bộ đệm <code>8×64b</code> LUTRAM <code>evict_buf_ram</code> thành <code>nb_evict_buf</code> độc lập (kèm 28 FFs metadata <code>vld_q, addr_q[25:0], sent_q</code>) để <code>STATE_COMPARE</code> giải phóng về <code>STATE_IDLE</code> ngay sau khi Port B đọc xong beat 7.</p>
-    <p class="lang-en">Decouples the existing <code>8×64b</code> LUTRAM <code>evict_buf_ram</code> into a standalone <code>nb_evict_buf</code> (with 28 metadata FFs: <code>vld_q, addr_q[25:0], sent_q</code>) so <code>STATE_COMPARE</code> returns to <code>STATE_IDLE</code> immediately after Port B finishes reading beat 7.</p>
-  </div>
-</section>
-
-<section class="card" id="mshr">
-  <div class="card-hdr"><h2>3. <code>tl_mshr</code> — Critical-Word-First Tracking FFs (+40 FFs)</h2><span class="tag">NEXT</span></div>
-  <div class="card-body">
-    <p class="lang-vi">Thêm 3 mảng thanh ghi siêu nhỏ: <code>mshr_prim_word[0..7]</code> (24 FFs), <code>mshr_prim_is_ld[0..7]</code> (8 FFs), <code>mshr_cwf_sent[0..7]</code> (8 FFs) để phát sớm từ tới hạn cho primary load và tự bỏ qua khi dequeue lúc commit, giữ nguyên replay cho secondary coalesced misses.</p>
-    <p class="lang-en">Adds three compact register arrays — <code>mshr_prim_word[0..7]</code> (24 FFs), <code>mshr_prim_is_ld[0..7]</code> (8 FFs), and <code>mshr_cwf_sent[0..7]</code> (8 FFs) — to deliver the critical word early for primary loads and suppress duplicate dequeue on commit while preserving replay for coalesced secondary misses.</p>
-  </div>
-</section>
-
-<section class="card" id="tl">
-  <div class="card-hdr"><h2>4. <code>cache_system_tl_top</code> &amp; <code>tl_channel_c_engine</code> — Parallel AcquireBlock || ReleaseData + C³ Atomicity</h2><span class="tag">NEXT</span></div>
-  <div class="card-body">
-    <p class="lang-vi">Mở khóa <code>refill_req_ready = !(c_evict_busy &amp;&amp; (evict_addr_hi == refill_req_addr[31:6]))</code> để Channel A chạy song song Channel C khi khác dòng cache; bổ sung luật C³ trả ngay <code>ProbeAck(NtoN)</code> nếu Channel B <code>Probe</code> đánh trúng dòng đang đợi <code>ReleaseAck</code>.</p>
-    <p class="lang-en">Unlocks <code>refill_req_ready = !(c_evict_busy &amp;&amp; (evict_addr_hi == refill_req_addr[31:6]))</code> so Channel A executes concurrently with Channel C on distinct cache lines, and adds the C³ atomicity rule returning immediate <code>ProbeAck(NtoN)</code> if a Channel B <code>Probe</code> hits a line awaiting <code>ReleaseAck</code>.</p>
+    <table class="spec-table">
+      <thead><tr><th>Module</th><th><span class="lang-vi">Tính năng Phase 1 đã tích hợp</span><span class="lang-en">Integrated Phase 1 Features</span></th><th><span class="lang-vi">Trang ARCH chính thức</span><span class="lang-en">Official ARCH Page</span></th></tr></thead>
+      <tbody>
+        <tr id="ctrl"><td><code>cache_controller_nb</code></td><td>Split Port-A Write || Port-B Read Arbiters + CWF Bypass + 75-FF Skid + 3-Way Resp Arbiter</td><td><a href="../arch/cache_controller_nb.html"><strong>ARCH → cache_controller_nb ✓</strong></a></td></tr>
+        <tr id="tag"><td><code>custom_tag_array</code></td><td>Non-Blocking <code>nb_evict_buf</code> (frees FSM at beat 7) + <code>srrip_active</code> export</td><td><a href="../arch/tag_array.html"><strong>ARCH → custom_tag_array ✓</strong></a></td></tr>
+        <tr id="mshr"><td><code>tl_mshr</code></td><td>+40 FFs CWF Tracking (<code>mshr_prim_word/is_ld/cwf_sent</code>) + duplicate suppression</td><td><a href="../arch/tl_mshr.html"><strong>ARCH → tl_mshr ✓</strong></a></td></tr>
+        <tr id="tl"><td><code>cache_system_tl_top</code> &amp; <code>tl_channel_c_engine</code></td><td>Parallel <code>AcquireBlock || ReleaseData</code> (26-bit line guard) + CWF Tap + C³ atomicity rule</td><td><a href="../arch/cache_system_tl_top.html"><strong>ARCH → cache_system_tl_top ✓</strong></a> · <a href="../arch/tl_channel_c_engine.html"><strong>tl_channel_c_engine ✓</strong></a></td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 

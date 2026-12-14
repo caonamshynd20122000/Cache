@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cache_controller_nb (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <title>cache_controller_nb — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
@@ -20,29 +20,250 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Architecture · Active v6a_ws Submodule Specification</div>
+  <div class="hero-kicker">Architecture · Official Verified Submodule Specification</div>
   <h1><code>module cache_controller_nb</code></h1>
-  <p class="lang-vi">Lõi điều phối Non-Blocking Cache: chứa 4-entry Circular Ring Store Buffer kèm Age-Ordered S1 Store-to-Load Forwarding, bộ đệm Ping-Pong <code>2×(8×64b)</code> LUTRAM cho Refill/Snoop, bộ phân xử mảng dữ liệu (hiện đơn cổng) và kết nối tất cả khối con <code>tag_array</code>, <code>d_array</code>, <code>mshr_inst</code>, <code>c_fsm</code>, <code>u_way_sd</code>.</p>
-  <p class="lang-en">Central Non-Blocking Cache coordinator: houses the 4-entry Circular Ring Store Buffer with Age-Ordered S1 Store-to-Load Forwarding, <code>2×(8×64b)</code> Ping-Pong LUTRAM buffers for Refill/Snoop, single-port <code>data_array</code> arbiter, and interconnects <code>tag_array</code>, <code>d_array</code>, <code>mshr_inst</code>, <code>c_fsm</code>, and <code>u_way_sd</code>.</p>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">Cache_Full/rtl_2/cache_controller_nb.v</div><div class="kpi-sub">Active in ZCU102 v6a_ws</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route LUTs</div><div class="kpi-val">654 LUTs (334 Logic / 320 LUTRAM)</div><div class="kpi-sub">utilization_hier_l1d.rpt</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route FFs</div><div class="kpi-val">196 FFs</div><div class="kpi-sub">Vivado 2024.2 Routed</div></div>
-    <div class="kpi"><div class="kpi-label">BRAM (RAMB36E2)</div><div class="kpi-val">0 (self)</div><div class="kpi-sub">36Kb block RAMs</div></div>
+  <p class="lang-vi">Lõi điều phối Non-Blocking Cache: tách độc lập hoàn toàn <strong>Port-A Write Arbiter</strong> và <strong>Port-B Read Arbiter</strong> (gỡ stall CPU S0 Load khi Refill/STB drain), tích hợp 4-entry Circular Store Buffer với byte-level forwarding, Ping-Pong <code>2×(8×64b)</code> LUTRAM, đường trả sớm <strong>Critical-Word-First (CWF) + 75-FF Skid</strong> và <strong>3-Way Response Arbiter</strong>.</p>
+  <p class="lang-en">Core Non-Blocking Cache orchestrator: fully splits <strong>Port-A Write Arbiter</strong> and <strong>Port-B Read Arbiter</strong> (removing CPU S0 load stalls during Refill/STB drains), integrates a 4-entry circular Store Buffer with byte-level forwarding, <code>2×(8×64b)</code> Ping-Pong LUTRAM, <strong>Critical-Word-First (CWF) + 75-FF Skid</strong>, and a <strong>3-Way Response Arbiter</strong>.</p>
+  <div class="kpi-grid"><div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">cache_controller_nb.v</div><div class="kpi-sub">Official Post-Phase-1</div></div><div class="kpi"><div class="kpi-label">SRAM Arbiters</div><div class="kpi-val" style="font-size:16px">Split Port-A || B</div><div class="kpi-sub">1R + 1W Concurrent</div></div><div class="kpi"><div class="kpi-label">CWF Early Return</div><div class="kpi-val" style="font-size:15px">75-FF Skid + 3-Way Arb</div><div class="kpi-sub">-4..7 cyc / load miss</div></div><div class="kpi"><div class="kpi-label">Store Buffer</div><div class="kpi-val" style="font-size:15px">4-Entry Ring + Fwd</div><div class="kpi-sub">Byte-wise S1 Override</div></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2>1. Internal Block Diagram — Split SDP Arbiters, STB Forwarding & CWF Response Path</h2>
+    <span class="tag">PORT-A (3-SRC) || PORT-B (3-SRC) · 75-FF CWF SKID · 3-WAY RESP ARBITER</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1420 650" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="ct-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="ct-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="ct-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="ct-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="ct-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="1064" height="594" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+<rect data-role="container" x="206" y="64" width="490" height="246" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect data-role="container" x="206" y="340" width="490" height="254" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect data-role="container" x="734" y="64" width="480" height="530" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 130 L 232 130" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ct-b)"/>
+<path d="M 420 130 L 474 130" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ct-b)"/>
+<path d="M 144 196 L 474 196" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ct-k)"/>
+<path d="M 420 250 L 474 250" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ct-k)"/>
+<path d="M 668 186 L 712 186 L 712 42 L 1266 42" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#ct-b)"/>
+<path d="M 144 412 L 474 412" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ct-k)"/>
+<path d="M 144 464 L 474 464" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ct-k)"/>
+<path d="M 144 520 L 474 520" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ct-b)"/>
+<path d="M 420 276 L 466 276 L 466 366 L 712 366 L 712 516 L 764 516" fill="none" stroke="var(--svg-wire)" stroke-width="1.6" marker-end="url(#ct-k)"/>
+<path d="M 668 464 L 696 464 L 696 608 L 1266 608" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#ct-k)"/>
+<path d="M 1266 132 L 956 132" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#ct-b)"/>
+<path d="M 768 160 L 748 160 L 748 262 L 768 262" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path d="M 952 160 L 984 160 L 984 276 L 1010 276" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7" marker-end="url(#ct-b)"/>
+<path d="M 952 298 L 1010 298" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ct-b)"/>
+<path d="M 952 386 L 1010 386" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ct-k)"/>
+<path d="M 952 500 L 984 500 L 984 342 L 1010 342" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ct-k)"/>
+<path d="M 1186 328 L 1266 328" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.1" marker-end="url(#ct-b)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="236" y="94" width="184" height="72" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="236" y="214" width="184" height="76" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="478" y="104" width="190" height="164" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="478" y="384" width="190" height="164" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="768" y="94" width="184" height="90" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect data-gate="FF_SKID" data-kind="FF" data-nin="1" data-box="768,236,184,92" x="768" y="236" width="184" height="92" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon points="768,308 778,315 768,322" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+<rect x="768" y="356" width="184" height="72" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="768" y="464" width="184" height="92" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="1014" y="248" width="172" height="164" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="388" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module cache_controller_nb (Split SDP Arb + CWF)</text>
+<rect x="222" y="52" width="234" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="232" y="67" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">PORT-A WRITE PATH (NO S0 STALL)</text>
+<rect x="222" y="328" width="240" height="22" rx="3" fill="var(--svg-stroke)"/>
+<text x="232" y="343" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">PORT-B READ PATH + STB FORWARD</text>
+<rect x="750" y="52" width="268" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="760" y="67" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">CWF EARLY RETURN &amp; 3-WAY RESP</text>
+<text x="328.0" y="115.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Ping-Pong Buffer</text>
+<text x="328.0" y="134.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">2x(8x64b) LUTRAM</text>
+<text x="328.0" y="153.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Refill / Snoop Beats</text>
+<text x="328.0" y="237.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">4-Entry Circular STB</text>
+<text x="328.0" y="256.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Age-Ordered Ring</text>
+<text x="328.0" y="275.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Byte-Mask Drain</text>
+<text x="573.0" y="152.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Port-A Write Arbiter</text>
+<text x="573.0" y="171.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P0: Refill Commit</text>
+<text x="573.0" y="190.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P1: MSHR Store Replay</text>
+<text x="573.0" y="209.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P2: STB Drain</text>
+<text x="573.0" y="228.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Independent of S0 Rd</text>
+<text x="573.0" y="432.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Port-B Read Arbiter</text>
+<text x="573.0" y="451.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P0: Snoop Data Read</text>
+<text x="573.0" y="470.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P1: NB Evict 8-Beat Rd</text>
+<text x="573.0" y="489.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P2: CPU S0 / Slow-FSM</text>
+<text x="573.0" y="508.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Concurrent w/ Port A</text>
+<text x="860.0" y="114.5" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">CWF Early Detector</text>
+<text x="860.0" y="133.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">d_stream_id &amp; beat ==</text>
+<text x="860.0" y="152.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">mshr_prim_word[id]</text>
+<text x="860.0" y="171.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Set mshr_cwf_sent</text>
+<text x="775" y="254" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">D</text>
+<text x="938" y="254" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">Q</text>
+<text x="860.0" y="281.0" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">CWF Skid FF</text>
+<text x="860.0" y="296.0" text-anchor="middle" class="mono sub" font-size="8.8">75 FFs (1+64+7+3b)</text>
+<text x="860.0" y="230.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_SKID</text>
+<text x="860.0" y="377.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">MSHR Deq / Replay</text>
+<text x="860.0" y="396.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Suppress if cwf_sent=1</text>
+<text x="860.0" y="415.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Coalesced Load/Store</text>
+<text x="860.0" y="495.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">S1 Byte-Fwd Merge</text>
+<text x="860.0" y="514.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">data_array Port-B Out</text>
+<text x="860.0" y="533.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">+ STB Age3..0 Override</text>
+<text x="1100.0" y="296.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">3-Way Resp Arb</text>
+<text x="1100.0" y="315.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P0: CWF Live / Skid</text>
+<text x="1100.0" y="334.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P1: Fast/Slow Hit</text>
+<text x="1100.0" y="353.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">P2: MSHR Replay</text>
+<text x="1100.0" y="372.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">1 Resp / Tag Guard</text>
+<text x="14" y="134" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">refill_beats[63:0]</text>
+<text x="14" y="200" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">mshr_wr_replay</text>
+<text x="14" y="416" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">snoop_rd_req</text>
+<text x="14" y="468" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">nb_evict_rd_req</text>
+<text x="14" y="524" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">cpu_s0_rd_req</text>
+<text x="1274" y="46" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">d_array Port-A WR</text>
+<text x="1274" y="136" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">d_stream_* (Ch D)</text>
+<text x="1274" y="332" text-anchor="start" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">cpu_resp_out</text>
+<text x="1274" y="612" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">d_array Port-B RD</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">2. Giản đồ thời gian — Chạy song song Port-A/B &amp; Trả sớm CWF</span><span class="lang-en">2. Timing Trace — Concurrent Port-A/B Arbitration &amp; CWF Early Return</span></h2>
+    <span class="tag">CYCLE-ACCURATE TIMING TRACE</span>
+  </div>
+  <div class="card-body">
+    <div class="svg-wrap"><svg viewBox="0 0 1290 320" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="1288" height="318" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
+<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">Timing Trace - Concurrent Port-A/B Arbitration + Critical-Word-First (CWF) Early Return</text>
+<line x1="210" y1="38" x2="210" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="296.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Miss)</text>
+<line x1="382" y1="38" x2="382" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="468.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Ch D b0)</text>
+<line x1="554" y1="38" x2="554" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="640.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Ch D b2!)</text>
+<line x1="726" y1="38" x2="726" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="812.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Skid/Resp)</text>
+<line x1="898" y1="38" x2="898" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="984.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (Ch D b7)</text>
+<line x1="1070" y1="38" x2="1070" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="1156.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (Replay)</text>
+<line x1="1242" y1="38" x2="1242" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clk</text>
+<path d="M 210.0 76.0 L 210.0 54.0 L 296.0 54.0 L 296.0 76.0 L 382.0 76.0 L 382.0 54.0 L 468.0 54.0 L 468.0 76.0 L 554.0 76.0 L 554.0 54.0 L 640.0 54.0 L 640.0 76.0 L 726.0 76.0 L 726.0 54.0 L 812.0 54.0 L 812.0 76.0 L 898.0 76.0 L 898.0 54.0 L 984.0 54.0 L 984.0 76.0 L 1070.0 76.0 L 1070.0 54.0 L 1156.0 54.0 L 1156.0 76.0 L 1242.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<rect x="8" y="82" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">PA: refill_wr</text>
+<rect x="383" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="555" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="727" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="899" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<path d="M 210.0 110.0 L 382.0 110.0 L 382.0 110.0 L 382.0 88.0 L 554.0 88.0 L 726.0 88.0 L 898.0 88.0 L 1070.0 88.0 L 1070.0 88.0 L 1070.0 110.0 L 1242.0 110.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="218" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="390" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="562" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="734" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="906" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="1078" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">PB: cpu_s0_rd</text>
+<path d="M 210.0 144.0 L 382.0 144.0 L 382.0 144.0 L 382.0 122.0 L 554.0 122.0 L 554.0 122.0 L 554.0 144.0 L 726.0 144.0 L 726.0 144.0 L 726.0 122.0 L 898.0 122.0 L 1070.0 122.0 L 1070.0 122.0 L 1070.0 144.0 L 1242.0 144.0" fill="none" stroke="var(--svg-wire)" stroke-width="2"/>
+<text x="218" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="390" y="140" class="mono sub" font-size="8.5">1</text>
+<text x="562" y="132" class="mono sub" font-size="8.5">0</text>
+<text x="734" y="140" class="mono sub" font-size="8.5">1</text>
+<text x="906" y="140" class="mono sub" font-size="8.5">1</text>
+<text x="1078" y="132" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="150" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">d_stream_beat</text>
+<polygon points="210,167.0 217,156 375,156 382,167.0 375,178 217,178" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="296.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">---</text>
+<polygon points="382,167.0 389,156 547,156 554,167.0 547,178 389,178" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="468.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">beat 0</text>
+<polygon points="554,167.0 561,156 719,156 726,167.0 719,178 561,178" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="640.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">beat 2 (CWF)</text>
+<polygon points="726,167.0 733,156 891,156 898,167.0 891,178 733,178" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="812.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">beat 3</text>
+<polygon points="898,167.0 905,156 1063,156 1070,167.0 1063,178 905,178" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="984.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">beat 7 (Last)</text>
+<polygon points="1070,167.0 1077,156 1235,156 1242,167.0 1235,178 1077,178" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1156.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">---</text>
+<text x="14" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">cwf_match</text>
+<rect x="555" y="190" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<path d="M 210.0 212.0 L 382.0 212.0 L 554.0 212.0 L 554.0 212.0 L 554.0 190.0 L 726.0 190.0 L 726.0 190.0 L 726.0 212.0 L 898.0 212.0 L 1070.0 212.0 L 1242.0 212.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="218" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="390" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="562" y="208" class="mono sub" font-size="8.5">1</text>
+<text x="734" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="906" y="200" class="mono sub" font-size="8.5">0</text>
+<text x="1078" y="200" class="mono sub" font-size="8.5">0</text>
+<rect x="8" y="218" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">mshr_cwf_sent[id]</text>
+<path d="M 210.0 246.0 L 382.0 246.0 L 554.0 246.0 L 726.0 246.0 L 726.0 246.0 L 726.0 224.0 L 898.0 224.0 L 1070.0 224.0 L 1242.0 224.0" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="2"/>
+<text x="218" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="390" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="562" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="734" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="906" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="1078" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="14" y="273.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">cpu_resp_valid</text>
+<polygon points="210,269.0 217,258 375,258 382,269.0 375,280 217,280" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="296.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">idle</text>
+<polygon points="382,269.0 389,258 547,258 554,269.0 547,280 389,280" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="468.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">S0 Hit</text>
+<polygon points="554,269.0 561,258 719,258 726,269.0 719,280 561,280" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="640.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">CWF Early!</text>
+<polygon points="726,269.0 733,258 1063,258 1070,269.0 1063,280 733,280" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="898.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">S0 Hit</text>
+<polygon points="1070,269.0 1077,258 1235,258 1242,269.0 1235,280 1077,280" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1156.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">Skip Prim / Coal</text>
+</svg></div>
+    <div class="wf-note">
+      <div class="lang-vi"><strong>T1–T4:</strong> Port A ghi liên tiếp các beat Refill trong khi Port B vẫn phục vụ CPU S0 Load song song không stall. Tại <strong>T2</strong>, khi <code>d_stream_beat == beat 2</code> khớp <code>mshr_prim_word[id]</code>, <code>cwf_match</code> bật lên trả thẳng từ tới hạn ra CPU ngay tại T2 (sớm hơn 3–5 chu kỳ so với chờ beat 7), đồng thời set <code>mshr_cwf_sent[id]=1</code> để ở <strong>T5</strong> bỏ qua primary entry và chỉ replay các coalesced entry đi sau.</div>
+      <div class="lang-en"><strong>T1–T4:</strong> Port A commits refill beats while Port B concurrently serves CPU S0 loads with zero stalls. In <strong>T2</strong>, when <code>d_stream_beat == beat 2</code> matches <code>mshr_prim_word[id]</code>, <code>cwf_match</code> forwards the critical word straight to the CPU (3–5 cycles early) and sets <code>mshr_cwf_sent[id]=1</code> so <strong>T5</strong> suppresses the primary entry and replays only coalesced followers.</div>
+    </div>
   </div>
 </section>
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Trạng thái bản vẽ Gate-Level &amp; Liên kết Nâng cấp</span><span class="lang-en">Gate-Level Schematic Status &amp; Upgrade Links</span></h2>
-    <span class="tag">READY FOR GATE-LEVEL SCHEMATIC + WAVEFORM</span>
+    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <span class="tag">Cache_Full/rtl_2/cache_controller_nb.v</span>
   </div>
   <div class="card-body">
-    <p class="lang-vi"><strong>Kế hoạch nâng cấp liên quan:</strong> Sửa ở Phase 1 (<code>v6b</code>): tách đôi Port-A Write Arbiter và Port-B Read Arbiter, thêm mạch CWF Direct Bypass + 1-Entry Skid FF (75 FFs), 3-Way Response Arbiter và quản lý <code>nb_evict_buf</code>.</p>
-    <p class="lang-en"><strong>Related Upgrade Plan:</strong> Modified in Phase 1 (<code>v6b</code>): splits into independent Port-A Write and Port-B Read Arbiters, adds CWF Direct Bypass + 1-Entry Skid FF (75 FFs), 3-Way Response Arbiter, and <code>nb_evict_buf</code> control.</p>
-    <p class="lang-vi" style="margin-bottom:0">Trang này đã được định vị sẵn trong cây phân cấp chính thức của cổng tài liệu. Khi bạn yêu cầu mổ xẻ chi tiết mức cổng logic + waveform cho <code>cache_controller_nb</code>, sơ đồ 4-layer (đạt chuẩn <code>rtl-schematic-svg</code> 9/9) sẽ được điền trực tiếp vào trang này.</p>
-    <p class="lang-en" style="margin-bottom:0">This page is registered in the official portal hierarchy. Whenever a gate-level schematic and waveform deep-dive is requested for <code>cache_controller_nb</code>, a 4-layer <code>rtl-schematic-svg</code> (9/9 audited) diagram will populate directly here.</p>
+    <div class="lang-vi">
+    <ul>
+      <li><strong>Port-A Write Arbiter (độc lập Port B):</strong> Xếp ưu tiên cứng <code>P0: Refill Commit</code> &gt; <code>P1: MSHR Store Replay</code> &gt; <code>P2: STB Drain</code>. Khi bất kỳ nguồn ghi nào tích cực, chỉ điều khiển các chân <code>wr_*</code> của <code>data_array</code> và không còn chặn <code>cpu_s0_rd_req</code>.</li>
+      <li><strong>Port-B Read Arbiter (chạy song song Port A):</strong> Xếp ưu tiên <code>P0: Snoop Data Read</code> &gt; <code>P1: NB Evict 8-Beat Read</code> &gt; <code>P2: CPU S0 Load / Slow-FSM Read</code>. Khi CPU S0 Load đến trong lúc Refill hoặc STB đang ghi trên Port A, cả hai cùng chạy song song 100%.</li>
+      <li><strong>Store Buffer 4 mục &amp; S1 Byte-Forwarding:</strong> Giữ thứ tự tuổi <code>age3..0</code>; tại chu kỳ S1, nếu địa chỉ đọc khớp bất kỳ mục hợp lệ nào trong STB chưa drain vào BRAM, từng byte tương ứng sẽ ghi đè lên ngõ ra Port B của <code>data_array</code>.</li>
+      <li><strong>Mạch CWF + 75-FF Skid &amp; 3-Way Response Arbiter:</strong> Khi <code>d_stream_valid=1</code>, <code>mshr_prim_is_ld[id]=1</code>, <code>d_stream_beat == mshr_prim_word[id]</code> và <code>!mshr_cwf_sent[id]</code>, dữ liệu trả thẳng vào <code>P0</code> của 3-Way Response Arbiter (<code>P0: CWF Live/Skid</code> &gt; <code>P1: Fast/Slow Hit</code> &gt; <code>P2: MSHR Replay</code>). Nếu <code>out_ready=0</code>, thanh ghi <code>FF_SKID</code> (1b valid + 64b data + 7b tag + 3b op = 75 FFs) giữ lại và xả ưu tiên cao nhất ở chu kỳ kế tiếp.</li>
+    </ul>
+    </div>
+    <div class="lang-en">
+    <ul>
+      <li><strong>Independent Port-A Write Arbiter:</strong> Fixed priority <code>P0: Refill Commit</code> &gt; <code>P1: MSHR Store Replay</code> &gt; <code>P2: STB Drain</code>, driving only <code>data_array</code> write ports without stalling CPU S0 loads.</li>
+      <li><strong>Independent Port-B Read Arbiter:</strong> Fixed priority <code>P0: Snoop Data Read</code> &gt; <code>P1: NB Evict 8-Beat Read</code> &gt; <code>P2: CPU S0 / Slow-FSM Read</code>, operating concurrently with Port A.</li>
+      <li><strong>4-Entry Circular STB &amp; S1 Byte Forwarding:</strong> Maintains age-ordered entries (<code>age3..0</code>) and overrides matching bytes on the S1 readout path so CPU loads never stall or NACK behind pending stores.</li>
+      <li><strong>CWF Early Return + 75-FF Skid &amp; 3-Way Response Arbiter:</strong> When <code>d_stream_valid</code> hits a primary load's critical word with <code>!mshr_cwf_sent[id]</code>, data routes directly to <code>P0</code> of the 3-Way Response Arbiter (<code>P0: CWF</code> &gt; <code>P1: Hit</code> &gt; <code>P2: MSHR Replay</code>); if backpressured, <code>FF_SKID</code> (75 FFs) buffers it for immediate next-cycle delivery.</li>
+    </ul>
+    </div>
   </div>
 </section>
 

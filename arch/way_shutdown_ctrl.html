@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>way_shutdown_ctrl (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <title>way_shutdown_ctrl — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
@@ -20,29 +20,221 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Architecture · Active v6a_ws Submodule Specification</div>
+  <div class="hero-kicker">Architecture · Official Verified Submodule Specification</div>
   <h1><code>module way_shutdown_ctrl</code></h1>
-  <p class="lang-vi">Bộ điều khiển tắt động Way theo thuật toán <code>v6a_atd_dirty</code>: dùng Sampled-Set ATD 16×8 LUTRAM (lấy mẫu 1/4 số set), đánh giá Epoch 256 truy cập (98.44% marginal hit retention + streaming detect), kết hợp <em>Dirty-Flush Guard</em> điều khiển động 6/8 chân <code>RAMB36E2.SLEEP</code> (0 dirty flush).</p>
-  <p class="lang-en">Dynamic Way-Shutdown controller implementing <code>v6a_atd_dirty</code>: uses a 16×8 LUTRAM Sampled-Set ATD (1/4 sets sampled), evaluates every 256-access epoch (98.44% marginal hit retention + streaming detection), and pairs with the <em>Dirty-Flush Guard</em> to drive 6/8 <code>RAMB36E2.SLEEP</code> pins with zero dirty flushes.</p>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">Cache_Full/rtl_2/way_shutdown_ctrl.sv</div><div class="kpi-sub">Active in ZCU102 v6a_ws</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route LUTs</div><div class="kpi-val">397 LUTs (317 Logic / 80 LUTRAM)</div><div class="kpi-sub">utilization_hier_l1d.rpt</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route FFs</div><div class="kpi-val">276 FFs</div><div class="kpi-sub">Vivado 2024.2 Routed</div></div>
-    <div class="kpi"><div class="kpi-label">BRAM (RAMB36E2)</div><div class="kpi-val">0</div><div class="kpi-sub">36Kb block RAMs</div></div>
+  <p class="lang-vi">Bộ điều khiển tắt động Way ở mức phần cứng: chạy <strong>Sampled-Set ATD <code>16×8</code></strong> với bộ đếm 10-bit <strong>suy giảm <code>&gt;&gt; 1</code></strong> mỗi epoch 256 truy cập, tích hợp đủ <strong>5 chốt bảo vệ</strong> (<code>srrip_active</code> khóa 8 way, miss-rate guard <code>&gt;6/256</code> + fast-wakeup, dirty/MSHR/evict guard, tắt cặp chẵn liên tiếp từ trên xuống <code>7→2</code>, và cửa sổ đánh thức 2 chu kỳ UG573) điều khiển trực tiếp chân ngủ <code>SLEEP</code> trên Ways <code>2..7</code>.</p>
+  <p class="lang-en">Hardware Dynamic Way-Shutdown controller: runs a <strong><code>16×8</code> Sampled-Set ATD</strong> with 10-bit <strong><code>&gt;&gt; 1</code> decay</strong> every 256-access epoch and <strong>5 hardware safety guards</strong> (<code>srrip_active</code> 8-way lock, <code>&gt;6/256</code> miss-rate halt + fast-wakeup, dirty/MSHR/evict guard, contiguous top-down even-pair shutdown <code>7→2</code>, and UG573 2-cycle wakeup) driving <code>RAMB36E2.SLEEP</code> on Ways <code>2..7</code>.</p>
+  <div class="kpi-grid"><div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">way_shutdown_ctrl.sv</div><div class="kpi-sub">Official Post-Phase-1</div></div><div class="kpi"><div class="kpi-label">ATD Structure</div><div class="kpi-val" style="font-size:15px">16×8 LUTRAM</div><div class="kpi-sub">10b Decay >> 1 / Ep 256</div></div><div class="kpi"><div class="kpi-label">Safety Guards</div><div class="kpi-val" style="font-size:15px">5 Hardware Guards</div><div class="kpi-sub">0 Dirty Flush · 0 Holes</div></div><div class="kpi"><div class="kpi-label">Hardware Control</div><div class="kpi-val" style="font-size:15px">6/8 RAMB36E2 SLEEP</div><div class="kpi-sub">Avg 3.59w (2.29 small)</div></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2>1. Internal Block Diagram — 16×8 ATD (Decay >> 1), 5 Safety Guards & UG573 SLEEP FSM</h2>
+    <span class="tag">ATD >>1 DECAY · SRRIP LOCK · MISS GUARD · TOP-DOWN EVEN PAIRS · 2-CYCLE WAKEUP</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1440 640" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="ws-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="ws-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="ws-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="ws-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="ws-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="1084" height="584" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke-sage)" stroke-width="2"/>
+<rect data-role="container" x="206" y="68" width="466" height="240" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect data-role="container" x="206" y="336" width="466" height="248" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<rect data-role="container" x="710" y="68" width="522" height="516" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 140 L 234 140" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#ws-b)"/>
+<path d="M 144 232 L 234 232" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ws-k)"/>
+<path d="M 434 186 L 484 186" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ws-b)"/>
+<path d="M 144 412 L 234 412" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8" marker-end="url(#ws-g)"/>
+<path d="M 144 496 L 234 496" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ws-k)"/>
+<path d="M 434 456 L 484 456" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.7" marker-end="url(#ws-g)"/>
+<path d="M 644 186 L 740 186" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#ws-b)"/>
+<path d="M 644 456 L 692 456 L 692 240 L 740 240" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8" marker-end="url(#ws-g)"/>
+<path d="M 144 598 L 692 598 L 692 344 L 740 344" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ws-k)"/>
+<path d="M 972 256 L 972 294" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ws-b)"/>
+<path d="M 972 404 L 972 444" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#ws-b)"/>
+<path d="M 1200 480 L 1288 480" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="2.1" marker-end="url(#ws-g)"/>
+<path d="M 1200 524 L 1288 524" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#ws-b)"/>
+<path d="M 1200 560 L 1288 560" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#ws-k)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="238" y="102" width="196" height="168" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="488" y="102" width="156" height="168" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="238" y="368" width="196" height="176" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="488" y="368" width="156" height="176" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="744" y="104" width="456" height="152" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="744" y="298" width="456" height="106" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="744" y="448" width="456" height="122" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="414" height="24" rx="4" fill="var(--svg-stroke-sage)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module way_shutdown_ctrl (ATD >>1 + 5 Safety Guards)</text>
+<rect x="222" y="56" width="268" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="232" y="71" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">SAMPLED-SET ATD 16x8 + DECAY &gt;&gt; 1</text>
+<rect x="222" y="324" width="256" height="22" rx="3" fill="var(--svg-stroke-sage)"/>
+<text x="232" y="339" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">MISS-RATE &amp; SRRIP FAST-WAKEUP</text>
+<rect x="726" y="56" width="318" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="736" y="71" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">CONTIGUOUS TOP-DOWN GUARD &amp; SLEEP FSM</text>
+<text x="336.0" y="152.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">16x8 ATD LUTRAM</text>
+<text x="336.0" y="171.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Samples set[1:0]==0</text>
+<text x="336.0" y="190.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">8-Way True LRU Stack</text>
+<text x="336.0" y="209.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">10-bit Stack Counters</text>
+<text x="336.0" y="228.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Decay &gt;&gt; 1 per Epoch</text>
+<text x="566.0" y="152.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Epoch=256 Eval</text>
+<text x="566.0" y="171.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">98.44% Hit Target</text>
+<text x="566.0" y="190.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">ceil(total-tot&gt;&gt;6)</text>
+<text x="566.0" y="209.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Streaming Cap=6w</text>
+<text x="566.0" y="228.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Proposes Mask</text>
+<text x="336.0" y="422.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">SRRIP &amp; Miss Mon</text>
+<text x="336.0" y="441.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">srrip_active -&gt; 8'hFF</text>
+<text x="336.0" y="460.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">epoch_miss_cnt &gt; 6</text>
+<text x="336.0" y="479.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">fast_miss &gt;= 6 / 64</text>
+<text x="336.0" y="498.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Instant Wake Pulse</text>
+<text x="566.0" y="422.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Override Gate</text>
+<text x="566.0" y="441.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">G1: SRRIP Lock 8w</text>
+<text x="566.0" y="460.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">G2: Miss-Rate Halt</text>
+<text x="566.0" y="479.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">G3: Fast-Wake +2w</text>
+<text x="566.0" y="498.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Overrides Eval</text>
+<text x="972.0" y="165.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Target Mask &amp; Policy Selector</text>
+<text x="972.0" y="184.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Priority: srrip_active (8w) &gt; fast_wake &gt; miss_guard &gt; stream(6w) &gt; ATD</text>
+<text x="972.0" y="203.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Target Ways strictly in {2, 4, 6, 8}; Ways 0..1 Always On</text>
+<text x="972.0" y="336.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Contiguous Top-Down Even-Pair Guard (7-&gt;2)</text>
+<text x="972.0" y="355.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">way_shut_ok = ~target &amp; active &amp; ~dirty &amp; ~pend &amp; ~nb_evict</text>
+<text x="972.0" y="374.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Scans k=7..2: stops at first blocked way (0 Holes, 0 Dirty Flush)</text>
+<text x="972.0" y="494.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">UG573 2-Cycle Wakeup &amp; Sleep FSM</text>
+<text x="972.0" y="513.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Shutdown: 1-cyc way_inv_pulse -&gt; assert way_sleep_q[7:2]</text>
+<text x="972.0" y="532.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Wakeup: clear SLEEP -&gt; hold wakeup_cnt_q = 2 -&gt; 1 -&gt; 0</text>
+<text x="14" y="144" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-accent)">req_addr / valid</text>
+<text x="14" y="236" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">epoch_tick (256)</text>
+<text x="14" y="416" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-sage)">srrip_active</text>
+<text x="14" y="500" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">miss_event</text>
+<text x="14" y="602" text-anchor="start" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-text)">dirty/pend/evict</text>
+<text x="1296" y="484" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-sage)">way_sleep[7:2]</text>
+<text x="1296" y="528" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">active_way_mask</text>
+<text x="1296" y="564" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">way_inv_pulse</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">2. Giản đồ thời gian — Đánh thức tức thì khi SRRIP bật &amp; Cửa sổ 2 chu kỳ UG573</span><span class="lang-en">2. Timing Trace — Instant SRRIP Fast-Wakeup &amp; UG573 2-Cycle Guard + ATD Decay</span></h2>
+    <span class="tag">CYCLE-ACCURATE TIMING TRACE</span>
+  </div>
+  <div class="card-body">
+    <div class="svg-wrap"><svg viewBox="0 0 1290 290" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="1288" height="288" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
+<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">Timing Trace - Instant SRRIP Fast-Wakeup (2w -&gt; 8w) &amp; UG573 2-Cycle Guard + ATD Decay &gt;&gt; 1</text>
+<line x1="210" y1="38" x2="210" y2="258" stroke="var(--border)" stroke-width="1"/>
+<text x="296.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Small 2w)</text>
+<line x1="382" y1="38" x2="382" y2="258" stroke="var(--border)" stroke-width="1"/>
+<text x="468.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (SRRIP!)</text>
+<line x1="554" y1="38" x2="554" y2="258" stroke="var(--border)" stroke-width="1"/>
+<text x="640.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Wake #1)</text>
+<line x1="726" y1="38" x2="726" y2="258" stroke="var(--border)" stroke-width="1"/>
+<text x="812.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Wake #2)</text>
+<line x1="898" y1="38" x2="898" y2="258" stroke="var(--border)" stroke-width="1"/>
+<text x="984.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (8w Safe)</text>
+<line x1="1070" y1="38" x2="1070" y2="258" stroke="var(--border)" stroke-width="1"/>
+<text x="1156.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (Epoch>>1)</text>
+<line x1="1242" y1="38" x2="1242" y2="258" stroke="var(--border)" stroke-width="1"/>
+<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clk</text>
+<path d="M 210.0 76.0 L 210.0 54.0 L 296.0 54.0 L 296.0 76.0 L 382.0 76.0 L 382.0 54.0 L 468.0 54.0 L 468.0 76.0 L 554.0 76.0 L 554.0 54.0 L 640.0 54.0 L 640.0 76.0 L 726.0 76.0 L 726.0 54.0 L 812.0 54.0 L 812.0 76.0 L 898.0 76.0 L 898.0 54.0 L 984.0 54.0 L 984.0 76.0 L 1070.0 76.0 L 1070.0 54.0 L 1156.0 54.0 L 1156.0 76.0 L 1242.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<rect x="8" y="82" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">srrip_active</text>
+<rect x="383" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="555" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="727" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="899" y="88" width="170" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<path d="M 210.0 110.0 L 382.0 110.0 L 382.0 110.0 L 382.0 88.0 L 554.0 88.0 L 726.0 88.0 L 898.0 88.0 L 1070.0 88.0 L 1070.0 88.0 L 1070.0 110.0 L 1242.0 110.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="218" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="390" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="562" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="734" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="906" y="106" class="mono sub" font-size="8.5">1</text>
+<text x="1078" y="98" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">way_sleep[7:2]</text>
+<polygon points="210,133.0 217,122 375,122 382,133.0 375,144 217,144" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="296.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">6'b111111</text>
+<polygon points="382,133.0 389,122 1235,122 1242,133.0 1235,144 389,144" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="812.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">6'b000000</text>
+<rect x="8" y="150" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">wakeup_cnt_q</text>
+<polygon points="210,167.0 217,156 375,156 382,167.0 375,178 217,178" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="296.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd0</text>
+<polygon points="382,167.0 389,156 547,156 554,167.0 547,178 389,178" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="468.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd2 (Load)</text>
+<polygon points="554,167.0 561,156 719,156 726,167.0 719,178 561,178" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="640.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd2 (Hold)</text>
+<polygon points="726,167.0 733,156 891,156 898,167.0 891,178 733,178" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="812.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd1 (Hold)</text>
+<polygon points="898,167.0 905,156 1063,156 1070,167.0 1063,178 905,178" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="984.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd0 (Ready)</text>
+<polygon points="1070,167.0 1077,156 1235,156 1242,167.0 1235,178 1077,178" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="1156.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">2'd0</text>
+<text x="14" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">active_way_mask</text>
+<polygon points="210,201.0 217,190 375,190 382,201.0 375,212 217,212" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="296.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">8'h03 (2w)</text>
+<polygon points="382,201.0 389,190 891,190 898,201.0 891,212 389,212" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="640.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">8'h03 (Wait)</text>
+<polygon points="898,201.0 905,190 1063,190 1070,201.0 1063,212 905,212" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="984.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">8'hFF (8w!)</text>
+<polygon points="1070,201.0 1077,190 1235,190 1242,201.0 1235,212 1077,212" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1156.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">8'hFF (8w)</text>
+<rect x="8" y="218" width="1274" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">atd_cnt update</text>
+<polygon points="210,235.0 217,224 1063,224 1070,235.0 1063,246 217,246" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="640.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">accum</text>
+<polygon points="1070,235.0 1077,224 1235,224 1242,235.0 1235,246 1077,246" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="1156.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">cnt >> 1</text>
+</svg></div>
+    <div class="wf-note">
+      <div class="lang-vi"><strong>T0:</strong> Ứng dụng nhỏ chạy ổn định ở 2 way (<code>way_sleep[7:2] = 6'b111111</code>). <strong>T1:</strong> Khi <code>srrip_active</code> bật lên (pha ma trận lớn), không đợi hết epoch 256 — lập tức hạ <code>way_sleep=0</code> và nạp <code>wakeup_cnt_q = 2'd2</code>. <strong>T2–T3:</strong> Giữ <code>active_way_mask = 8'h03</code> trọn 2 cạnh xung để BRAM ổn định điện áp theo UG573. <strong>T4:</strong> Mở đủ <code>8'hFF</code> (8 ways). <strong>T5:</strong> Tại biên epoch, các bộ đếm ATD dịch phải <code>&gt;&gt; 1</code> thay vì xóa về 0.</div>
+      <div class="lang-en"><strong>T0:</strong> Small workload runs at 2 ways (<code>way_sleep[7:2] = 6'b111111</code>). <strong>T1:</strong> As soon as <code>srrip_active</code> asserts (large matrix phase), fast-wakeup immediately clears <code>way_sleep=0</code> and loads <code>wakeup_cnt_q = 2'd2</code>. <strong>T2–T3:</strong> Holds <code>active_way_mask = 8'h03</code> across 2 full clock edges per UG573. <strong>T4:</strong> Unlocks full <code>8'hFF</code> (8 ways). <strong>T5:</strong> At epoch boundary, ATD counters right-shift <code>&gt;&gt; 1</code> rather than hard-resetting.</div>
+    </div>
   </div>
 </section>
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Trạng thái bản vẽ Gate-Level &amp; Liên kết Nâng cấp</span><span class="lang-en">Gate-Level Schematic Status &amp; Upgrade Links</span></h2>
-    <span class="tag">READY FOR GATE-LEVEL SCHEMATIC + WAVEFORM</span>
+    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <span class="tag">Cache_Full/rtl_2/way_shutdown_ctrl.sv</span>
   </div>
   <div class="card-body">
-    <p class="lang-vi"><strong>Kế hoạch nâng cấp liên quan:</strong> Giữ nguyên ở Phase 1 (mở rộng thêm 1 bit OR bảo vệ way đang xả vào <code>nb_evict_buf</code> + các fix <code>Custom_v7_sd_way</code>: decay <code>&gt;&gt; 1</code>, khóa <code>srrip_active</code>, tắt liên tiếp từ trên xuống).</p>
-    <p class="lang-en"><strong>Related Upgrade Plan:</strong> Extended with 1-bit OR guard for <code>nb_evict_buf</code> plus <code>Custom_v7_sd_way</code> fixes: ATD <code>&gt;&gt; 1</code> decay, <code>srrip_active</code> 8-way lock, miss-rate guard, and contiguous top-down shutdown.</p>
-    <p class="lang-vi" style="margin-bottom:0">Trang này đã được định vị sẵn trong cây phân cấp chính thức của cổng tài liệu. Khi bạn yêu cầu mổ xẻ chi tiết mức cổng logic + waveform cho <code>way_shutdown_ctrl</code>, sơ đồ 4-layer (đạt chuẩn <code>rtl-schematic-svg</code> 9/9) sẽ được điền trực tiếp vào trang này.</p>
-    <p class="lang-en" style="margin-bottom:0">This page is registered in the official portal hierarchy. Whenever a gate-level schematic and waveform deep-dive is requested for <code>way_shutdown_ctrl</code>, a 4-layer <code>rtl-schematic-svg</code> (9/9 audited) diagram will populate directly here.</p>
+    <div class="lang-vi">
+    <ul>
+      <li><strong>Chốt 1 — ATD Decay <code>&gt;&gt; 1</code> (10-bit):</strong> Cuối mỗi epoch 256 truy cập, <code>atd_sampled_cnt</code> và <code>atd_stack_hits[0..7]</code> được chia đôi bằng dịch phải 1 bit thay vì xóa 0, bảo toàn lịch sử working set dài hạn qua các vòng lặp lồng nhau.</li>
+      <li><strong>Chốt 2 — <code>srrip_active</code> Lock-8-Ways &amp; Fast-Wakeup:</strong> Khi <code>custom_tag_array</code> báo <code>srrip_active=1</code>, lập tức ưu tiên cao nhất đặt <code>target_mask = 8'hFF</code> và đánh thức ngay lập tức không đợi hết epoch.</li>
+      <li><strong>Chốt 3 — Miss-Rate Guard (<code>&gt; 6/256</code>) &amp; Fast-Wakeup Miss-Spike:</strong> Hủy quyết định giảm way nếu số miss trong epoch vượt quá <code>6/256</code> (<code>&gt; 2.34%</code>); đồng thời nếu cửa sổ nhanh 64 truy cập ghi nhận <code>&gt;= 6</code> miss khi đang có way ngủ, đánh thức ngay +2 way.</li>
+      <li><strong>Chốt 4 — Tắt cặp chẵn liên tiếp từ trên xuống (<code>7→2</code>) &amp; 0 Dirty Flush:</strong> Quét từ Way 7 đi xuống Way 2: gặp way đầu tiên đang chứa dòng bẩn (<code>way_has_dirty</code>), MSHR (<code>pend_ways_mask</code>) hoặc <code>nb_evict_buf</code> thì dừng ngay (cấm tạo lỗ giữa các way để bảo toàn phân bố <code>NMRU-Guard</code>) và chỉ tắt theo cặp chẵn <code>{{7,6}}</code>, <code>{{5,4}}</code>, <code>{{3,2}}</code> (số way bật luôn thuộc <code>{{2,4,6,8}}</code>).</li>
+      <li><strong>Chốt 5 — Kỷ luật UG573 2 chu kỳ:</strong> Phát <code>way_inv_pulse</code> 1 chu kỳ trước khi bật <code>SLEEP</code>; khi đánh thức, đếm lùi <code>wakeup_cnt_q: 2 → 1 → 0</code> đảm bảo cả <code>wr_en</code> và <code>rd_en</code> bằng 0 suốt 2 chu kỳ.</li>
+    </ul>
+    </div>
+    <div class="lang-en">
+    <ul>
+      <li><strong>Guard 1 — 10-bit ATD <code>&gt;&gt; 1</code> Decay:</strong> Halves <code>atd_sampled_cnt</code> and <code>atd_stack_hits[0..7]</code> at each 256-access epoch instead of clearing to 0, preserving long-term working-set memory across nested loops.</li>
+      <li><strong>Guard 2 — Instant <code>srrip_active</code> 8-Way Lock:</strong> Highest-priority override that wakes and locks all 8 ways immediately upon strided matrix detection without waiting for epoch rollover.</li>
+      <li><strong>Guard 3 — Miss-Rate Halt (<code>&gt; 6/256</code>) &amp; Fast-Wakeup:</strong> Vetoes way shutdown when epoch misses exceed <code>6/256</code> and immediately wakes +2 ways if <code>&gt;= 6</code> misses occur within a 64-access window.</li>
+      <li><strong>Guard 4 — Contiguous Top-Down Even-Pair Shutdown (<code>7→2</code>) &amp; 0 Dirty Flush:</strong> Scans downwards from Way 7 to Way 2, halting at the first way blocked by dirty lines, MSHRs, or <code>nb_evict_buf</code> so no holes ever form in <code>active_way_mask</code> (always <code>{{2, 4, 6, 8}}</code> ways).</li>
+      <li><strong>Guard 5 — Strict UG573 2-Cycle Wakeup:</strong> Pulses <code>way_inv_pulse</code> before asserting <code>SLEEP</code>, and holds both Port-A and Port-B enables deasserted for 2 full clocks via <code>wakeup_cnt_q</code> on wakeup.</li>
+    </ul>
+    </div>
   </div>
 </section>
 

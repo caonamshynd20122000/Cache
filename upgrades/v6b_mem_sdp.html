@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Upgrade: mem_model_sdp / BRAM (v6a -> v6b) — VtCPU L1 D-Cache Docs</title>
+  <title>Phase 1 Archive: mem_model_sdp — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
 <body>
   <div class="main-wrap">
     <header class="topbar">
-      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Upgrades / Phase 1 (v6b) / mem_model_sdp</strong></div>
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Upgrades / Phase 1 / mem_model_sdp</strong></div>
       <div class="top-actions">
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
@@ -20,52 +20,49 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Phase 1 (v6b) · Modified Module #2</div>
-  <h1><span class="lang-vi">Nâng cấp <code>mem_model</code> &amp; <code>xilinx_single_port_ram_no_change</code> → <code>mem_model_sdp</code> &amp; <code>xilinx_sdp_ram_no_change</code></span><span class="lang-en">Upgrading <code>mem_model</code> &amp; <code>xilinx_single_port_ram_no_change</code> → <code>mem_model_sdp</code> &amp; <code>xilinx_sdp_ram_no_change</code></span></h1>
+  <div class="hero-kicker">Phase 1 Archive · COMPLETED &amp; PROMOTED TO OFFICIAL ARCH ✓</div>
+  <h1><span class="lang-vi">Đối chiếu nâng cấp 1 Bank BRAM: <code>mem_model</code> → <code>mem_model_sdp</code></span><span class="lang-en">1-Way BRAM Bank Comparison: <code>mem_model</code> → <code>mem_model_sdp</code></span></h1>
   <p class="lang-vi">
-    Mổ xẻ trực tiếp 1 bank BRAM (<code>512 × 64-bit = 1 × RAMB36E2</code>): gỡ bỏ hoàn toàn dây nối chung <code>addrb = addra</code> cùng hai cổng loại trừ <code>U1 (|wea)</code> / <code>U2 (!we)</code>,
-    đồng thời nâng cấp bộ kiểm tra giao thức <code>UG573 SLEEP</code> sang bảo vệ đồng thời cả hai cổng <code>wr_en | rd_en</code>.
+    <strong>Đã hoàn thành &amp; xác thực trên FPGA:</strong> Kiến trúc 2 cổng độc lập <code>mem_model_sdp</code> đã được đưa vào trang chính thức <a href="../arch/data_array.html#s-bram"><strong>ARCH → mem_model_sdp / BRAM</strong></a> với đúng <code>8 × RAMB36E2</code> và 0 vi phạm UG573 trên cả 2 cổng <code>wr_en | rd_en</code>.
   </p>
   <p class="lang-en">
-    Direct 1-bank BRAM zoom-in (<code>512 × 64-bit = 1 × RAMB36E2</code>): removes the shared <code>addrb = addra</code> tie-off and mutual-exclusion gates <code>U1 (|wea)</code> / <code>U2 (!we)</code>,
-    and upgrades the <code>UG573 SLEEP</code> protocol checker to guard both ports simultaneously via <code>wr_en | rd_en</code>.
+    <strong>Completed &amp; FPGA-Verified:</strong> Independent dual-port <code>mem_model_sdp</code> is now official in <a href="../arch/data_array.html#s-bram"><strong>ARCH → mem_model_sdp / BRAM</strong></a> using exactly <code>8 × RAMB36E2</code> with 0 UG573 dual-port <code>wr_en | rd_en</code> violations.
   </p>
 </section>
-
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">1. So sánh kiến trúc 1 Way Bank (Cũ trên ↔ Mới dưới)</span><span class="lang-en">1. 1-Way Bank Schematic Comparison (Old Top ↔ New Bottom)</span></h2>
+    <h2><span class="lang-vi">1. So sánh kiến trúc 1 Way Bank (Trước trên ↔ Sau dưới)</span><span class="lang-en">1. 1-Way Bank Comparison (Before Top ↔ After Bottom)</span></h2>
     <span class="tag">FREE-SDP · REMOVE U1/U2 · DUAL-PORT UG573 GUARD</span>
   </div>
   <div class="card-body">
-    <div class="cmp-banner old">▲ OLD (xilinx_single_port_ram_no_change): Shared addrb=addra · Mutual-Exclusion U1/U2/U4/U5 · Single-Port SLEEP Check</div>
+    <div class="cmp-banner old">▲ BEFORE: Shared addrb=addra · Mutual-Exclusion U1/U2/U4/U5 · Single-Port SLEEP Check</div>
     <div class="svg-wrap"><svg viewBox="0 0 1440 726" xmlns="http://www.w3.org/2000/svg">
 <defs>
-      <marker id="m2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
-      </marker>
-      <marker id="m2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
-      </marker>
-      <marker id="m2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
-      </marker>
-      <marker id="m2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
-      </marker>
-      <marker id="m2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
-      </marker>
-    </defs>
-  <g id="layer-containers">
+   <marker id="m2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+   </marker>
+   <marker id="m2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+   </marker>
+   <marker id="m2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+   </marker>
+   <marker id="m2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+   </marker>
+   <marker id="m2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+   </marker>
+  </defs>
+ <g id="layer-containers">
 <rect data-role="container" x="142" y="28" width="1148" height="672" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
 <rect data-role="container" x="284" y="58" width="986" height="624" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
 <rect data-role="container" x="714" y="84" width="534" height="298" rx="5" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
 <rect data-role="container" x="336" y="464" width="912" height="198" rx="5" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
-  </g>
-  <g id="layer-wires">
+ </g>
+ <g id="layer-wires">
 <path d="M 44 102 L 710 102" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#m2-k)"/>
 <path d="M 106 136 L 710 136" fill="none" stroke="var(--svg-wire)" stroke-width="2.0" marker-end="url(#m2-k)"/>
 <circle cx="654" cy="136" r="3.1" fill="var(--svg-stroke-rose)"/>
@@ -114,8 +111,8 @@
 <path d="M 982 547 L 1020 547" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.7"/>
 <path d="M 1062 558 L 1098 558" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.7"/>
 <path d="M 1146 569 L 1176 569" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.8" marker-end="url(#m2-r)"/>
-  </g>
-  <g id="layer-primitives">
+ </g>
+ <g id="layer-primitives">
 <polygon data-gate="M0" data-kind="NOT" data-nin="1" data-box="176,429,34.4,26" points="176,429 202,442.0 176,455" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
 <circle cx="206.2" cy="442.0" r="4.2" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
 <rect x="172" y="478" width="42" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.4"/>
@@ -140,8 +137,8 @@
 <path data-gate="U6a" data-kind="OR" data-nin="2" data-box="1016,538,46,40" d="M 1016 538 Q 1027 558.0 1016 578 Q 1044.5 578 1062 558.0 Q 1044.5 538 1016 538 Z" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.8"/>
 <path data-gate="U6b" data-kind="AND" data-nin="2" data-box="1098,548,48,42" d="M 1098 548 L 1125.0 548 A 21.0 21.0 0 0 1 1125.0 590 L 1098 590 Z" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.8"/>
 <rect x="1180" y="553" width="56" height="32" rx="4" fill="var(--svg-stroke-rose)"/>
-  </g>
-  <g id="layer-labels">
+ </g>
+ <g id="layer-labels">
 <rect x="160" y="16" width="302" height="24" rx="4" fill="var(--svg-stroke)"/>
 <text x="172" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module mem_model (1 Way · "XILINX_LOW")</text>
 <rect x="302" y="46" width="322" height="24" rx="4" fill="var(--svg-stroke-accent)"/>
@@ -228,34 +225,34 @@
 <text x="956" y="551" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:var(--svg-stroke-rose)">!= 0</text>
 <text x="748" y="599" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-rose)">cnt != 0</text>
 <text x="1208" y="573" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">$fatal</text>
-  </g>
+ </g>
 </svg></div>
-    <div class="cmp-banner new">▼ NEW (xilinx_sdp_ram_no_change): Independent addra &amp; addrb · Parallel U4n/U5n · Dual-Port U6en=(wr_en|rd_en) Check</div>
+    <div class="cmp-banner new">▼ AFTER (OFFICIAL): Independent addra &amp; addrb · Parallel U4n/U5n · Dual-Port U6en=(wr_en|rd_en) Check</div>
     <div class="svg-wrap"><svg viewBox="0 0 1440 726" xmlns="http://www.w3.org/2000/svg">
 <defs>
-      <marker id="n2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
-      </marker>
-      <marker id="n2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
-      </marker>
-      <marker id="n2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
-      </marker>
-      <marker id="n2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
-      </marker>
-      <marker id="n2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
-      </marker>
-    </defs>
-  <g id="layer-containers">
+   <marker id="n2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+   </marker>
+   <marker id="n2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+   </marker>
+   <marker id="n2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+   </marker>
+   <marker id="n2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+   </marker>
+   <marker id="n2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+    <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+   </marker>
+  </defs>
+ <g id="layer-containers">
 <rect data-role="container" x="142" y="28" width="1148" height="672" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke-new)" stroke-width="2"/>
 <rect data-role="container" x="284" y="58" width="986" height="624" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
 <rect data-role="container" x="714" y="84" width="534" height="298" rx="5" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
 <rect data-role="container" x="336" y="464" width="912" height="198" rx="5" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
-  </g>
-  <g id="layer-wires">
+ </g>
+ <g id="layer-wires">
 <path d="M 44 102 L 710 102" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#n2-k)"/>
 <path d="M 112 134 L 710 134" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2.0" marker-end="url(#n2-a)"/>
 <path d="M 112 166 L 710 166" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2.0" marker-end="url(#n2-a)"/>
@@ -299,8 +296,8 @@
 <path d="M 1062 548 L 1106 548" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.7"/>
 <path d="M 1062 609 L 1084 609 L 1084 572 L 1106 572" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.7"/>
 <path d="M 1154 560 L 1182 560" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="1.8" marker-end="url(#n2-r)"/>
-  </g>
-  <g id="layer-primitives">
+ </g>
+ <g id="layer-primitives">
 <polygon data-gate="M0" data-kind="NOT" data-nin="1" data-box="176,429,34.4,26" points="176,429 202,442.0 176,455" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
 <circle cx="206.2" cy="442.0" r="4.2" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
 <rect x="172" y="478" width="42" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.4"/>
@@ -323,8 +320,8 @@
 <path data-gate="U6en" data-kind="OR" data-nin="2" data-box="1016,590,46,38" d="M 1016 590 Q 1027 609.0 1016 628 Q 1044.5 628 1062 609.0 Q 1044.5 590 1016 590 Z" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.8"/>
 <path data-gate="U6b" data-kind="AND" data-nin="2" data-box="1106,538,48,44" d="M 1106 538 L 1132.0 538 A 22.0 22.0 0 0 1 1132.0 582 L 1106 582 Z" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.8"/>
 <rect x="1186" y="544" width="56" height="32" rx="4" fill="var(--svg-stroke-rose)"/>
-  </g>
-  <g id="layer-labels">
+ </g>
+ <g id="layer-labels">
 <rect x="160" y="16" width="240" height="24" rx="4" fill="var(--svg-stroke-new)"/>
 <text x="172" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module mem_model_sdp (1 Way)</text>
 <rect x="302" y="46" width="328" height="24" rx="4" fill="var(--svg-stroke-accent)"/>
@@ -410,301 +407,8 @@
 <text x="748" y="599" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-rose)">cnt != 0</text>
 <text x="916" y="616" text-anchor="start" class="mono" font-size="9.2" style="fill:var(--svg-stroke-accent)">wr_en / rd_en</text>
 <text x="1214" y="564" text-anchor="middle" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">$fatal</text>
-  </g>
+ </g>
 </svg></div>
-  </div>
-</section>
-
-<section class="card">
-  <div class="card-hdr">
-    <h2><span class="lang-vi">2. So sánh Waveform 1 Bank: Concurrent Port A || Port B &amp; Dual-Port SLEEP (Cũ trên ↔ Mới dưới)</span><span class="lang-en">2. 1-Bank Waveform Comparison: Concurrent Port A || Port B &amp; Dual-Port SLEEP</span></h2>
-    <span class="tag">BOTH PORTS VERIFIED AGAINST UG573</span>
-  </div>
-  <div class="card-body">
-    <div class="cmp-banner old">▲ WAVE OLD (v6a_ws): sdp_wr_en &amp; sdp_rd_en Mutually Exclusive + Single-Port SLEEP Guard</div>
-    <div class="svg-wrap"><svg viewBox="0 0 1320 272" xmlns="http://www.w3.org/2000/svg">
-<rect x="1" y="1" width="1318" height="270" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
-<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">WAVEFORM 2A [Single-Port]: Same-Word 0x0A5 Way 3 Serialized (T1 Wr -> T2 Rd -> T3 Out) &amp; Single-Port SLEEP Check</text>
-<line x1="218" y1="38" x2="218" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="295.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Init)</text>
-<line x1="372" y1="38" x2="372" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="449.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Wr Only)</text>
-<line x1="526" y1="38" x2="526" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="603.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Rd Go)</text>
-<line x1="680" y1="38" x2="680" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="757.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Data Out)</text>
-<line x1="834" y1="38" x2="834" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="911.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (Wake #1)</text>
-<line x1="988" y1="38" x2="988" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="1065.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (Wake #2)</text>
-<line x1="1142" y1="38" x2="1142" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="1219.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T6 (Safe)</text>
-<line x1="1296" y1="38" x2="1296" y2="258" stroke="var(--border)" stroke-width="1"/>
-<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clk</text>
-<path d="M 218.0 76.0 L 218.0 54.0 L 295.0 54.0 L 295.0 76.0 L 372.0 76.0 L 372.0 54.0 L 449.0 54.0 L 449.0 76.0 L 526.0 76.0 L 526.0 54.0 L 603.0 54.0 L 603.0 76.0 L 680.0 76.0 L 680.0 54.0 L 757.0 54.0 L 757.0 76.0 L 834.0 76.0 L 834.0 54.0 L 911.0 54.0 L 911.0 76.0 L 988.0 76.0 L 988.0 54.0 L 1065.0 54.0 L 1065.0 76.0 L 1142.0 76.0 L 1142.0 54.0 L 1219.0 54.0 L 1219.0 76.0 L 1296.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
-<rect x="8" y="82" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
-<rect x="12" y="89" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="101" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">1P</text>
-<text x="56" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">addra=addrb (W3)</text>
-<polygon points="218,99.0 225,88 365,88 372,99.0 365,110 225,110" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
-<text x="295.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">---</text>
-<polygon points="372,99.0 379,88 519,88 526,99.0 519,110 379,110" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
-<text x="449.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x0A5 (Wr 0x0F)</text>
-<polygon points="526,99.0 533,88 673,88 680,99.0 673,110 533,110" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
-<text x="603.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">0x0A5 (Rd S0)</text>
-<polygon points="680,99.0 687,88 827,88 834,99.0 827,110 687,110" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
-<text x="757.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">---</text>
-<polygon points="834,99.0 841,88 981,88 988,99.0 981,110 841,110" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
-<text x="911.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">W6 Wake #1</text>
-<polygon points="988,99.0 995,88 1135,88 1142,99.0 1135,110 995,110" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
-<text x="1065.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">W6 Wake #2</text>
-<polygon points="1142,99.0 1149,88 1289,88 1296,99.0 1289,110 1149,110" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
-<text x="1219.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">W6 Safe</text>
-<rect x="12" y="123" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="135" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">U4/5</text>
-<text x="56" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">sdp_wr / sdp_rd</text>
-<polygon points="218,133.0 225,122 365,122 372,133.0 365,144 225,144" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
-<text x="295.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">0 / 0</text>
-<polygon points="372,133.0 379,122 519,122 526,133.0 519,144 379,144" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
-<text x="449.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">1 / 0 (Rd Stall)</text>
-<polygon points="526,133.0 533,122 673,122 680,133.0 673,144 533,144" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
-<text x="603.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">0 / 1 (+1 cyc)</text>
-<polygon points="680,133.0 687,122 1135,122 1142,133.0 1135,144 687,144" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
-<text x="911.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">0 / 0</text>
-<polygon points="1142,133.0 1149,122 1289,122 1296,133.0 1289,144 1149,144" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
-<text x="1219.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">0 / 1</text>
-<rect x="8" y="150" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
-<rect x="12" y="157" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="169" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">I2</text>
-<text x="56" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">BRAM[0x0A5]</text>
-<polygon points="218,167.0 225,156 519,156 526,167.0 519,178 225,178" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="372.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x1111_0000</text>
-<polygon points="526,167.0 533,156 1289,156 1296,167.0 1289,178 533,178" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="911.0" y="171.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x1111_DEADBEEF</text>
-<rect x="12" y="191" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="203" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">FF1</text>
-<text x="56" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">out_word_data</text>
-<polygon points="218,201.0 225,190 519,190 526,201.0 519,212 225,212" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="372.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">old</text>
-<polygon points="526,201.0 533,190 673,190 680,201.0 673,212 533,212" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="603.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">old (Wait)</text>
-<polygon points="680,201.0 687,190 827,190 834,201.0 827,212 687,212" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="757.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x1111_DEADBEEF</text>
-<polygon points="834,201.0 841,190 1289,190 1296,201.0 1289,212 841,212" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="1065.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">Hold</text>
-<rect x="8" y="218" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
-<rect x="12" y="225" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="237" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">FF2</text>
-<text x="56" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">sleep_wake_cnt_q</text>
-<polygon points="218,235.0 225,224 673,224 680,235.0 673,246 225,246" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="449.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">0</text>
-<polygon points="680,235.0 687,224 827,224 834,235.0 827,246 687,246" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="757.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">2 (W6 Sleep)</text>
-<polygon points="834,235.0 841,224 981,224 988,235.0 981,246 841,246" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="911.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">2 (Block ena)</text>
-<polygon points="988,235.0 995,224 1135,224 1142,235.0 1135,246 995,246" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="1065.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">1 (Block ena)</text>
-<polygon points="1142,235.0 1149,224 1289,224 1296,235.0 1289,246 1149,246" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="1219.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">0 (Open ena)</text>
-</svg></div>
-    <div class="cmp-banner new">▼ WAVE NEW (v6b): Parallel Port A &amp; Port B + U6en=(wr_en|rd_en) Guard Across T4–T5 Wakeup Window</div>
-    <div class="svg-wrap"><svg viewBox="0 0 1320 340" xmlns="http://www.w3.org/2000/svg">
-<rect x="1" y="1" width="1318" height="338" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
-<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">WAVEFORM 2B [Free-SDP]: T1 Wr||Rd Same 0x0A5 -> T2 FF_H+H5 Byte-Bypass 0x1111_DEADBEEF (0 Stall) &amp; Dual-Port SLEEP Guard</text>
-<line x1="218" y1="38" x2="218" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="295.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Init)</text>
-<line x1="372" y1="38" x2="372" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="449.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Wr||Rd)</text>
-<line x1="526" y1="38" x2="526" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="603.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Bypass Out)</text>
-<line x1="680" y1="38" x2="680" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="757.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Hold)</text>
-<line x1="834" y1="38" x2="834" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="911.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (Wake #1)</text>
-<line x1="988" y1="38" x2="988" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="1065.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (Wake #2)</text>
-<line x1="1142" y1="38" x2="1142" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="1219.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T6 (Safe)</text>
-<line x1="1296" y1="38" x2="1296" y2="326" stroke="var(--border)" stroke-width="1"/>
-<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clk</text>
-<path d="M 218.0 76.0 L 218.0 54.0 L 295.0 54.0 L 295.0 76.0 L 372.0 76.0 L 372.0 54.0 L 449.0 54.0 L 449.0 76.0 L 526.0 76.0 L 526.0 54.0 L 603.0 54.0 L 603.0 76.0 L 680.0 76.0 L 680.0 54.0 L 757.0 54.0 L 757.0 76.0 L 834.0 76.0 L 834.0 54.0 L 911.0 54.0 L 911.0 76.0 L 988.0 76.0 L 988.0 54.0 L 1065.0 54.0 L 1065.0 76.0 L 1142.0 76.0 L 1142.0 54.0 L 1219.0 54.0 L 1219.0 76.0 L 1296.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
-<rect x="8" y="82" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
-<rect x="12" y="89" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="101" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">PortA</text>
-<text x="56" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">Port A Wr (W3)</text>
-<polygon points="218,99.0 225,88 365,88 372,99.0 365,110 225,110" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="295.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">---</text>
-<polygon points="372,99.0 379,88 519,88 526,99.0 519,110 379,110" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="449.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x0A5 (0x0F,DEAD)</text>
-<polygon points="526,99.0 533,88 827,88 834,99.0 827,110 533,110" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="680.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">---</text>
-<polygon points="834,99.0 841,88 1135,88 1142,99.0 1135,110 841,110" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="988.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">W6 wr_en=0</text>
-<polygon points="1142,99.0 1149,88 1289,88 1296,99.0 1289,110 1149,110" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="1219.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">W6 wr_en=1</text>
-<rect x="12" y="123" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="135" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">PortB</text>
-<text x="56" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">Port B Rd (W3)</text>
-<polygon points="218,133.0 225,122 365,122 372,133.0 365,144 225,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="295.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">---</text>
-<polygon points="372,133.0 379,122 519,122 526,133.0 519,144 379,144" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="449.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x0A5 (Same Cyc)</text>
-<polygon points="526,133.0 533,122 827,122 834,133.0 827,144 533,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="680.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">---</text>
-<polygon points="834,133.0 841,122 1135,122 1142,133.0 1135,144 841,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="988.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">W6 rd_en=0</text>
-<polygon points="1142,133.0 1149,122 1289,122 1296,133.0 1289,144 1149,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="1219.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">W6 rd_en=1</text>
-<rect x="8" y="150" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
-<rect x="12" y="157" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="169" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">H3</text>
-<text x="56" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">haz_en (wr==rd)</text>
-<rect x="373" y="156" width="152" height="22" fill="var(--svg-box-new)" stroke="none"/>
-<path d="M 218.0 178.0 L 372.0 178.0 L 372.0 178.0 L 372.0 156.0 L 526.0 156.0 L 526.0 156.0 L 526.0 178.0 L 680.0 178.0 L 834.0 178.0 L 988.0 178.0 L 1142.0 178.0 L 1296.0 178.0" fill="none" stroke="var(--svg-stroke-new)" stroke-width="2"/>
-<text x="226" y="166" class="mono sub" font-size="8.5">0</text>
-<text x="380" y="174" class="mono sub" font-size="8.5">1</text>
-<text x="534" y="166" class="mono sub" font-size="8.5">0</text>
-<text x="688" y="166" class="mono sub" font-size="8.5">0</text>
-<text x="842" y="166" class="mono sub" font-size="8.5">0</text>
-<text x="996" y="166" class="mono sub" font-size="8.5">0</text>
-<text x="1150" y="166" class="mono sub" font-size="8.5">0</text>
-<rect x="12" y="191" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="203" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">FF1</text>
-<text x="56" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-sub)">ram_data_q (BRAM)</text>
-<polygon points="218,201.0 225,190 519,190 526,201.0 519,212 225,212" fill="var(--svg-box)" stroke="var(--svg-sub)" stroke-width="1.6"/>
-<text x="372.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-sub)">old</text>
-<polygon points="526,201.0 533,190 673,190 680,201.0 673,212 533,212" fill="var(--svg-box)" stroke="var(--svg-sub)" stroke-width="1.6"/>
-<text x="603.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-sub)">0x1111_0000 (Old)</text>
-<polygon points="680,201.0 687,190 827,190 834,201.0 827,212 687,212" fill="var(--svg-box)" stroke="var(--svg-sub)" stroke-width="1.6"/>
-<text x="757.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-sub)">0x1111_0000</text>
-<polygon points="834,201.0 841,190 1289,190 1296,201.0 1289,212 841,212" fill="var(--svg-box)" stroke="var(--svg-sub)" stroke-width="1.6"/>
-<text x="1065.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-sub)">Hold</text>
-<rect x="8" y="218" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
-<rect x="12" y="225" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="237" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_H</text>
-<text x="56" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-new)">FF_H (mask/data)</text>
-<polygon points="218,235.0 225,224 519,224 526,235.0 519,246 225,246" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="372.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">vld=0</text>
-<polygon points="526,235.0 533,224 673,224 680,235.0 673,246 533,246" fill="var(--svg-box-new)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="603.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">0x0F / DEADBEEF</text>
-<polygon points="680,235.0 687,224 1289,224 1296,235.0 1289,246 687,246" fill="var(--svg-box)" stroke="var(--svg-stroke-new)" stroke-width="1.6"/>
-<text x="988.0" y="239.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-new)">vld=0</text>
-<rect x="12" y="259" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="271" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">H5</text>
-<text x="56" y="273.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">rd_data_out</text>
-<polygon points="218,269.0 225,258 519,258 526,269.0 519,280 225,280" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="372.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">old</text>
-<polygon points="526,269.0 533,258 673,258 680,269.0 673,280 533,280" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="603.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0x1111_DEADBEEF</text>
-<polygon points="680,269.0 687,258 1135,258 1142,269.0 1135,280 687,280" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="911.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">Hold</text>
-<polygon points="1142,269.0 1149,258 1289,258 1296,269.0 1289,280 1149,280" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
-<text x="1219.0" y="273.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">Valid</text>
-<rect x="8" y="286" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
-<rect x="12" y="293" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
-<text x="31" y="305" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">U6en</text>
-<text x="56" y="307.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">cnt / (wr|rd)</text>
-<polygon points="218,303.0 225,292 365,292 372,303.0 365,314 225,314" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="295.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">0 / 0</text>
-<polygon points="372,303.0 379,292 519,292 526,303.0 519,314 379,314" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="449.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">0 / 1</text>
-<polygon points="526,303.0 533,292 673,292 680,303.0 673,314 533,314" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="603.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">0 / 0</text>
-<polygon points="680,303.0 687,292 827,292 834,303.0 827,314 687,314" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="757.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">2 / 0 (Sleep)</text>
-<polygon points="834,303.0 841,292 981,292 988,303.0 981,314 841,314" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="911.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">2 / 0 (Block 2P)</text>
-<polygon points="988,303.0 995,292 1135,292 1142,303.0 1135,314 995,314" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="1065.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">1 / 0 (Block 2P)</text>
-<polygon points="1142,303.0 1149,292 1289,292 1296,303.0 1289,314 1149,314" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
-<text x="1219.0" y="307.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">0 / 1 (Open 2P)</text>
-</svg></div>
-    <div class="wf-note">
-      <div class="lang-vi">
-        <strong>Điểm thay đổi trọng tâm trên Waveform:</strong> Ở T1, bản mới cho phép đồng thời <code>wr_en=1</code> (Port A) và <code>rd_en=1</code> (Port B) trên cùng một bank <code>RAMB36E2</code> mà không cần cổng phân tách <code>|wea</code>. Ở T4–T5 (2 chu kỳ đánh thức Way 6 sau khi <code>sleep</code> hạ <code>1→0</code>), cổng <code>U6en = wr_en | rd_en</code> buộc <strong>cả hai cổng ghi và đọc</strong> cùng giữ bằng 0 cho tới khi <code>FF2 (sleep_wake_cnt_q)</code> đếm về <code>0</code> tại T6.
-      </div>
-      <div class="lang-en">
-        <strong>Key waveform difference:</strong> In T1, the upgraded bank permits simultaneous <code>wr_en=1</code> (Port A) and <code>rd_en=1</code> (Port B) on the same <code>RAMB36E2</code> without any <code>|wea</code> arbiter gate. Across T4–T5 (the 2-cycle wakeup window for Way 6 after <code>sleep</code> drops <code>1→0</code>), <code>U6en = wr_en | rd_en</code> enforces that <strong>both write and read enables</strong> stay 0 until <code>FF2 (sleep_wake_cnt_q)</code> reaches <code>0</code> at T6.
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="card">
-  <div class="card-hdr">
-    <h2><span class="lang-vi">3. Cơ sở lý thuyết <code>RAMB36E2</code> SDP &amp; Giải thích tường minh từng cổng Logic, FF (Cũ U1–U6 ↔ Mới U3–U6en)</span><span class="lang-en">3. <code>RAMB36E2</code> SDP Theory &amp; Explicit Gate-by-Gate Walkthrough (Old U1–U6 ↔ New U3–U6en)</span></h2>
-    <span class="tag">mem_model.v → mem_model_sdp.v · xilinx_sdp_ram_no_change.v</span>
-  </div>
-  <div class="card-body">
-    <div class="lang-vi">
-      <h3>3.1. Cơ sở lý thuyết: Tại sao mở khóa cổng thứ 2 tốn 0 BRAM và kỷ luật điện áp chân <code>SLEEP</code> (UG573)</h3>
-      <p>
-        Trong kiến trúc khối nhớ cứng <strong><code>RAMB36E2</code></strong> (36 Kb) trên Xilinx UltraScale+ ZCU102, chế độ <strong>Simple Dual-Port (SDP)</strong> cho phép mở rộng chiều rộng dữ liệu lên đến 64-bit (hoặc 72-bit kèm ECC) trong đúng <strong>1 khối BRAM duy nhất</strong> với độ sâu 512 từ (<code>512 × 64b = 32,768 bits = 4 KiB/way</code>). Nếu dùng chế độ Single-Port thuần (<code>xpm_memory_spram</code>) ở bề rộng 64-bit, Vivado bắt buộc phải ghép 2 khối <code>RAMB36E2</code> cho mỗi way (tổng 16 BRAM) vì một cổng đơn chỉ rộng tối đa 36-bit. Đó là lý do ngay từ bản <code>v6a_ws</code> ta đã dùng <code>xpm_memory_sdpram</code> — tức <em>cổng đọc Port B và cổng ghi Port A vốn đã tồn tại sẵn trong silicon</em>, chỉ bị lớp logic vỏ bên ngoài khóa lại thành đơn cổng.
-      </p>
-      <p>
-        Bên cạnh đó, theo tài liệu kiến trúc bộ nhớ <strong>Xilinx UG573</strong>, khi chân <code>SLEEP</code> tích cực (<code>= 1</code>), mạch nạp trước bitline và bộ khuếch đại cảm biến (sense amplifier) của <code>RAMB36E2</code> bị ngắt nguồn động để giảm rò rỉ tĩnh. Khi <code>SLEEP</code> chuyển từ <code>1 → 0</code> để đánh thức bank, đường dây bitline cần thời gian hồi phục điện áp tối thiểu <strong>2 cạnh lên xung nhịp liên tiếp</strong>; nếu bất kỳ cổng nào (<code>ena</code> ở Port A <em>hoặc</em> <code>enb</code> ở Port B) tích cực trong lúc <code>sleep = 1</code> hoặc trong 2 chu kỳ đánh thức đó, dữ liệu đọc ra sẽ bị hỏng hoặc gây ghi sai ô nhớ. Do vậy ở <code>v6b</code>, mạch kiểm tra giao thức mô phỏng bắt buộc mở rộng sang giám sát đồng thời cả hai cổng qua phép <code>OR</code>: <code>U6en = wr_en | rd_en</code>.
-      </p>
-
-      <h3>3.2. Giải thích tường minh từng cổng Logic &amp; FF của bản CŨ (<code>xilinx_single_port_ram_no_change</code>: <code>U1–U6</code>, <code>FF1–FF2</code>)</h3>
-      <ul>
-        <li><strong><code>U1</code> (<code>OR8 |wea</code>):</strong> Thực hiện phép OR rút gọn trên cả 8 bit của <code>wea[7:0]</code>. Khi có ít nhất 1 bit trong <code>wea[7:0]</code> bằng <code>1</code> (đang là chu kỳ ghi), đầu ra <code>any_we = 1</code>; ngược lại khi <code>wea == 8'h00</code> (đang là chu kỳ đọc), đầu ra <code>any_we = 0</code>.</li>
-        <li><strong><code>U2</code> (<code>NOT !any_we</code>) &amp; <code>U3</code> (<code>NOT !sleep</code>):</strong> <code>U2</code> đảo <code>any_we</code> để chỉ báo chu kỳ đọc (<code>!any_we = 1</code> khi <code>wea == 8'h00</code>, bằng <code>0</code> khi đang ghi); <code>U3</code> đảo <code>sleep</code> tạo tín hiệu <code>!sleep</code> (bằng <code>1</code> khi bank đang thức, bằng <code>0</code> khi bank đang ngủ).</li>
-        <li><strong><code>U4</code> (<code>AND3 sdp_wr_en</code>) &amp; <code>U5</code> (<code>AND3 sdp_rd_en</code>):</strong>
-          <ul>
-            <li>Khi đồng thời <code>ena = 1</code>, <code>sleep = 0</code> (<code>!sleep = 1</code>) và <code>|wea = 1</code> (từ <code>U1</code>), cổng <code>U4</code> kéo <code>sdp_wr_en = 1</code> cấp vào chân <code>ena</code> của <code>u_xpm_sdpram</code> (Port A ghi); ngược lại <code>sdp_wr_en = 0</code>.</li>
-            <li>Khi đồng thời <code>ena = 1</code>, <code>sleep = 0</code> (<code>!sleep = 1</code>) và <code>|wea = 0</code> (<code>!any_we = 1</code> từ <code>U2</code>), cổng <code>U5</code> kéo <code>sdp_rd_en = 1</code> cấp vào chân <code>enb</code> của <code>u_xpm_sdpram</code> (Port B đọc); ngược lại <code>sdp_rd_en = 0</code>.</li>
-            <li>Do <code>U4</code> và <code>U5</code> nhận hai tín hiệu đối lập <code>any_we</code> và <code>!any_we</code>, <strong>không bao giờ có trường hợp cả hai cùng bằng <code>1</code></strong> — đồng thời chân <code>addrb</code> bị nối chập thẳng vào <code>addra</code>.</li>
-          </ul>
-        </li>
-        <li><strong><code>FF1</code> (<code>ram_data_q[63:0]</code>):</strong> Thanh ghi ngõ ra đọc 64-bit nội khối <code>RAMB36E2</code> (<code>READ_LATENCY_B = 1</code>). Khi <code>sdp_rd_en = 1</code> tại cạnh lên <code>clk</code>, <code>FF1</code> chốt từ 64-bit tại <code>BRAM[addrb]</code> xuất ra <code>douta</code> ở chu kỳ kế tiếp; ngược lại khi <code>sdp_rd_en = 0</code> (nhàn rỗi hoặc đang ghi), <code>FF1</code> giữ nguyên dữ liệu cũ (đặc tính <code>NO_CHANGE</code>).</li>
-        <li><strong><code>FF2</code> (<code>sleep_wake_cnt_q[1:0]</code>), <code>U6a</code> (<code>OR2 / != 0</code>) &amp; <code>U6b</code> (<code>AND2 → $fatal</code>):</strong> Khi <code>sleep = 1</code>, tại cạnh lên <code>clk</code> bộ đếm <code>FF2</code> liên tục nạp giá trị <code>2'd2</code>; khi <code>sleep</code> hạ về <code>0</code> và <code>FF2 != 0</code>, <code>FF2</code> đếm lùi <code>2 → 1 → 0</code> qua 2 cạnh xung nhịp. Khi <code>sleep = 1</code> hoặc <code>FF2 != 0</code>, cổng <code>U6a</code> bật <code>1</code> (cấm truy cập); nếu lúc đó <code>ena</code> vẫn tích cực (<code>= 1</code>), cổng <code>U6b</code> kích hoạt ngay <code>$fatal</code> báo vi phạm UG573.</li>
-      </ul>
-
-      <h3>3.3. Giải thích tường minh từng cổng Logic &amp; FF của bản MỚI (<code>xilinx_sdp_ram_no_change</code>: <code>U3</code>, <code>U4n</code>, <code>U5n</code>, <code>U6en</code>)</h3>
-      <ul>
-        <li><strong>Gỡ bỏ hoàn toàn <code>U1 (|wea)</code> và <code>U2 (!any_we)</code>:</strong> Do giao diện đã tách hai chân kích hoạt riêng <code>wr_en</code> và <code>rd_en</code> cùng hai bus địa chỉ độc lập <code>wr_addr</code> (nối vào <code>.addra</code>) và <code>rd_addr</code> (nối vào <code>.addrb</code>), toàn bộ logic phân tách loại trừ nhau ở bản cũ bị xóa bỏ hoàn toàn.</li>
-        <li><strong><code>U3</code> (<code>NOT !sleep</code>), <code>U4n</code> (<code>AND2</code>) &amp; <code>U5n</code> (<code>AND2</code>):</strong>
-          <ul>
-            <li><strong>Cổng <code>U4n</code> (Port A Write):</strong> Khi đồng thời <code>wr_en = 1</code> và <code>sleep = 0</code> (<code>!sleep = 1</code>), cổng <code>U4n</code> kích hoạt <code>sdp_wr_en = 1</code> nối thẳng vào <code>u_xpm_sdpram.ena</code> để ghi các byte có <code>wea[b] = 1</code> vào ô nhớ <code>BRAM[wr_addr]</code>; ngược lại khi <code>wr_en = 0</code> hoặc <code>sleep = 1</code> thì <code>sdp_wr_en = 0</code>.</li>
-            <li><strong>Cổng <code>U5n</code> (Port B Read):</strong> Khi đồng thời <code>rd_en = 1</code> và <code>sleep = 0</code> (<code>!sleep = 1</code>), cổng <code>U5n</code> kích hoạt <code>sdp_rd_en = 1</code> nối thẳng vào <code>u_xpm_sdpram.enb</code> để đọc ô nhớ <code>BRAM[rd_addr]</code> ra thanh ghi <code>FF1 (ram_data_q)</code>; ngược lại khi <code>rd_en = 0</code> hoặc <code>sleep = 1</code> thì <code>sdp_rd_en = 0</code>.</li>
-            <li><strong>Chạy song song hoàn toàn:</strong> Khi đồng thời <code>wr_en = 1</code>, <code>rd_en = 1</code> và <code>sleep = 0</code>, cả <code>U4n</code> lẫn <code>U5n</code> cùng bằng <code>1</code> — Port A ghi tại <code>wr_addr</code> và Port B đọc tại <code>rd_addr</code> trong <em>cùng một cạnh lên xung nhịp</em> trên đúng 1 khối <code>RAMB36E2</code>. Nếu <code>wr_addr == rd_addr</code>, mô hình Verilog dùng gán non-blocking <code>&lt;=</code> trong cùng khối <code>always @(posedge clka)</code> nên <code>FF1</code> nhận giá trị trước khi ghi (khớp 100% chế độ <code>READ_FIRST</code> của silicon để tầng <code>FF_H + H5</code> bên ngoài ghép byte mới).</li>
-          </ul>
-        </li>
-        <li><strong><code>U6en</code> (<code>OR2: wr_en | rd_en</code>), <code>FF2</code>, <code>U6a</code> &amp; <code>U6b</code> (Dual-Port UG573 Guard):</strong> Khi <code>wr_en = 1</code> hoặc <code>rd_en = 1</code> (bất kỳ cổng nào hoạt động), đầu ra của <code>U6en</code> tích cực (<code>= 1</code>); ngược lại chỉ khi cả hai cổng cùng tắt (<code>wr_en = 0</code> và <code>rd_en = 0</code>) thì <code>U6en = 0</code>. Nếu <code>U6en = 1</code> đồng thời <code>U6a = 1</code> (tức <code>sleep = 1</code> hoặc <code>FF2 != 0</code> đang trong 2 chu kỳ đánh thức), cổng <code>U6b</code> lập tức phát <code>$fatal</code>, bảo vệ an toàn điện áp bitline cho cả hai cổng ghi và đọc.</li>
-      </ul>
-    </div>
-
-    <div class="lang-en">
-      <h3>3.1. Architectural Theory: Zero-BRAM Dual-Port Unlocking &amp; UG573 <code>SLEEP</code> Discipline</h3>
-      <p>
-        Inside Xilinx UltraScale+ <strong><code>RAMB36E2</code></strong> (36 Kb), <strong>Simple Dual-Port (SDP)</strong> mode unlocks a 64-bit data width inside <strong>one single BRAM primitive</strong> (<code>512 × 64b = 4 KiB/way</code>), whereas pure Single-Port mode (<code>xpm_memory_spram</code>) is limited to 36 bits per block and would require 16 BRAMs. Because <code>v6a_ws</code> already instantiates <code>xpm_memory_sdpram</code>, the physical Port-A write decoder and Port-B read decoder already exist in silicon—only the external wrapper logic artificially serialized them.
-      </p>
-      <p>
-        Per <strong>Xilinx UG573</strong>, asserting <code>SLEEP = 1</code> powers down the <code>RAMB36E2</code> bitline precharge and sense amplifiers to cut static leakage. When <code>SLEEP</code> deasserts (<code>1 → 0</code>), bitline recovery requires <strong>2 full rising clock edges</strong> with zero port activity on either Port A (<code>ena</code>) or Port B (<code>enb</code>). Upgrading to true dual-port therefore requires extending the simulation protocol checker across both ports via <code>U6en = wr_en | rd_en</code>.
-      </p>
-
-      <h3>3.2. Explicit Gate-by-Gate Walkthrough — OLD Bank (<code>xilinx_single_port_ram_no_change</code>: <code>U1–U6</code>, <code>FF1–FF2</code>)</h3>
-      <ul>
-        <li><strong><code>U1</code> (<code>OR8 |wea</code>):</strong> Reduction-OR of <code>wea[7:0]</code>; outputs <code>any_we = 1</code> if any byte-write strobe is active, otherwise <code>0</code> (read cycle).</li>
-        <li><strong><code>U2</code> (<code>NOT !any_we</code>) &amp; <code>U3</code> (<code>NOT !sleep</code>):</strong> <code>U2</code> asserts <code>1</code> when <code>wea == 8'h00</code> (read); <code>U3</code> asserts <code>!sleep = 1</code> when the bank is awake and <code>0</code> while sleeping.</li>
-        <li><strong><code>U4</code> (<code>AND3 sdp_wr_en</code>) &amp; <code>U5</code> (<code>AND3 sdp_rd_en</code>):</strong> <code>U4</code> drives <code>sdp_wr_en = 1</code> only when <code>ena = 1</code>, <code>sleep = 0</code>, and <code>|wea = 1</code>; <code>U5</code> drives <code>sdp_rd_en = 1</code> only when <code>ena = 1</code>, <code>sleep = 0</code>, and <code>|wea = 0</code>. Because <code>any_we</code> and <code>!any_we</code> are complements, <code>U4</code> and <code>U5</code> are strictly mutually exclusive, and <code>addrb</code> is hardwired to <code>addra</code>.</li>
-        <li><strong><code>FF1</code> (<code>ram_data_q[63:0]</code>):</strong> 1-cycle synchronous read output register (<code>RD_LATENCY = 1</code>): latches <code>BRAM[addrb]</code> on the rising edge whenever <code>sdp_rd_en = 1</code>; otherwise holds its previous value (<code>NO_CHANGE</code>).</li>
-        <li><strong><code>FF2</code> (<code>sleep_wake_cnt_q[1:0]</code>), <code>U6a</code> &amp; <code>U6b</code>:</strong> While <code>sleep = 1</code>, <code>FF2</code> reloads <code>2'd2</code>; after <code>sleep</code> falls to <code>0</code>, <code>FF2</code> counts down <code>2 → 1 → 0</code> across two clock edges. Whenever <code>sleep = 1</code> or <code>FF2 != 0</code>, <code>U6a = 1</code>; if <code>ena = 1</code> during this forbidden window, <code>U6b</code> triggers <code>$fatal</code>.</li>
-      </ul>
-
-      <h3>3.3. Explicit Gate-by-Gate Walkthrough — NEW Bank (<code>xilinx_sdp_ram_no_change</code>: <code>U3</code>, <code>U4n</code>, <code>U5n</code>, <code>U6en</code>)</h3>
-      <ul>
-        <li><strong>Elimination of <code>U1</code> &amp; <code>U2</code>:</strong> Separate <code>wr_en</code>, <code>rd_en</code>, <code>wr_addr</code> (<code>.addra</code>), and <code>rd_addr</code> (<code>.addrb</code>) ports remove all mutual-exclusion gating.</li>
-        <li><strong><code>U3</code> (<code>NOT !sleep</code>), <code>U4n</code> (<code>AND2</code>) &amp; <code>U5n</code> (<code>AND2</code>):</strong>
-          <ul>
-            <li><strong><code>U4n</code> (Port A Write):</strong> When <code>wr_en = 1</code> and <code>sleep = 0</code>, <code>sdp_wr_en = 1</code> enables <code>u_xpm_sdpram.ena</code> to update masked bytes at <code>BRAM[wr_addr]</code>; otherwise <code>sdp_wr_en = 0</code>.</li>
-            <li><strong><code>U5n</code> (Port B Read):</strong> When <code>rd_en = 1</code> and <code>sleep = 0</code>, <code>sdp_rd_en = 1</code> enables <code>u_xpm_sdpram.enb</code> to latch <code>BRAM[rd_addr]</code> into <code>FF1</code>; otherwise <code>sdp_rd_en = 0</code>.</li>
-            <li><strong>True Concurrency:</strong> When <code>wr_en = 1</code>, <code>rd_en = 1</code>, and <code>sleep = 0</code> simultaneously, both <code>U4n</code> and <code>U5n</code> assert <code>1</code> on the same clock edge in 1 single <code>RAMB36E2</code>. Non-blocking assignments (<code>&lt;=</code>) in simulation faithfully reproduce hardware <code>READ_FIRST</code> semantics when <code>wr_addr == rd_addr</code>.</li>
-          </ul>
-        </li>
-        <li><strong><code>U6en</code> (<code>OR2: wr_en | rd_en</code>), <code>FF2</code>, <code>U6a</code> &amp; <code>U6b</code>:</strong> Whenever either <code>wr_en = 1</code> or <code>rd_en = 1</code>, <code>U6en = 1</code>; only when both ports are idle (<code>wr_en = 0</code> and <code>rd_en = 0</code>) is <code>U6en = 0</code>. If <code>U6en = 1</code> while <code>U6a = 1</code> (sleeping or within the 2-cycle wakeup countdown), <code>U6b</code> immediately raises <code>$fatal</code>, protecting both ports under UG573.</li>
-      </ul>
-    </div>
   </div>
 </section>
 

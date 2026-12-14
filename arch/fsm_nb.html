@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fsm_nb (v6a_ws) — VtCPU L1 D-Cache Docs</title>
+  <title>fsm_nb — VtCPU L1 D-Cache Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <script src="../assets/nav.js"></script>
 </head>
@@ -20,29 +20,109 @@
       </div>
     </header>
     <main class="content">
-      
+
 <section class="hero">
-  <div class="hero-kicker">Architecture · Active v6a_ws Submodule Specification</div>
+  <div class="hero-kicker">Architecture · Official Verified Submodule Specification</div>
   <h1><code>module fsm_nb</code></h1>
-  <p class="lang-vi">Máy trạng thái xử lý slow-path miss, slow-path hit và điều phối bàn giao giữa <code>tag_array</code>, <code>mshr_inst</code> và <code>d_array</code> (<code>fsm_rd_launch</code>, <code>cpu_write_hit</code>, <code>hit_out_valid</code>).</p>
-  <p class="lang-en">Finite-state machine sequencing slow-path misses, slow-path hits, and handoffs among <code>tag_array</code>, <code>mshr_inst</code>, and <code>d_array</code> (<code>fsm_rd_launch</code>, <code>cpu_write_hit</code>, <code>hit_out_valid</code>).</p>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">Cache_Full/rtl_2/fsm_nb.v</div><div class="kpi-sub">Active in ZCU102 v6a_ws</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route LUTs</div><div class="kpi-val">123 LUTs (123 Logic / 0 LUTRAM)</div><div class="kpi-sub">utilization_hier_l1d.rpt</div></div>
-    <div class="kpi"><div class="kpi-label">Post-Route FFs</div><div class="kpi-val">104 FFs</div><div class="kpi-sub">Vivado 2024.2 Routed</div></div>
-    <div class="kpi"><div class="kpi-label">BRAM (RAMB36E2)</div><div class="kpi-val">0</div><div class="kpi-sub">36Kb block RAMs</div></div>
-  </div>
+  <p class="lang-vi">Máy trạng thái điều khiển làn chậm (Slow-Path Hit/Miss Sequencer): tiếp nhận các yêu cầu không thể hoàn tất trên làn nhanh 1 chu kỳ (Miss, AMO, chậm truy cập), điều phối tra thẻ, cấp phát <code>tl_mshr</code>, tách riêng lệnh đọc chậm <code>fsm_rd_launch</code> sang Port-B Read Arbiter và lệnh ghi <code>cpu_write_hit</code> sang Port-A Write Arbiter.</p>
+  <p class="lang-en">Slow-path Hit/Miss sequencer FSM handling requests that cannot retire on the 1-cycle fast path (misses, AMOs, slow accesses), coordinating tag lookup, <code>tl_mshr</code> allocation, and split routing of <code>fsm_rd_launch</code> to the Port-B Read Arbiter and <code>cpu_write_hit</code> to the Port-A Write Arbiter.</p>
+  <div class="kpi-grid"><div class="kpi"><div class="kpi-label">RTL Source</div><div class="kpi-val" style="font-size:13px">fsm_nb.v</div><div class="kpi-sub">Official Post-Phase-1</div></div><div class="kpi"><div class="kpi-label">Role</div><div class="kpi-val" style="font-size:15px">Slow-Path Sequencer</div><div class="kpi-sub">Miss / AMO / Hazard</div></div><div class="kpi"><div class="kpi-label">Split Routing</div><div class="kpi-val" style="font-size:15px">fsm_rd_launch -> PB</div><div class="kpi-sub">cpu_write_hit -> PA</div></div><div class="kpi"><div class="kpi-label">Deadlock Guard</div><div class="kpi-val" style="font-size:15px">Decoupled Launch</div><div class="kpi-sub">Bug B Anti-Deadlock</div></div></div>
 </section>
+
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Trạng thái bản vẽ Gate-Level &amp; Liên kết Nâng cấp</span><span class="lang-en">Gate-Level Schematic Status &amp; Upgrade Links</span></h2>
-    <span class="tag">READY FOR GATE-LEVEL SCHEMATIC + WAVEFORM</span>
+    <h2>1. Internal Block Diagram — Slow-Path Non-Blocking Sequencer & Split-Port Command Routing</h2>
+    <span class="tag">SLOW-PATH SEQUENCER · SPLIT PORT-A/B COMMANDS · ANTI-DEADLOCK DECOUPLED LAUNCH</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1320 440" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="fs-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="fs-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="fs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="fs-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="fs-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="964" height="384" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 150 L 226 150" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#fs-b)"/>
+<path d="M 144 290 L 226 290" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#fs-k)"/>
+<path d="M 444 150 L 506 150" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#fs-b)"/>
+<path d="M 444 290 L 506 290" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#fs-k)"/>
+<path d="M 756 150 L 836 150" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#fs-b)"/>
+<path d="M 756 290 L 836 290" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#fs-k)"/>
+<path d="M 1092 134 L 1182 134" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#fs-b)"/>
+<path d="M 1092 220 L 1182 220" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#fs-k)"/>
+<path d="M 1092 310 L 1182 310" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#fs-b)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="230" y="88" width="214" height="126" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect x="230" y="236" width="214" height="114" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="510" y="88" width="246" height="262" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="840" y="88" width="252" height="116" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.9"/>
+<rect x="840" y="236" width="252" height="114" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="358" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module fsm_nb (Slow-Path Hit/Miss Sequencer)</text>
+<text x="337.0" y="126.5" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Slow-Path Entry Latch</text>
+<text x="337.0" y="145.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Captures Non-Fast Req</text>
+<text x="337.0" y="164.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">(Miss / AMO / Hazard)</text>
+<text x="337.0" y="183.5" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">S1 -&gt; Slow Handoff</text>
+<text x="337.0" y="278.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">Tag &amp; MSHR Status</text>
+<text x="337.0" y="297.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">tag_hit / tag_miss</text>
+<text x="337.0" y="316.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">mshr_full / coalesced</text>
+<text x="633.0" y="166.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Non-Blocking Core FSM</text>
+<text x="633.0" y="185.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">STATE_IDLE</text>
+<text x="633.0" y="204.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">STATE_TAG_CHECK</text>
+<text x="633.0" y="223.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">STATE_HIT_EXEC</text>
+<text x="633.0" y="242.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">STATE_MSHR_ALLOC</text>
+<text x="633.0" y="261.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">Decoupled fsm_rd_launch</text>
+<text x="633.0" y="280.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">(Anti-Deadlock Bug B Fix)</text>
+<text x="966.0" y="131.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">Split-Port Command Out</text>
+<text x="966.0" y="150.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">fsm_rd_launch -&gt; Port-B</text>
+<text x="966.0" y="169.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">cpu_write_hit -&gt; Port-A</text>
+<text x="966.0" y="278.0" text-anchor="middle" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-text)">MSHR Alloc &amp; Hit Resp</text>
+<text x="966.0" y="297.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">mshr_alloc_valid / rw</text>
+<text x="966.0" y="316.0" text-anchor="middle" class="mono" font-size="8.6" style="fill:var(--svg-sub)">hit_out_valid -&gt; Resp Arb</text>
+<text x="14" y="154" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">slow_req_valid</text>
+<text x="14" y="294" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">tag / mshr status</text>
+<text x="1190" y="138" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-accent)">fsm_rd_launch (PB)</text>
+<text x="1190" y="224" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">cpu_write_hit (PA)</text>
+<text x="1190" y="314" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-accent)">mshr_alloc / resp</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <span class="tag">Cache_Full/rtl_2/fsm_nb.v</span>
   </div>
   <div class="card-body">
-    <p class="lang-vi"><strong>Kế hoạch nâng cấp liên quan:</strong> Giữ nguyên kiến trúc cốt lõi ở Phase 1 (chỉ tách đầu ra <code>fsm_rd_launch</code> sang Port-B Arbiter và <code>cpu_write_hit</code> sang Port-A Arbiter).</p>
-    <p class="lang-en"><strong>Related Upgrade Plan:</strong> Core FSM remains intact in Phase 1 (simply routes <code>fsm_rd_launch</code> to the Port-B Read Arbiter and <code>cpu_write_hit</code> to the Port-A Write Arbiter).</p>
-    <p class="lang-vi" style="margin-bottom:0">Trang này đã được định vị sẵn trong cây phân cấp chính thức của cổng tài liệu. Khi bạn yêu cầu mổ xẻ chi tiết mức cổng logic + waveform cho <code>fsm_nb</code>, sơ đồ 4-layer (đạt chuẩn <code>rtl-schematic-svg</code> 9/9) sẽ được điền trực tiếp vào trang này.</p>
-    <p class="lang-en" style="margin-bottom:0">This page is registered in the official portal hierarchy. Whenever a gate-level schematic and waveform deep-dive is requested for <code>fsm_nb</code>, a 4-layer <code>rtl-schematic-svg</code> (9/9 audited) diagram will populate directly here.</p>
+    <div class="lang-vi">
+    <ul>
+      <li><strong>Tách lệnh ra hai cổng SDP:</strong> Trong kiến trúc sau Phase 1, đầu ra đọc chậm <code>fsm_rd_launch</code> nối thẳng sang Port-B Read Arbiter, còn đầu ra ghi trúng chậm <code>cpu_write_hit</code> nối sang Port-A Write Arbiter — loại bỏ xung đột giữa ghi nền và đọc chậm.</li>
+      <li><strong>Chống deadlock khi nền đang xả Refill:</strong> Tách rời tín hiệu phát đọc chậm <code>fsm_rd_launch</code> khỏi <code>fsm_valid</code> giúp bộ nạp nền Ping-Pong luôn thoát được khi <code>custom_tag_array</code> bận xử lý eviction.</li>
+    </ul>
+    </div>
+    <div class="lang-en">
+    <ul>
+      <li><strong>Split SDP Command Outputs:</strong> Routes <code>fsm_rd_launch</code> directly to the Port-B Read Arbiter and <code>cpu_write_hit</code> to the Port-A Write Arbiter, eliminating slow-read vs background-write stalls.</li>
+      <li><strong>Anti-Deadlock Decoupling:</strong> Separates <code>fsm_rd_launch</code> from <code>fsm_valid</code> so background Ping-Pong refill draining always makes forward progress.</li>
+    </ul>
+    </div>
   </div>
 </section>
 
