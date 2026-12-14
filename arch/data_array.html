@@ -983,53 +983,114 @@
 
 <section class="card" id="s-explain">
   <div class="card-hdr">
-    <h2><span class="lang-vi">4. Giải thích tường minh từng cổng Logic, MUX, DEC, CMP &amp; FF</span><span class="lang-en">4. Explicit Gate-by-Gate Functional Walkthrough</span></h2>
+    <h2><span class="lang-vi">4. Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh từng cổng Logic, MUX, DEC, CMP &amp; FF</span><span class="lang-en">4. Architectural Theory, Port Table &amp; Explicit Gate-by-Gate Walkthrough</span></h2>
     <span class="tag">A1–A6 · B1–B2 · S1A/S1B/S2 · H1–H5 · FF_H · U3–U6en · FF1/FF2</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-      <h4>a) Đường ghi Port A (<code>A1 → A6</code>)</h4>
-      <ul>
-        <li><strong><code>A1</code> (Bit-Slice <code>wr_addr[11:3]</code>):</strong> Cắt 9 bit <code>{set[5:0], word[2:0]}</code> cấp riêng vào <code>addra</code> của 8 bank và đưa xuống bộ so sánh <code>H1</code>.</li>
-        <li><strong><code>A2</code> (<code>DEC 3→8</code>):</strong> Giải mã <code>wr_way[2:0]</code> thành one-hot <code>wr_oh[7:0]</code> (duy nhất 1 bit bằng <code>1</code>).</li>
-        <li><strong><code>A4</code> (<code>NOT ×8</code>) &amp; <code>A3</code> (<code>AND3 ×8</code>):</strong> Với mỗi bank <code>i</code>, khi <code>wr_valid=1</code>, <code>wr_oh[i]=1</code> và <code>way_sleep[i]=0</code> thì <code>ena[i]=1</code>; ngược lại <code>ena[i]=0</code>. Tối đa chỉ 1/8 BRAM bật khi ghi.</li>
-        <li><strong><code>A5</code> (<code>M1: MUX 2:1</code>):</strong> Khi <code>wr_all=1</code> (Refill 64-bit), <code>M1</code> chọn <code>wr_mask = 8'hFF</code>; ngược lại khi <code>wr_all=0</code> (Store từng byte), <code>M1</code> chọn <code>wr_byteen[7:0]</code>.</li>
-        <li><strong><code>A6</code> (<code>M2: MUX 2:1 ×8</code>):</strong> Khi <code>ena[i]=1</code> thì <code>wea[i] = wr_mask</code>; ngược lại <code>wea[i] = 8'h00</code>.</li>
-      </ul>
-      <h4>b) Đường đọc Port B (<code>B1–B2</code>) &amp; Cây 2-Stage Way MUX (<code>S1A, S1B → S2</code>)</h4>
-      <ul>
-        <li><strong><code>B1</code> (Bit-Slice <code>rd_addr[11:3]</code>) &amp; <code>B2</code> (<code>AND3 ×8</code>):</strong> Cấp <code>rd_ram_addr[8:0]</code> độc lập vào <code>addrb</code>; bật <code>enb[i] = rd_valid &amp;&amp; rd_way_en[i] &amp;&amp; !way_sleep[i]</code> chạy song song hoàn toàn với Port A.</li>
-        <li><strong><code>S1A</code> (<code>M3: 4:1</code>), <code>S1B</code> (<code>M4: 4:1</code>) → <code>S2</code> (<code>M5: 2:1</code>):</strong> Tầng 1 dùng <code>rd_way[1:0]</code> chọn song song trong nhóm Ways 0..3 và Ways 4..7 (ánh xạ khít <code>2×LUT6 + MUXF7</code>); tầng 2 dùng <code>rd_way[2]</code> chọn nửa thấp (<code>0</code>) hay nửa cao (<code>1</code>) ra <code>mux2[63:0]</code>.</li>
-      </ul>
-      <h4>c) Mạch Hazard Bypass (<code>H1–H5</code> &amp; <code>FF_H</code>) &amp; Bank BRAM (<code>U3, U4n, U5n, U6en, FF1, FF2</code>)</h4>
-      <ul>
-        <li><strong><code>H1</code> (<code>CMP 9b ==</code>), <code>H2</code> (<code>BIT-SEL</code>), <code>H3</code> (<code>AND4</code>):</strong> Khi <code>wr_valid=1</code>, <code>rd_valid=1</code>, <code>wr_ram_addr == rd_ram_addr</code> và <code>rd_way_en[wr_way]=1</code> (với way đang thức), <code>H3</code> bật <code>haz_en=1</code>.</li>
-        <li><strong><code>FF_H</code> (<code>1 + 75 = 76 FFs</code>):</strong> 1 FF <code>haz_vld_q</code> (async reset) nạp trực tiếp <code>haz_en</code>; 75 FF dữ liệu song song (<code>wr_way[2:0]</code>, <code>wr_mask[7:0]</code>, <code>wr_data[63:0]</code>) dùng chung chân <code>EN = haz_en</code> để chốt khi có hazard và giữ nguyên khi không có hazard.</li>
-        <li><strong><code>H4</code> (Qualify) &amp; <code>H5</code> (<code>M6: 8× Byte MUX 2:1</code>):</strong> Ở S1, nếu <code>haz_vld_q=1</code> và <code>haz_way_q == rd_way</code>, từng làn byte <code>b</code> có <code>haz_mask_q[b]=1</code> chọn byte mới từ <code>FF_H</code>, các byte còn lại giữ nguyên byte cũ từ <code>mux2</code>.</li>
-        <li><strong>Bên trong 1 Bank (<code>U3, U4n, U5n, U6en, FF1, FF2</code>):</strong> <code>sdp_wr_en = wr_en &amp;&amp; !sleep</code> và <code>sdp_rd_en = rd_en &amp;&amp; !sleep</code> chạy song song; <code>FF1 (ram_data_q)</code> chốt 64-bit ngõ ra (<code>READ_FIRST</code>, <code>LAT=1</code>); <code>U6en = wr_en | rd_en</code> kết hợp <code>FF2 (sleep_wake_cnt_q)</code> đảm bảo không truy cập bất kỳ cổng nào trong 2 chu kỳ đánh thức UG573.</li>
-      </ul>
-    </div>
+<h3>4.1. Cơ sở lý thuyết kiến trúc Free-SDP 2 cổng, 2-Stage MUX và Bypass RAW 0-stall</h3>
+<p>
+  Khối <code>data_array</code> là kho lưu trữ dữ liệu chính dung lượng <strong>32 KiB</strong> của L1 D-Cache, được tổ chức thành 8 bank độc lập ứng với 8 way (<code>g_data_ways[0..7]</code>), mỗi bank có độ sâu <code>512</code> từ × bề rộng <code>64-bit</code> (<code>64 sets × 8 words/set = 512 words = 4 KiB/way</code>). Điểm then chốt khi triển khai trên FPGA Xilinx UltraScale+ là mỗi khối nhớ cứng <strong><code>RAMB36E2</code></strong> dung lượng 36 Kb khi cấu hình ở chế độ <em>Simple Dual-Port</em> (<code>xpm_memory_sdpram</code>) vốn đã tích hợp sẵn <strong>hai bộ giải mã địa chỉ tách biệt</strong> (Port A chuyên ghi 64-bit có mặt nạ từng byte <code>wea[7:0]</code> và Port B chuyên đọc 64-bit với độ trễ đồng bộ 1 chu kỳ). Nhờ khai thác triệt để cả hai cổng phần cứng này, băng thông truy cập mảng dữ liệu được nhân đôi từ <code>1R hoặc 1W</code> lên <strong><code>1R + 1W</code> đồng thời trong cùng một chu kỳ xung nhịp</strong> mà <strong>không tốn thêm bất kỳ khối BRAM nào</strong> (giữ nguyên đúng <code>8 × RAMB36E2</code>).
+</p>
+<p>
+  Thách thức thứ hai nằm ở tầng chọn dữ liệu ngõ ra pha S1. Nếu viết phẳng <code>out_word_data = out_word_array[rd_way]</code>, công cụ tổng hợp phải ghép 512 dây dữ liệu (<code>8 ways × 64 bit</code>) trong một tầng tổ hợp, gây phình diện tích lên tới <code>941 LUTs</code> và làm xấu đường găng S1. Trên kiến trúc CLB của FPGA UltraScale+, một bộ dồn kênh <code>MUX 4:1</code> 1-bit ánh xạ khít hoàn hảo vào <code>2×LUT6 + 1×MUXF7</code> nằm gọn trong một nửa Slice. Do đó <code>data_array</code> phân tầng tường minh thành <strong>cây cân bằng 2 tầng <code>2×(4:1) → 2:1</code></strong> (<code>S1A</code> cho Ways <code>0..3</code>, <code>S1B</code> cho Ways <code>4..7</code>, rồi <code>S2</code> chọn theo <code>rd_way[2]</code>), giảm thực tế sau Place &amp; Route từ <code>941 LUTs</code> xuống chỉ còn <strong><code>523 LUTs</code></strong> (tiết kiệm <code>418 LUTs</code>, tương đương <code>-44.4%</code>).
+</p>
+<p>
+  Thách thức thứ ba là tính đúng đắn bộ nhớ khi mở khóa 2 cổng chạy song song. Theo tài liệu Xilinx UG573, chế độ <code>WRITE_MODE_B = "read_first"</code> cho tần số Fmax cao nhất nhưng có đặc tính: nếu trong cùng một chu kỳ, Port A ghi vào địa chỉ <code>A</code> của Way <code>w</code> đồng thời Port B cũng đọc đúng địa chỉ <code>A</code> của Way <code>w</code>, thì ngõ ra <code>doutb</code> ở chu kỳ sau (S1) sẽ nhận giá trị <em>cũ</em> trước khi ghi. Để đảm bảo CPU luôn nhận đúng dữ liệu mới nhất theo ngữ nghĩa <em>Write-First từng byte</em> mà không mất 1 chu kỳ stall, <code>data_array</code> bổ sung mạch <strong>Same-Way Same-Word Hazard Bypass (<code>H1–H5</code> và <code>FF_H</code>)</strong> chỉ tiêu tốn đúng <strong><code>76 Flip-Flops</code></strong>.
+</p>
+
+<h3>4.2. Bảng quy cách toàn bộ cổng giao tiếp (Port Specification)</h3>
+<table class="spec-table">
+  <thead><tr><th>Tên cổng</th><th>Độ rộng</th><th>Chiều</th><th>Chức năng &amp; Nguyên tắc kích hoạt</th></tr></thead>
+  <tbody>
+    <tr><td><code>wr_valid</code>, <code>wr_all</code></td><td>1b, 1b</td><td>IN</td><td>Kích hoạt ghi Port A; <code>wr_all=1</code> ép ghi đủ 8 byte (Refill 64-bit), <code>wr_all=0</code> ghi theo <code>wr_byteen</code>.</td></tr>
+    <tr><td><code>wr_way</code>, <code>wr_addr</code></td><td>3b, 32b</td><td>IN</td><td>Way đích (0..7) và địa chỉ vật lý ghi; cắt <code>wr_addr[11:3]</code> (9b) đưa vào <code>addra</code>.</td></tr>
+    <tr><td><code>wr_byteen</code>, <code>wr_data</code></td><td>8b, 64b</td><td>IN</td><td>Mặt nạ byte ghi và từ dữ liệu 64-bit cấp cho Port A &amp; nhánh chốt <code>FF_H</code>.</td></tr>
+    <tr><td><code>rd_valid</code>, <code>rd_way_en</code></td><td>1b, 8b</td><td>IN</td><td>Kích hoạt đọc Port B và mặt nạ one-hot/multi-hot các way cần đọc suy đoán ở S0.</td></tr>
+    <tr><td><code>rd_addr</code>, <code>rd_way_sel</code></td><td>32b, 3b</td><td>IN</td><td>Địa chỉ đọc S0 (<code>rd_addr[11:3] → addrb</code>) và mã way trúng (0..7) ở chu kỳ S1 cho cây MUX <code>S1/S2</code>.</td></tr>
+    <tr><td><code>way_sleep</code></td><td>8b</td><td>IN</td><td>Mặt nạ ngủ từ <code>way_shutdown_ctrl</code>; bit <code>i=1</code> khóa cứng cả <code>ena[i]</code> lẫn <code>enb[i]</code> và nối chân <code>SLEEP</code> của BRAM.</td></tr>
+    <tr><td><code>out_word_data</code></td><td>64b</td><td>OUT</td><td>Từ dữ liệu 64-bit cuối cùng ở pha S1 sau khi đã ghép byte bypass từ <code>FF_H</code> lên ngõ ra BRAM.</td></tr>
+  </tbody>
+</table>
+
+<h3>4.3. Giải thích tường minh từng cổng Logic, MUX, DEC, CMP và Flip-Flop</h3>
+<h4>a) Đường ghi Port A (<code>A1 → A6</code>)</h4>
+<ul>
+  <li><strong><code>A1</code> (Bit-Slice <code>wr_addr[11:3]</code>):</strong> Trích trực tiếp 6 bit Set Index (<code>[11:6]</code>) ghép 3 bit Word Offset (<code>[5:3]</code>) tạo bus 9-bit <code>wr_ram_addr[8:0]</code> cấp độc lập vào chân <code>addra</code> của 8 bank và đưa xuống bộ so sánh <code>H1</code> (0 LUT).</li>
+  <li><strong><code>A2</code> (<code>DEC 3→8</code>):</strong> Giải mã <code>wr_way[2:0]</code> sang bus one-hot <code>wr_oh[7:0]</code>. Khi <code>wr_way = k</code> (<code>k ∈ {0..7}</code>) thì duy nhất dây <code>wr_oh[k] = 1</code>, toàn bộ 7 dây còn lại bằng <code>0</code>.</li>
+  <li><strong><code>A4</code> (<code>NOT ×8</code>) và <code>A3</code> (<code>AND3 ×8</code>):</strong> Cổng đảo <code>A4</code> sinh mặt nạ thức <code>!way_sleep[7:0]</code> dùng chung cho cả Port A lẫn Port B. Tại từng bank <code>i</code>, khi đồng thời <code>wr_valid = 1</code>, <code>wr_oh[i] = 1</code> và <code>way_sleep[i] = 0</code> (<code>!way_sleep[i] = 1</code>), cổng <code>A3</code> kéo đầu ra <code>ena[i] = 1</code> để mở xung ghi cho bank <code>i</code>; ngược lại chỉ cần một trong ba điều kiện bằng <code>0</code> thì <code>ena[i] = 0</code>. Nhờ vậy mỗi chu kỳ ghi chỉ bật tối đa đúng <strong>1/8 bank BRAM</strong>, tiết kiệm 87.5% công suất động đường ghi.</li>
+  <li><strong><code>A5</code> (<code>MUX M1 2:1</code>, 8-bit):</strong> Khi <code>wr_all</code> tích cực (<code>= 1</code>, thao tác Refill cả dòng 64-bit), bộ chọn <code>M1</code> chọn đầu ra <code>wr_mask = 8'hFF</code> bất kể giá trị <code>wr_byteen</code>; ngược lại khi <code>wr_all = 0</code> (thao tác Store từng byte từ CPU/STB), <code>M1</code> chọn đầu ra <code>wr_mask = wr_byteen[7:0]</code>.</li>
+  <li><strong><code>A6</code> (<code>MUX M2 2:1 ×8</code>, 8-bit/bank):</strong> Chân chọn của <code>M2[i]</code> lấy trực tiếp từ <code>ena[i]</code>. Khi <code>ena[i]</code> tích cực (<code>= 1</code>), <code>M2[i]</code> cho truyền <code>wea[i] = wr_mask</code> xuống chân ghi byte của <code>mem_model_sdp[i]</code>; ngược lại khi <code>ena[i] = 0</code>, <code>M2[i]</code> chọn cứng <code>wea[i] = 8'h00</code> nhằm bảo vệ tuyệt đối 7 bank không phải đích ghi.</li>
+</ul>
+
+<h4>b) Đường đọc Port B (<code>B1–B2</code>) và Cây 2-Stage Balanced MUX (<code>S1A, S1B → S2</code>)</h4>
+<ul>
+  <li><strong><code>B1</code> (Bit-Slice <code>rd_addr[11:3]</code>):</strong> Cắt 9 bit địa chỉ đọc <code>rd_ram_addr[8:0]</code> nối độc lập vào chân <code>addrb</code> của 8 bank <code>mem_model_sdp</code> và nhánh xuống bộ so sánh <code>H1</code>.</li>
+  <li><strong><code>B2</code> (<code>AND3 ×8</code>):</strong> Với mỗi bank <code>i ∈ {0..7}</code>, khi đồng thời <code>rd_valid = 1</code>, <code>rd_way_en[i] = 1</code> (way hợp lệ cần đọc suy đoán) và <code>way_sleep[i] = 0</code> (<code>!way_sleep[i] = 1</code> từ <code>A4</code>), cổng <code>B2</code> bật <code>enb[i] = 1</code>; ngược lại nếu bất kỳ điều kiện nào bằng <code>0</code> thì <code>enb[i] = 0</code>. Vì <code>B2</code> hoàn toàn tách rời <code>A3</code>, Port B đọc song song ngay trong chu kỳ Port A đang ghi.</li>
+  <li><strong><code>S1A</code> (<code>M3: MUX 4:1</code>, 64b) và <code>S1B</code> (<code>M4: MUX 4:1</code>, 64b) — Tầng 1:</strong> Cùng nhận 2 bit thấp <code>rd_way_sel[1:0]</code> ở chu kỳ S1. Khi <code>rd_way_sel[1:0]</code> bằng <code>2'b00 / 2'b01 / 2'b10 / 2'b11</code>, <code>S1A</code> lần lượt chọn <code>d[0] / d[1] / d[2] / d[3]</code> (nửa thấp), còn <code>S1B</code> đồng thời chọn <code>d[4] / d[5] / d[6] / d[7]</code> (nửa cao).</li>
+  <li><strong><code>S2</code> (<code>M5: MUX 2:1</code>, 64b) — Tầng 2:</strong> Nhận hai ngõ ra 64-bit từ <code>S1A</code> và <code>S1B</code> dưới điều khiển của bit cao nhất <code>rd_way_sel[2]</code>. Khi <code>rd_way_sel[2] = 0</code>, <code>S2</code> chọn dữ liệu từ <code>S1A</code> (Ways 0..3); ngược lại khi <code>rd_way_sel[2] = 1</code>, <code>S2</code> chọn dữ liệu từ <code>S1B</code> (Ways 4..7) xuất ra bus <code>s1_bram_mux_data[63:0]</code>.</li>
+</ul>
+
+<h4>c) Mạch Same-Way Same-Word Hazard Bypass (<code>H1–H5</code>, <code>FF_H</code>) và Khối 1 Bank (<code>U3–U6en</code>, <code>FF1/FF2</code>)</h4>
+<ul>
+  <li><strong><code>H1</code> (<code>CMP 9-bit ==</code>):</strong> So sánh <code>wr_ram_addr[8:0]</code> với <code>rd_ram_addr[8:0]</code>; khi cả 9 bit trùng khớp hoàn toàn thì <code>addr_eq = 1</code>, ngược lại <code>addr_eq = 0</code>.</li>
+  <li><strong><code>H2</code> (<code>BIT-SEL 8:1</code>):</strong> Lấy giá trị bit <code>rd_way_en[wr_way]</code>; khi Port B đang đọc suy đoán trúng way mà Port A đang ghi thì <code>way_hit = 1</code>, ngược lại <code>way_hit = 0</code>.</li>
+  <li><strong><code>H3</code> (<code>AND4</code>):</strong> Chỉ khi đồng thời <code>wr_valid = 1</code>, <code>rd_valid = 1</code>, <code>addr_eq = 1</code> và <code>way_hit = 1</code> (kèm <code>!way_sleep[wr_way] = 1</code>), <code>H3</code> kéo tín hiệu <code>haz_en = 1</code>; ngược lại nếu thiếu bất kỳ điều kiện nào thì <code>haz_en = 0</code>.</li>
+  <li><strong><code>FF_H</code> (<code>1 + 75 = 76</code> Flip-Flops song song):</strong> Gồm 1 FF điều khiển <code>haz_vld_q</code> (có async reset <code>rst_n</code>) luôn chốt <code>haz_en</code> ở mỗi cạnh lên <code>clk</code>, và 75 FF dữ liệu mắc song song (<code>haz_way_q[2:0]</code> 3b + <code>haz_mask_q[7:0]</code> 8b + <code>haz_data_q[63:0]</code> 64b) dùng chung chân Clock Enable <code>EN = haz_en</code>. Khi <code>haz_en = 1</code> tại cạnh lên <code>clk</code>, cả 75 FF đồng loạt chốt <code>{wr_way, wr_mask, wr_data}</code> sang S1; ngược lại khi <code>haz_en = 0</code>, phần cứng giữ nguyên trạng thái để tiết kiệm LUT và giảm switching power.</li>
+  <li><strong><code>H4</code> (Mạch <code>Qualify</code> ở S1) &amp; <code>H5</code> (<code>M6: 8× Byte MUX 2:1</code>):</strong> Tại S1, khi đồng thời <code>haz_vld_q = 1</code> và <code>haz_way_q == rd_way_sel</code> thì <code>haz_hit_s1 = 1</code>, kéo theo <code>haz_sel[b] = haz_hit_s1 &amp;&amp; haz_mask_q[b]</code> cho từng byte <code>b ∈ {0..7}</code>. Tại mỗi làn byte <code>b</code>, khi <code>haz_sel[b] = 1</code>, <code>M6</code> chọn byte mới <code>haz_data_q[b*8 +: 8]</code> từ <code>FF_H</code>; ngược lại khi <code>haz_sel[b] = 0</code>, <code>M6</code> chọn byte cũ từ <code>s1_bram_mux_data[b*8 +: 8]</code>.</li>
+  <li><strong>Bên trong <code>mem_model_sdp / xilinx_sdp_ram_sleep</code> (<code>U3, U4n, U5n, U6en, FF1, FF2</code>):</strong> Cổng <code>U3</code> đảo <code>sleep</code>; <code>U4n (AND2)</code> tính <code>sdp_wr_en = wr_en &amp;&amp; !sleep</code> và <code>U5n (AND2)</code> tính <code>sdp_rd_en = rd_en &amp;&amp; !sleep</code> hoạt động độc lập song song trên <code>xpm_memory_sdpram</code> (<code>FF1</code> chốt 64-bit ngõ ra ở cạnh lên, <code>LAT=1</code>). Trong mô phỏng, <code>U6en (OR2)</code> gộp <code>wr_en | rd_en</code> kết hợp bộ đếm 2-bit <code>FF2 (sleep_wake_cnt_q)</code>: khi <code>sleep = 1</code> thì nạp <code>2'd2</code>, khi <code>sleep</code> hạ <code>1→0</code> thì đếm lùi <code>2 → 1 → 0</code>; nếu có bất kỳ xung <code>wr_en = 1</code> hoặc <code>rd_en = 1</code> khi <code>sleep = 1</code> hoặc <code>FF2 != 0</code>, cổng <code>U6b</code> gọi <code>$fatal</code> ngay lập tức để đảm bảo 100% tuân thủ UG573.</li>
+</ul>
+</div>
     <div class="lang-en">
-      <h4>a) Port A Write Path (<code>A1 → A6</code>)</h4>
-      <ul>
-        <li><strong><code>A1</code> (Bit-Slice <code>wr_addr[11:3]</code>):</strong> Slices 9-bit <code>{set[5:0], word[2:0]}</code> to drive <code>addra</code> on all 8 banks and comparator <code>H1</code>.</li>
-        <li><strong><code>A2</code> (<code>DEC 3→8</code>):</strong> Decodes <code>wr_way[2:0]</code> into one-hot <code>wr_oh[7:0]</code>.</li>
-        <li><strong><code>A4</code> (<code>NOT ×8</code>) &amp; <code>A3</code> (<code>AND3 ×8</code>):</strong> Asserts <code>ena[i] = wr_valid &amp;&amp; wr_oh[i] &amp;&amp; !way_sleep[i]</code>, waking at most 1/8 bank per write.</li>
-        <li><strong><code>A5</code> (<code>M1: MUX 2:1</code>) &amp; <code>A6</code> (<code>M2: MUX 2:1 ×8</code>):</strong> When <code>wr_all=1</code>, <code>M1</code> forces <code>wr_mask=8'hFF</code>, else selects <code>wr_byteen[7:0]</code>; <code>M2</code> gates <code>wea[i]</code> by <code>ena[i]</code>.</li>
-      </ul>
-      <h4>b) Port B Read Path (<code>B1–B2</code>) &amp; 2-Stage Balanced MUX (<code>S1A, S1B → S2</code>)</h4>
-      <ul>
-        <li><strong><code>B1</code> &amp; <code>B2</code> (<code>AND3 ×8</code>):</strong> Independently drives <code>addrb = rd_addr[11:3]</code> and <code>enb[i] = rd_valid &amp;&amp; rd_way_en[i] &amp;&amp; !way_sleep[i]</code> concurrently with Port A.</li>
-        <li><strong><code>S1A/S1B</code> (<code>4:1</code>) → <code>S2</code> (<code>2:1</code>):</strong> Stage 1 uses <code>rd_way[1:0]</code> (packing cleanly into UltraScale+ <code>2×LUT6 + MUXF7</code>); Stage 2 uses <code>rd_way[2]</code> to output <code>mux2[63:0]</code>.</li>
-      </ul>
-      <h4>c) Hazard Bypass (<code>H1–H5</code>, <code>FF_H</code>) &amp; 1-Way Bank Internals (<code>U3–U6en</code>, <code>FF1/FF2</code>)</h4>
-      <ul>
-        <li><strong><code>H1</code>, <code>H2</code>, <code>H3</code> (<code>AND4</code>):</strong> Asserts <code>haz_en=1</code> in S0 whenever Port A and Port B access the exact same awake way and 9-bit word address simultaneously.</li>
-        <li><strong><code>FF_H</code> (<code>1 + 75 = 76 FFs</code>):</strong> 1 resettable <code>haz_vld_q</code> FF plus 75 parallel CE-enabled payload FFs (<code>wr_way</code>, <code>wr_mask</code>, <code>wr_data</code>).</li>
-        <li><strong><code>H4</code> &amp; <code>H5</code> (<code>M6: 8× Byte MUX 2:1</code>):</strong> Merges newly written bytes from <code>FF_H</code> onto <code>READ_FIRST</code> BRAM output in S1 with 0 stall cycles.</li>
-        <li><strong>Bank Internals:</strong> Parallel <code>sdp_wr_en = wr_en &amp;&amp; !sleep</code> and <code>sdp_rd_en = rd_en &amp;&amp; !sleep</code>, <code>FF1</code> 1-cycle output latch, and dual-port <code>U6en = wr_en | rd_en</code> guard checked against <code>FF2</code> across the 2-cycle UG573 wakeup window.</li>
-      </ul>
-    </div>
+<h3>4.1. Architectural Theory: Free-SDP Dual-Port, 2-Stage MUX, and 0-Stall RAW Bypass</h3>
+<p>
+  <code>data_array</code> is the primary <strong>32 KiB</strong> data storage block of the L1 D-Cache, organized as 8 independent banks corresponding to 8 ways (<code>g_data_ways[0..7]</code>), each <code>512 × 64-bit</code> (<code>64 sets × 8 words/set = 4 KiB/way</code>). A key hardware insight on Xilinx UltraScale+ FPGAs is that every hard <strong><code>RAMB36E2</code></strong> configured in Simple Dual-Port mode (<code>xpm_memory_sdpram</code>) physically contains <strong>two independent address decoders</strong>: Port A (64-bit write-only with byte masks <code>wea[7:0]</code>) and Port B (64-bit read-only with 1-cycle synchronous read latency). Exposing both native ports doubles array throughput from <code>1R or 1W</code> to <strong>concurrent <code>1R + 1W</code> every cycle</strong> with <strong>zero extra BRAMs</strong> (preserving exactly <code>8 × RAMB36E2</code>).
+</p>
+<p>
+  The second optimization addresses S1 output multiplexing. A flat <code>out_word_array[rd_way]</code> expression feeds 512 wires into one combinational cone, inflating post-route utilization to <code>941 LUTs</code> and pressuring the S1 timing path. On UltraScale+ CLBs, a 1-bit <code>4:1</code> MUX packs cleanly onto <code>2×LUT6 + 1×MUXF7</code> inside a single half-slice. Structuring the readout explicitly as a <strong>balanced 2-stage <code>2×(4:1) → 2:1</code> tree</strong> (<code>S1A</code> for Ways <code>0..3</code>, <code>S1B</code> for Ways <code>4..7</code>, followed by <code>S2</code> selected by <code>rd_way_sel[2]</code>) reduces post-route <code>data_array</code> area from <code>941 LUTs</code> down to <strong><code>523 LUTs</code></strong> (a <code>-418 LUT</code> / <code>-44.4%</code> reduction).
+</p>
+<p>
+  The third requirement is functional correctness under concurrent dual-port operation. Per Xilinx UG573, <code>WRITE_MODE_B = "read_first"</code> delivers maximum Fmax but outputs the <em>pre-write</em> value on <code>doutb</code> when Port A writes and Port B reads the exact same way and 9-bit word address in the same clock cycle. To preserve exact <em>byte-wise Write-First</em> semantics with <strong>0 stall cycles</strong>, <code>data_array</code> includes the <strong>Same-Way Same-Word Hazard Bypass (<code>H1–H5</code> and <code>FF_H</code>)</strong> costing only <strong><code>76 Flip-Flops</code></strong>.
+</p>
+
+<h3>4.2. Complete Port Specification Table</h3>
+<table class="spec-table">
+  <thead><tr><th>Port Name</th><th>Width</th><th>Dir</th><th>Function &amp; Activation Rule</th></tr></thead>
+  <tbody>
+    <tr><td><code>wr_valid</code>, <code>wr_all</code></td><td>1b, 1b</td><td>IN</td><td>Port-A write enable; <code>wr_all=1</code> forces full 8-byte refill mask (<code>8'hFF</code>), <code>wr_all=0</code> uses <code>wr_byteen</code>.</td></tr>
+    <tr><td><code>wr_way</code>, <code>wr_addr</code></td><td>3b, 32b</td><td>IN</td><td>Target write way (0..7) and physical address; slices <code>wr_addr[11:3]</code> (9b) into <code>addra</code>.</td></tr>
+    <tr><td><code>wr_byteen</code>, <code>wr_data</code></td><td>8b, 64b</td><td>IN</td><td>Byte write mask and 64-bit write payload routed to Port A and <code>FF_H</code> capture input.</td></tr>
+    <tr><td><code>rd_valid</code>, <code>rd_way_en</code></td><td>1b, 8b</td><td>IN</td><td>Port-B read enable and way-enable vector for S0 speculative multi-way reads.</td></tr>
+    <tr><td><code>rd_addr</code>, <code>rd_way_sel</code></td><td>32b, 3b</td><td>IN</td><td>S0 read address (<code>rd_addr[11:3] → addrb</code>) and S1 resolved hit way (0..7) steering <code>S1/S2</code>.</td></tr>
+    <tr><td><code>way_sleep</code></td><td>8b</td><td>IN</td><td>Sleep mask from <code>way_shutdown_ctrl</code>; bit <code>i=1</code> gates off both <code>ena[i]</code> and <code>enb[i]</code> and drives <code>RAMB36E2.SLEEP</code>.</td></tr>
+    <tr><td><code>out_word_data</code></td><td>64b</td><td>OUT</td><td>Final S1 64-bit read word after byte-wise <code>FF_H</code> hazard merging.</td></tr>
+  </tbody>
+</table>
+
+<h3>4.3. Explicit Gate-by-Gate, MUX, and Register Walkthrough</h3>
+<h4>a) Port A Write Path (<code>A1 → A6</code>)</h4>
+<ul>
+  <li><strong><code>A1</code> (Bit-Slice <code>wr_addr[11:3]</code>):</strong> Extracts 6-bit set index + 3-bit word offset into 9-bit <code>wr_ram_addr[8:0]</code> feeding <code>addra</code> of all 8 banks and comparator <code>H1</code> (0 LUTs).</li>
+  <li><strong><code>A2</code> (<code>DEC 3→8</code>):</strong> Decodes <code>wr_way[2:0]</code> to one-hot <code>wr_oh[7:0]</code> so only <code>wr_oh[wr_way] = 1</code> and the other 7 bits stay <code>0</code>.</li>
+  <li><strong><code>A4</code> (<code>NOT ×8</code>) &amp; <code>A3</code> (<code>AND3 ×8</code>):</strong> <code>A4</code> produces awake mask <code>!way_sleep[7:0]</code> shared by Ports A and B. For each bank <code>i</code>, when <code>wr_valid = 1</code>, <code>wr_oh[i] = 1</code>, and <code>way_sleep[i] = 0</code> simultaneously, <code>A3</code> asserts <code>ena[i] = 1</code>; otherwise <code>ena[i] = 0</code>. At most <strong>1/8 BRAM</strong> wakes on any write (87.5% write power savings).</li>
+  <li><strong><code>A5</code> (<code>M1: MUX 2:1</code>, 8-bit):</strong> When <code>wr_all = 1</code> (64-bit refill), <code>M1</code> selects <code>wr_mask = 8'hFF</code> regardless of <code>wr_byteen</code>; otherwise when <code>wr_all = 0</code> (partial store), <code>M1</code> selects <code>wr_byteen[7:0]</code>.</li>
+  <li><strong><code>A6</code> (<code>M2: MUX 2:1 ×8</code>):</strong> Driven by <code>ena[i]</code>: when <code>ena[i] = 1</code>, <code>M2[i]</code> forwards <code>wea[i] = wr_mask</code> to bank <code>i</code>; otherwise <code>M2[i]</code> outputs <code>8'h00</code>.</li>
+</ul>
+
+<h4>b) Port B Read Path (<code>B1–B2</code>) &amp; Balanced 2-Stage MUX (<code>S1A, S1B → S2</code>)</h4>
+<ul>
+  <li><strong><code>B1</code> (Bit-Slice <code>rd_addr[11:3]</code>) &amp; <code>B2</code> (<code>AND3 ×8</code>):</strong> Drives independent <code>addrb = rd_addr[11:3]</code>. For each bank <code>i</code>, when <code>rd_valid = 1</code>, <code>rd_way_en[i] = 1</code>, and <code>way_sleep[i] = 0</code>, <code>B2</code> asserts <code>enb[i] = 1</code>; otherwise <code>enb[i] = 0</code>, running 100% concurrently with Port A.</li>
+  <li><strong><code>S1A</code> (<code>M3: 4:1</code>), <code>S1B</code> (<code>M4: 4:1</code>) → <code>S2</code> (<code>M5: 2:1</code>):</strong> Stage 1 uses <code>rd_way_sel[1:0]</code> to select within Ways 0..3 and Ways 4..7 in parallel; Stage 2 uses <code>rd_way_sel[2]</code> (<code>0 → S1A</code>, <code>1 → S1B</code>) to drive <code>s1_bram_mux_data[63:0]</code>.</li>
+</ul>
+
+<h4>c) Hazard Bypass (<code>H1–H5</code>, <code>FF_H</code>) &amp; 1-Way Bank Internals (<code>U3–U6en</code>, <code>FF1/FF2</code>)</h4>
+<ul>
+  <li><strong><code>H1</code> (<code>CMP 9b ==</code>), <code>H2</code> (<code>BIT-SEL</code>), <code>H3</code> (<code>AND4</code>):</strong> <code>H1</code> asserts <code>addr_eq = 1</code> iff <code>wr_ram_addr == rd_ram_addr</code>; <code>H2</code> asserts <code>way_hit = 1</code> iff <code>rd_way_en[wr_way] == 1</code>; <code>H3</code> asserts <code>haz_en = 1</code> iff <code>wr_valid</code>, <code>rd_valid</code>, <code>addr_eq</code>, <code>way_hit</code>, and <code>!way_sleep[wr_way]</code> are all <code>1</code>; otherwise <code>haz_en = 0</code>.</li>
+  <li><strong><code>FF_H</code> (<code>1 + 75 = 76 FFs</code>):</strong> 1 resettable <code>haz_vld_q</code> FF captures <code>haz_en</code> every rising clock edge, while 75 parallel payload FFs (<code>haz_way_q</code> 3b + <code>haz_mask_q</code> 8b + <code>haz_data_q</code> 64b) share hardware clock-enable <code>EN = haz_en</code>: when <code>haz_en = 1</code> they latch write data/metadata into S1, otherwise they hold silently with zero switching.</li>
+  <li><strong><code>H4</code> (S1 Qualify) &amp; <code>H5</code> (<code>M6: 8× Byte MUX 2:1</code>):</strong> In S1, when <code>haz_vld_q = 1</code> and <code>haz_way_q == rd_way_sel</code>, byte lane <code>b</code> asserts <code>haz_sel[b] = haz_mask_q[b]</code>: if <code>1</code>, <code>M6</code> outputs the newly written byte from <code>FF_H</code>; if <code>0</code>, <code>M6</code> outputs the <code>READ_FIRST</code> byte from <code>s1_bram_mux_data</code>.</li>
+  <li><strong>Inside <code>mem_model_sdp / xilinx_sdp_ram_sleep</code>:</strong> <code>U4n</code> drives <code>sdp_wr_en = wr_en &amp;&amp; !sleep</code> and <code>U5n</code> drives <code>sdp_rd_en = rd_en &amp;&amp; !sleep</code> concurrently into <code>xpm_memory_sdpram</code> (<code>FF1</code> registers the 64-bit output with <code>LAT=1</code>). In simulation, <code>U6en = wr_en | rd_en</code> combined with 2-bit wakeup counter <code>FF2 (sleep_wake_cnt_q)</code> calls <code>$fatal</code> if either port toggles while sleeping or within 2 clocks after <code>sleep 1→0</code>.</li>
+</ul>
+</div>
   </div>
 </section>
 

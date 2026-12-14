@@ -107,22 +107,90 @@
 
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/fsm_nb.v</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>Tách lệnh ra hai cổng SDP:</strong> Trong kiến trúc sau Phase 1, đầu ra đọc chậm <code>fsm_rd_launch</code> nối thẳng sang Port-B Read Arbiter, còn đầu ra ghi trúng chậm <code>cpu_write_hit</code> nối sang Port-A Write Arbiter — loại bỏ xung đột giữa ghi nền và đọc chậm.</li>
-      <li><strong>Chống deadlock khi nền đang xả Refill:</strong> Tách rời tín hiệu phát đọc chậm <code>fsm_rd_launch</code> khỏi <code>fsm_valid</code> giúp bộ nạp nền Ping-Pong luôn thoát được khi <code>custom_tag_array</code> bận xử lý eviction.</li>
-    </ul>
-    </div>
+<h3>2.1. Cơ sở lý thuyết kiến trúc: Máy trạng thái Đường chậm và Kỷ luật tách Port-A/B chống Deadlock</h3>
+<p>
+  Mặc dù 90–99% các truy cập trúng (hit) thông thường hoàn tất ngay trên làn nhanh 1 chu kỳ S0→S1, một bộ nhớ đệm không chặn vẫn cần một máy trạng thái điều khiển gọn nhẹ — <strong><code>fsm_nb</code> (Non-Blocking Slow-Path Sequencer)</strong> — để điều phối chính xác các tình huống không thể hoàn tất tức thì: lệnh bị trượt (Cache Miss cần cấp phát khe trong <code>tl_mshr</code>), lệnh trúng chậm sau khi giải quyết hazard/AMO, hoặc lệnh bị giữ lại khi đường nhanh đang bận.
+</p>
+<p>
+  Hai nguyên tắc thiết kế quan trọng giúp <code>fsm_nb</code> vận hành sạch với chỉ <code>~123 LUTs / 104 FFs</code> mà tuyệt đối không deadlock là: (1) <strong>Tách rời đầu ra theo đúng hai cổng Free-SDP</strong> của kiến trúc hiện tại — lệnh đọc chậm <code>fsm_rd_launch</code> đi thẳng vào <em>Port-B Read Arbiter</em>, còn lệnh ghi trúng chậm <code>cpu_write_hit</code> đi thẳng vào <em>Port-A Write Arbiter</em>; và (2) <strong>Tách tín hiệu phát đọc <code>fsm_rd_launch</code> khỏi trạng thái bận chung <code>fsm_valid</code> (Anti-Deadlock Bug B Fix)</strong>, đảm bảo khi <code>custom_tag_array</code> tạm dừng chờ eviction thì đường xả nền Ping-Pong Refill vẫn luôn được cấp quyền ghi Port A để giải phóng toàn hệ thống.
+</p>
+
+<h3>2.2. Bảng quy cách cổng giao tiếp chính</h3>
+<table class="spec-table">
+  <thead><tr><th>Tín hiệu</th><th>Độ rộng</th><th>Chiều</th><th>Chức năng chính</th></tr></thead>
+  <tbody>
+    <tr><td><code>slow_req_valid</code></td><td>1b + req</td><td>IN</td><td>Bàn giao yêu cầu từ pha S1 sang đường chậm khi không thể kết thúc trên Fast-Path.</td></tr>
+    <tr><td><code>tag_hit / tag_miss</code>, <code>mshr_full</code></td><td>1b, 1b, 1b</td><td>IN</td><td>Kết quả tra thẻ từ <code>custom_tag_array</code> và trạng thái đầy/trùng dòng từ <code>tl_mshr</code>.</td></tr>
+    <tr><td><code>fsm_rd_launch</code></td><td>1b</td><td>OUT</td><td>Xung phát đọc dữ liệu đường chậm (tách riêng khỏi <code>fsm_valid</code>) đưa sang <strong>Port-B Read Arbiter</strong>.</td></tr>
+    <tr><td><code>cpu_write_hit</code></td><td>1b</td><td>OUT</td><td>Xung ghi trúng đường chậm đưa sang <strong>Port-A Write Arbiter</strong> (chạy độc lập với đường đọc Port B).</td></tr>
+    <tr><td><code>mshr_alloc_valid</code>, <code>hit_out_valid</code></td><td>1b, 1b</td><td>OUT</td><td>Yêu cầu cấp phát khe <code>tl_mshr</code> khi miss, hoặc trả phản hồi trúng chậm sang <strong>3-Way Response Arbiter</strong>.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Giải thích tường minh 4 Trạng thái cốt lõi &amp; Điều kiện chuyển mạch</h3>
+<ul>
+  <li><strong><code>STATE_IDLE</code>:</strong> Trạng thái chờ mặc định (giữ <code>fsm_rd_launch = 0</code>, <code>cpu_write_hit = 0</code>, <code>mshr_alloc_valid = 0</code>). Khi <code>slow_req_valid</code> tích cực (<code>= 1</code>), chốt toàn bộ ngữ cảnh yêu cầu (địa chỉ, tag, dữ liệu ghi, mặt nạ byte, lệnh đọc/ghi) vào <em>Slow-Path Entry Latch</em> và chuyển sang <code>STATE_TAG_CHECK</code> ở cạnh lên tiếp theo; ngược lại giữ nguyên <code>STATE_IDLE</code>.</li>
+  <li><strong><code>STATE_TAG_CHECK</code>:</strong> Đọc kết quả từ <code>custom_tag_array</code> và kiểm tra CAM của <code>tl_mshr</code>. Nếu <code>tag_hit = 1</code> và không xung đột MSHR trùng dòng → chuyển sang <code>STATE_HIT_EXEC</code>; ngược lại nếu <code>tag_miss = 1</code> (hoặc trùng dòng đang bay trong MSHR) → chuyển sang <code>STATE_MSHR_ALLOC</code>.</li>
+  <li><strong><code>STATE_HIT_EXEC</code>:</strong> Nếu lệnh là Đọc (<code>rw = 0</code>), bật xung <code>fsm_rd_launch = 1</code> gửi sang <strong>Port-B Read Arbiter</strong> và sau 1 chu kỳ độ trễ BRAM bật <code>hit_out_valid = 1</code> trả dữ liệu ra <code>P1</code> của 3-Way Response Arbiter rồi quay về <code>STATE_IDLE</code>. Ngược lại nếu lệnh là Ghi (<code>rw = 1</code>), bật <code>cpu_write_hit = 1</code> gửi sang <strong>Port-A Write Arbiter</strong> (cập nhật BRAM và dựng cờ bẩn) rồi quay về <code>STATE_IDLE</code>.</li>
+  <li><strong><code>STATE_MSHR_ALLOC</code>:</strong> Kiểm tra trạng thái <code>mshr_full</code>: khi <code>mshr_full = 0</code> (còn khe trống trong 8 MSHR), bật <code>mshr_alloc_valid = 1</code> để cấp phát Primary Miss hoặc nối Coalesced Miss vào <code>tl_mshr</code>, sau đó lập tức quay về <code>STATE_IDLE</code> để nhả đường ống cho lệnh kế tiếp; ngược lại khi <code>mshr_full = 1</code>, giữ trạng thái chờ tới khi một khe MSHR hoàn tất refill và giải phóng.</li>
+</ul>
+
+
+<h3>2.4. Phân tích trường hợp biên, Nguyên tắc chống Deadlock (Bug B Fix) và Vai trò trong Đường ống</h3>
+<p>
+  Dù <code>fsm_nb</code> chỉ có 4 trạng thái cốt lõi và chiếm diện tích cực gọn (khoảng <code>123 LUTs / 104 FFs</code>), thiết kế đúng mối liên hệ giữa <code>fsm_nb</code> với <code>cache_controller_nb</code>, <code>custom_tag_array</code> và <code>tl_mshr</code> đóng vai trò sống còn để giữ tốc độ cao và tránh treo hệ thống trên các workload tải nặng:
+</p>
+<ul>
+  <li><strong>Giải thích nguyên lý Anti-Deadlock (Tách <code>fsm_rd_launch</code> khỏi <code>fsm_valid</code>):</strong> Trong các thiết kế không chặn đơn giản, nếu bộ điều khiển khóa đường nạp nền (<em>background refill drain</em>) mỗi khi <code>fsm_valid = 1</code>, sẽ xảy ra vòng chờ chết khi <code>fsm_nb</code> đang giữ một miss cần cấp phát MSHR (<code>mshr_full = 1</code>), trong khi MSHR lại chỉ được giải phóng sau khi bộ đệm Ping-Pong xả xong 8 beat Refill vào <code>data_array</code>. Việc tách tín hiệu phát đọc <code>fsm_rd_launch</code> (chỉ bật đúng 1 chu kỳ khi thực sự cần Port B) khỏi cờ trạng thái <code>fsm_valid</code>, kết hợp với việc Port-A Write Arbiter hoạt động hoàn toàn độc lập với Port-B Read Arbiter trong kiến trúc Free-SDP hiện tại, đã triệt tiêu vĩnh viễn kịch bản khóa chết này.</li>
+  <li><strong>Phối hợp nhịp nhàng với Fast-Path S0→S1:</strong> Khi <code>fsm_nb</code> ở <code>STATE_IDLE</code>, toàn bộ lệnh Load/Store Hit thông thường chạy thẳng qua Fast-Path 1 chu kỳ mà không làm bận FSM. Chỉ khi gặp Cache Miss, lệnh nguyên tử AMO hoặc truy cập chậm đặc biệt thì yêu cầu mới chuyển vào <em>Slow-Path Entry Latch</em>; và ngay sau khi cấp phát xong khe vào <code>tl_mshr</code> (1 chu kỳ tại <code>STATE_MSHR_ALLOC</code>), <code>fsm_nb</code> lập tức quay về <code>STATE_IDLE</code> để tiếp nhận lệnh tiếp theo (Hit-under-Miss / Miss-under-Miss).</li>
+  <li><strong>Kiểm chứng:</strong> Mọi nhánh chuyển trạng thái của <code>fsm_nb</code> — bao gồm trạng thái đầy cả 8 MSHR, chuyển đổi liên tiếp giữa Slow Read (Port B), Slow Write (Port A) và MSHR Alloc — đã được xác thực sạch qua 31/31 unit test và 10/10 benchmark thực tế trên FPGA ở xung nhịp 50 MHz.</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong>Split SDP Command Outputs:</strong> Routes <code>fsm_rd_launch</code> directly to the Port-B Read Arbiter and <code>cpu_write_hit</code> to the Port-A Write Arbiter, eliminating slow-read vs background-write stalls.</li>
-      <li><strong>Anti-Deadlock Decoupling:</strong> Separates <code>fsm_rd_launch</code> from <code>fsm_valid</code> so background Ping-Pong refill draining always makes forward progress.</li>
-    </ul>
-    </div>
+<h3>2.1. Architectural Theory: Slow-Path Sequencer and Split-Port Deadlock Freedom</h3>
+<p>
+  Although 90–99% of common hits retire directly on the 1-cycle S0→S1 fast path, a non-blocking cache requires a compact control state machine—<strong><code>fsm_nb</code> (Slow-Path Hit/Miss Sequencer)</strong>—to orchestrate requests that cannot complete immediately: cache misses requiring <code>tl_mshr</code> allocation, slow-path hits following AMO/hazard serialization, or deferred requests.
+</p>
+<p>
+  Two structural invariants keep <code>fsm_nb</code> ultra-lean (<code>~123 LUTs / 104 FFs</code>) and strictly deadlock-free: (1) <strong>split dual-port command routing</strong> matching the Free-SDP architecture—slow reads assert <code>fsm_rd_launch</code> into the <em>Port-B Read Arbiter</em> while slow writes assert <code>cpu_write_hit</code> into the <em>Port-A Write Arbiter</em>; and (2) <strong>decoupling <code>fsm_rd_launch</code> from <code>fsm_valid</code> (Bug B Anti-Deadlock Fix)</strong>, guaranteeing that background Ping-Pong refill drains can always commit through Port A even if <code>custom_tag_array</code> temporarily pauses on an eviction.
+</p>
+
+<h3>2.2. Port Specification Table</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal</th><th>Width</th><th>Dir</th><th>Primary Role</th></tr></thead>
+  <tbody>
+    <tr><td><code>slow_req_valid</code></td><td>1b + req</td><td>IN</td><td>Handoff strobe from S1 whenever a request falls off the 1-cycle fast path.</td></tr>
+    <tr><td><code>tag_hit / tag_miss</code>, <code>mshr_full</code></td><td>1b, 1b, 1b</td><td>IN</td><td>Tag comparison status from <code>custom_tag_array</code> and capacity/match flags from <code>tl_mshr</code>.</td></tr>
+    <tr><td><code>fsm_rd_launch</code></td><td>1b</td><td>OUT</td><td>Decoupled slow-path read launch routed to the <strong>Port-B Read Arbiter</strong>.</td></tr>
+    <tr><td><code>cpu_write_hit</code></td><td>1b</td><td>OUT</td><td>Slow-path write hit command routed to the <strong>Port-A Write Arbiter</strong> (parallel to Port B).</td></tr>
+    <tr><td><code>mshr_alloc_valid</code>, <code>hit_out_valid</code></td><td>1b, 1b</td><td>OUT</td><td>Triggers <code>tl_mshr</code> allocation on miss, or returns slow-hit data to the <strong>3-Way Response Arbiter</strong>.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Explicit 4-State Walkthrough &amp; Transition Conditions</h3>
+<ul>
+  <li><strong><code>STATE_IDLE</code>:</strong> Default quiescent state (<code>fsm_rd_launch = 0</code>, <code>cpu_write_hit = 0</code>, <code>mshr_alloc_valid = 0</code>). When <code>slow_req_valid = 1</code>, captures address, tag, write data, mask, and opcode into the <em>Slow-Path Entry Latch</em> and transitions to <code>STATE_TAG_CHECK</code>; otherwise remains in <code>STATE_IDLE</code>.</li>
+  <li><strong><code>STATE_TAG_CHECK</code>:</strong> Evaluates <code>custom_tag_array</code> lookup alongside <code>tl_mshr</code> CAM status. When <code>tag_hit = 1</code> with no active MSHR line conflict, advances to <code>STATE_HIT_EXEC</code>; otherwise when <code>tag_miss = 1</code> (or matching an in-flight MSHR line), advances to <code>STATE_MSHR_ALLOC</code>.</li>
+  <li><strong><code>STATE_HIT_EXEC</code>:</strong> If the latched request is a Load (<code>rw = 0</code>), asserts <code>fsm_rd_launch = 1</code> to the <strong>Port-B Read Arbiter</strong> and after the 1-cycle BRAM read asserts <code>hit_out_valid = 1</code> to <code>P1</code> of the 3-Way Response Arbiter before returning to <code>STATE_IDLE</code>. If the request is a Store (<code>rw = 1</code>), asserts <code>cpu_write_hit = 1</code> to the <strong>Port-A Write Arbiter</strong> and returns to <code>STATE_IDLE</code>.</li>
+  <li><strong><code>STATE_MSHR_ALLOC</code>:</strong> Checks <code>mshr_full</code>: when <code>mshr_full = 0</code>, asserts <code>mshr_alloc_valid = 1</code> to allocate a primary or coalesced MSHR slot and returns immediately to <code>STATE_IDLE</code>; when <code>mshr_full = 1</code>, holds safely until a completing refill frees an MSHR slot.</li>
+</ul>
+
+
+<h3>2.4. Corner-Case Analysis, Anti-Deadlock Principle (Bug B Fix), and Pipeline Integration</h3>
+<p>
+  Although <code>fsm_nb</code> contains only four core states and occupies a tiny area footprint (~<code>123 LUTs / 104 FFs</code>), its precise decoupling from background refill traffic is essential for deadlock freedom under heavy memory pressure:
+</p>
+<ul>
+  <li><strong>Why Decoupling <code>fsm_rd_launch</code> from <code>fsm_valid</code> Prevents Deadlock (Bug B Fix):</strong> If background refill draining were gated by <code>fsm_valid = 1</code>, an unrecoverable circular wait would occur whenever <code>fsm_nb</code> holds a miss at <code>STATE_MSHR_ALLOC</code> waiting on <code>mshr_full = 1</code> while the MSHR can only free a slot after the Ping-Pong buffer drains 8 refill beats into <code>data_array</code>. Separating the single-cycle read pulse <code>fsm_rd_launch</code> (routed to Port-B Read Arbiter) from <code>fsm_valid</code>, combined with an independent Port-A Write Arbiter in the Free-SDP architecture, eliminates this deadlock permanently.</li>
+  <li><strong>Zero Interference with the 1-Cycle Fast Path:</strong> While <code>fsm_nb</code> sits in <code>STATE_IDLE</code>, common load/store hits retire directly in S1 with zero slow-path overhead. Whenever a miss enters the <em>Slow-Path Entry Latch</em>, <code>fsm_nb</code> allocates into <code>tl_mshr</code> in 1 cycle at <code>STATE_MSHR_ALLOC</code> and immediately returns to <code>STATE_IDLE</code> to sustain Hit-under-Miss and Miss-under-Miss concurrency.</li>
+  <li><strong>Verification Sign-Off:</strong> Full MSHR saturation, interleaved Port-B slow reads, Port-A slow writes, and concurrent background refill drains are verified across all 31/31 unit tests and 10/10 real FPGA benchmarks at 50 MHz.</li>
+</ul>
+</div>
   </div>
 </section>
 

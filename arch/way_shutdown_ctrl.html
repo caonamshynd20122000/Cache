@@ -213,28 +213,108 @@
 </section>
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/way_shutdown_ctrl.sv</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>Chốt 1 — ATD Decay <code>&gt;&gt; 1</code> (10-bit):</strong> Cuối mỗi epoch 256 truy cập, <code>atd_sampled_cnt</code> và <code>atd_stack_hits[0..7]</code> được chia đôi bằng dịch phải 1 bit thay vì xóa 0, bảo toàn lịch sử working set dài hạn qua các vòng lặp lồng nhau.</li>
-      <li><strong>Chốt 2 — <code>srrip_active</code> Lock-8-Ways &amp; Fast-Wakeup:</strong> Khi <code>custom_tag_array</code> báo <code>srrip_active=1</code>, lập tức ưu tiên cao nhất đặt <code>target_mask = 8'hFF</code> và đánh thức ngay lập tức không đợi hết epoch.</li>
-      <li><strong>Chốt 3 — Miss-Rate Guard (<code>&gt; 6/256</code>) &amp; Fast-Wakeup Miss-Spike:</strong> Hủy quyết định giảm way nếu số miss trong epoch vượt quá <code>6/256</code> (<code>&gt; 2.34%</code>); đồng thời nếu cửa sổ nhanh 64 truy cập ghi nhận <code>&gt;= 6</code> miss khi đang có way ngủ, đánh thức ngay +2 way.</li>
-      <li><strong>Chốt 4 — Tắt cặp chẵn liên tiếp từ trên xuống (<code>7→2</code>) &amp; 0 Dirty Flush:</strong> Quét từ Way 7 đi xuống Way 2: gặp way đầu tiên đang chứa dòng bẩn (<code>way_has_dirty</code>), MSHR (<code>pend_ways_mask</code>) hoặc <code>nb_evict_buf</code> thì dừng ngay (cấm tạo lỗ giữa các way để bảo toàn phân bố <code>NMRU-Guard</code>) và chỉ tắt theo cặp chẵn <code>{{7,6}}</code>, <code>{{5,4}}</code>, <code>{{3,2}}</code> (số way bật luôn thuộc <code>{{2,4,6,8}}</code>).</li>
-      <li><strong>Chốt 5 — Kỷ luật UG573 2 chu kỳ:</strong> Phát <code>way_inv_pulse</code> 1 chu kỳ trước khi bật <code>SLEEP</code>; khi đánh thức, đếm lùi <code>wakeup_cnt_q: 2 → 1 → 0</code> đảm bảo cả <code>wr_en</code> và <code>rd_en</code> bằng 0 suốt 2 chu kỳ.</li>
-    </ul>
-    </div>
+<h3>3.1. Cơ sở lý thuyết kiến trúc: Sampled-Set ATD (Decay &gt;&gt; 1), Tắt động Way không Dirty Flush và 5 Chốt bảo vệ</h3>
+<p>
+  Khối <code>way_shutdown_ctrl</code> triển khai cơ chế tiết kiệm năng lượng động cấp vi kiến trúc bằng cách điều chỉnh số lượng way bật của L1 D-Cache theo nhu cầu tập dữ liệu làm việc (<em>working set</em>) thực tế của từng pha chương trình, đồng thời nối trực tiếp tín hiệu điều khiển vào chân ngủ phần cứng <strong><code>SLEEP</code></strong> của 6/8 khối nhớ cứng <code>RAMB36E2</code> (Ways <code>2..7</code>; luôn giữ cố định Ways <code>0..1</code> hoạt động để đảm bảo dung lượng tối thiểu 8 KiB không bao giờ sập).
+</p>
+<p>
+  Thay vì theo dõi toàn bộ 64 set (tốn nhiều diện tích LUTRAM), bộ điều khiển áp dụng nguyên lý <strong>Lấy mẫu tập hợp (Sampled-Set Auxiliary Tag Directory — ATD <code>16 × 8</code>)</strong>: chỉ chọn 1/4 số set có <code>req_set[1:0] == 2'b00</code> và duy trì ngăn xếp <strong>True LRU 8 bậc</strong>. Mỗi khi một truy cập trúng bậc <code>d ∈ {0..7}</code> trong ngăn xếp LRU của ATD, bộ đếm <code>atd_stack_hits[d]</code> tăng thêm 1. Theo định lý bao hàm của ngăn xếp LRU (<em>Stack Property</em>), tổng cộng dồn <code>cum_d(k-1) = Σ<sub>d=0..k-1</sub> atd_stack_hits[d]</code> dự đoán chính xác số hit mà bộ nhớ đệm sẽ đạt được nếu chỉ mở <code>k</code> way (<code>k ∈ {2, 4, 6, 8}</code>) mà hoàn toàn không làm xáo trộn mảng cache chính.
+</p>
+<p>
+  Một bài học thực tế rút ra khi chạy benchmark lớn <code>mm_large</code> trên FPGA là nếu xóa cứng các bộ đếm ATD về <code>0</code> sau mỗi epoch 256 truy cập hoặc cho phép tắt lẻ từng way (tạo lỗ trong <code>active_way_mask</code>), hệ thống sẽ quên mất working set dài hạn và phá vỡ phân bố thay thế của <code>NMRU-Guard</code>. Vì vậy phiên bản chính thức đã tích hợp trọn vẹn <strong>suy giảm lũy thừa <code>&gt;&gt; 1</code> (10-bit)</strong> cùng <strong>5 chốt bảo vệ phần cứng</strong>, giúp giữ <strong><code>0</code> dirty flush</strong> và <strong><code>0%</code> tụt hiệu năng trên mọi bài lớn</strong> trong khi vẫn ngủ trung bình tới <code>5.71/8</code> bank BRAM trên nhóm 7 bài nhỏ.
+</p>
+
+<h3>3.2. Bảng quy cách cổng giao tiếp</h3>
+<table class="spec-table">
+  <thead><tr><th>Tín hiệu</th><th>Độ rộng</th><th>Chiều</th><th>Chức năng chính</th></tr></thead>
+  <tbody>
+    <tr><td><code>req_addr</code>, <code>req_valid</code></td><td>32b, 1b</td><td>IN</td><td>Địa chỉ &amp; xung truy cập L1D để lấy mẫu ATD (khi <code>req_set[1:0]==0</code>) và đếm Epoch 256.</td></tr>
+    <tr><td><code>srrip_active</code>, <code>miss_event</code></td><td>1b, 1b</td><td>IN</td><td>Cờ pha Stride-8 SRRIP từ <code>custom_tag_array</code> và xung 1 chu kỳ mỗi khi phát sinh Primary Miss.</td></tr>
+    <tr><td><code>way_has_dirty</code>, <code>pend_ways_mask</code>, <code>nb_evict_way</code></td><td>8b, 8b, 8b</td><td>IN</td><td>Ba mặt nạ khóa an toàn: cấm tắt way đang giữ dòng bẩn, MSHR đang chờ hoặc nạn nhân đang xả.</td></tr>
+    <tr><td><code>way_sleep[7:2]</code></td><td>6b</td><td>OUT</td><td>Đấu trực tiếp vào chân vật lý <code>RAMB36E2.SLEEP</code> của Ways <code>2..7</code> (Ways <code>0..1</code> luôn bằng <code>0</code>).</td></tr>
+    <tr><td><code>active_way_mask[7:0]</code>, <code>way_inv_pulse[7:0]</code></td><td>8b, 8b</td><td>OUT</td><td>Mặt nạ way đang sẵn sàng (cấp cho Tag/NMRU/Data) và xung 1 chu kỳ xóa <code>valid_reg</code> trước khi ngủ.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. Giải thích tường minh 5 Chốt bảo vệ &amp; Logic chuyển trạng thái FSM</h3>
+<ul>
+  <li><strong>Chốt 1 — ATD 10-bit Decay <code>&gt;&gt; 1</code> tại biên Epoch 256:</strong> Khi <code>epoch_eval_q = 1</code> (sau mỗi 256 truy cập L1D), thay vì gán về 0, mạch cập nhật <code>atd_sampled_cnt &lt;= (atd_sampled_cnt &gt;&gt; 1) + atd_is_sampled</code> và <code>atd_stack_hits[d] &lt;= (atd_stack_hits[d] &gt;&gt; 1) + hit_d</code> (dùng thanh ghi 10-bit để giá trị hội tụ tối đa <code>&lt;= 512</code> không bao giờ tràn). Ngưỡng giữ hit biên dùng phép dịch bit 0-DSP: <code>target_hits = total_atd_hits - (total_atd_hits &gt;&gt; 6)</code> (~<code>98.44%</code>; nếu <code>total &lt; 64</code> thì yêu cầu giữ trọn <code>100%</code>).</li>
+  <li><strong>Chốt 2 — <code>srrip_active</code> Khóa 8 Way &amp; Đánh thức tức thì (Fast-Wakeup):</strong> Trong mạch tính <code>eval_target_mask</code>, <code>srrip_active</code> có ưu tiên cao nhất: khi <code>srrip_active = 1</code>, lập tức ép <code>eval_target_mask = 8'hFF</code>. Thậm chí <em>không đợi hết epoch 256</em>, nếu <code>srrip_active = 1</code> và đang có way ngủ (<code>|way_sleep_q == 1</code>), FSM lập tức hạ <code>way_sleep_q &lt;= 8'd0</code>, đặt <code>target_mask_q &lt;= 8'hFF</code> và nạp bộ đếm đánh thức <code>wakeup_cnt_q &lt;= 2'd2</code>.</li>
+  <li><strong>Chốt 3 — Miss-Rate Shutdown Guard (<code>&gt; 6/256</code>) &amp; Fast-Wakeup Miss-Spike:</strong> Đếm <code>epoch_miss_cnt</code> mỗi lần <code>miss_event = 1</code>. Tại biên epoch, nếu <code>eval_target_mask</code> đề xuất tắt thêm way NHƯNG <code>!is_streaming &amp;&amp; (epoch_miss_cnt &gt; 9'd6)</code> (tỷ lệ miss &gt; <code>2.34%</code>), mạch <strong>hủy lệnh tắt way</strong> và giữ nguyên <code>active_way_mask_q</code>. Đồng thời, bộ theo dõi cửa sổ nhanh 64 truy cập nếu thấy <code>fast_miss_cnt &gt;= 6</code> khi đang có way ngủ sẽ đánh thức ngay +2 way (hoặc lên thẳng 8 way). Nếu phát hiện truy cập streaming thuần (tỷ lệ trúng ATD &lt; 5%), trần way đặt ở <code>6 ways (8'h3F)</code> để vừa tiết kiệm 2 BRAM vừa giữ 0% suy giảm trên <code>vvadd_large</code>.</li>
+  <li><strong>Chốt 4 — Tắt cặp chẵn liên tiếp từ trên xuống (<code>7 → 6 → 5 → 4 → 3 → 2</code>) &amp; 0 Dirty Flush:</strong> Tính mặt nạ ứng viên sạch <code>way_shut_ok = (~target_mask_q) &amp; active_way_mask_q &amp; ~way_has_dirty &amp; ~pend_ways_mask &amp; ~nb_evict_way</code>. Mạch quét từ bit 7 đi xuống bit 2: nếu way <code>k</code> đang ngủ thì bỏ qua; nếu gặp way <code>k</code> chưa thể tắt (do bẩn hoặc bận MSHR), lập tức dựng cờ <code>blocked_above = 1</code> dừng quét cho mọi way phía dưới — cấm tạo lỗ giữa các way. Chỉ cho phép tắt trọn từng cặp chẵn <code>{7,6}</code>, <code>{5,4}</code>, <code>{3,2}</code> nên số way bật luôn thuộc <code>{2, 4, 6, 8}</code> và tuyệt đối <strong>0 dirty flush</strong>.</li>
+  <li><strong>Chốt 5 — Cửa sổ đánh thức 2 chu kỳ UG573:</strong> Khi tắt way, phát xung 1 chu kỳ <code>way_inv_pulse[w] = 1</code> (xóa cột <code>valid_reg</code>) ở chu kỳ T, sau đó mới kéo <code>way_sleep_q[w] = 1</code> ở T+1. Khi đánh thức (<code>way_sleep_q: 1 → 0</code>), giữ <code>active_way_mask[w] = 0</code> (khóa cứng cả <code>wr_en</code> và <code>rd_en</code>) trong lúc <code>wakeup_cnt_q</code> đếm lùi <code>2 → 1 → 0</code>; chỉ khi <code>wakeup_cnt_q == 2'd0</code> mới mở <code>active_way_mask[w] = 1</code>.</li>
+</ul>
+
+<h3>3.4. Hiệu quả công suất &amp; năng lượng</h3>
+<p>
+  Cơ chế tắt động Way đưa trung bình <code>4.41/8</code> bank BRAM (và tới <code>5.71/8</code> bank trên 7 bài nhỏ) vào trạng thái <code>SLEEP</code> với <code>0</code> dirty flush, giúp tiết kiệm <strong><code>21.19%–27.91%</code> công suất L1D FPGA</strong> (dự phóng <strong><code>42.61%–55.76%</code> leakage ở 22nm CACTI 7.0</strong>) và cải thiện <strong>EDP đạt <code>+34.56%</code> (10 bài) đến <code>+38.47%</code> (7 bài nhỏ)</strong> so với Baseline.
+</p>
+
+
+<h3>3.5. Phân tích trường hợp biên, Bài học từ <code>mm_large</code> và Kiểm chứng (Test 31)</h3>
+<p>
+  <code>way_shutdown_ctrl</code> là ví dụ điển hình cho thấy sự khác biệt giữa mô phỏng kiến trúc lý tưởng và triển khai RTL thực tế trên FPGA. Ở đợt thử nghiệm đầu tiên trước khi hoàn thiện 5 chốt bảo vệ, nhóm 7 bài nhỏ đã đạt mức tiết kiệm năng lượng tối ưu với sai lệch chu kỳ chỉ <code>+0.01%</code>, nhưng trên bài toán nhân ma trận lớn <code>mm_large</code>, hai lỗ hổng thiết kế đã làm số miss vọt lên và chu kỳ tăng mạnh:
+</p>
+<ul>
+  <li><strong>Khắc phục triệt để lỗ hổng Hard-Reset ATD &amp; Lỗ trống trong <code>active_way_mask</code>:</strong> Khi xóa trắng bộ đếm ATD về <code>0</code> mỗi 256 truy cập, một vòng lặp trong của <code>mm_large</code> vừa kết thúc làm ATD tưởng nhầm working set chỉ cần 2–4 way rồi đóng bớt way đúng lúc vòng lặp ngoài quay lại. Việc đổi sang <strong>10-bit <code>decay &gt;&gt; 1</code></strong>, bổ sung khóa tức thì <strong><code>srrip_active → 8'hFF</code></strong>, thêm chốt <strong><code>epoch_miss_cnt &gt; 6</code></strong> và ép tắt <strong>cặp chẵn liên tiếp từ trên xuống (<code>7→2</code>)</strong> đã triệt tiêu 100% hiện tượng thrashing đó: trên FPGA thật, <code>mm_large</code> quay đầu chạy nhanh hơn Baseline <strong><code>-7.65%</code></strong> (<code>2,644,308</code> chu kỳ, giảm xuống còn <code>22,151</code> miss).</li>
+  <li><strong>Bất biến điện áp phần cứng Xilinx UG573 (<code>RAMB36E2.SLEEP</code>):</strong> Trên silicon FPGA UltraScale+, khi chân <code>SLEEP</code> kéo lên <code>1</code>, mạch cảm biến bitline của <code>RAMB36E2</code> ngắt nguồn để giảm ~75% công suất rò tĩnh. Theo UG573, khi hạ <code>SLEEP</code> từ <code>1 → 0</code>, tuyệt đối không được bật <code>ena</code> hoặc <code>enb</code> trong suốt <strong>2 cạnh lên xung nhịp liên tiếp</strong>. Cơ chế giữ <code>active_way_mask[w] = 0</code> trong khi <code>wakeup_cnt_q</code> đếm <code>2 → 1 → 0</code>, kết hợp assertion kiểm tra <code>wr_en | rd_en</code> ở tầng <code>xilinx_sdp_ram_sleep</code>, bảo đảm 0 vi phạm điện áp trong mọi pha chạy.</li>
+  <li><strong>Kiểm chứng (Test 31) &amp; Tài nguyên PPA:</strong> <strong>Test 31</strong> kiểm tra đồng thời khóa <code>srrip_active</code>, chặn lỗ khi Way 7 bẩn / Ways 4–6 sạch, cửa sổ đánh thức 2 chu kỳ UG573 và bất biến <code>0 dirty flush</code>. Tổng chi phí phần cứng của toàn khối điều khiển chỉ khoảng <code>~400 LUTs / 276 FFs</code> (rất nhỏ so với lợi ích cắt <code>21.19%–27.91%</code> công suất L1D FPGA và nâng <strong>EDP lên <code>+34.56%–+38.47%</code></strong>).</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong>Guard 1 — 10-bit ATD <code>&gt;&gt; 1</code> Decay:</strong> Halves <code>atd_sampled_cnt</code> and <code>atd_stack_hits[0..7]</code> at each 256-access epoch instead of clearing to 0, preserving long-term working-set memory across nested loops.</li>
-      <li><strong>Guard 2 — Instant <code>srrip_active</code> 8-Way Lock:</strong> Highest-priority override that wakes and locks all 8 ways immediately upon strided matrix detection without waiting for epoch rollover.</li>
-      <li><strong>Guard 3 — Miss-Rate Halt (<code>&gt; 6/256</code>) &amp; Fast-Wakeup:</strong> Vetoes way shutdown when epoch misses exceed <code>6/256</code> and immediately wakes +2 ways if <code>&gt;= 6</code> misses occur within a 64-access window.</li>
-      <li><strong>Guard 4 — Contiguous Top-Down Even-Pair Shutdown (<code>7→2</code>) &amp; 0 Dirty Flush:</strong> Scans downwards from Way 7 to Way 2, halting at the first way blocked by dirty lines, MSHRs, or <code>nb_evict_buf</code> so no holes ever form in <code>active_way_mask</code> (always <code>{{2, 4, 6, 8}}</code> ways).</li>
-      <li><strong>Guard 5 — Strict UG573 2-Cycle Wakeup:</strong> Pulses <code>way_inv_pulse</code> before asserting <code>SLEEP</code>, and holds both Port-A and Port-B enables deasserted for 2 full clocks via <code>wakeup_cnt_q</code> on wakeup.</li>
-    </ul>
-    </div>
+<h3>3.1. Architectural Theory: Sampled-Set ATD (Decay &gt;&gt; 1), Zero-Dirty-Flush Shutdown, and Five Hardware Guards</h3>
+<p>
+  <code>way_shutdown_ctrl</code> implements microarchitectural dynamic energy management by scaling the active associativity of the L1 D-Cache to match each program phase's real working set, directly driving hardware <strong><code>SLEEP</code></strong> pins on 6/8 <code>RAMB36E2</code> banks (Ways <code>2..7</code>, while keeping Ways <code>0..1</code> always awake for a guaranteed 8 KiB floor).
+</p>
+<p>
+  Rather than duplicating tags for all 64 sets, it uses a <strong><code>16 × 8</code> Sampled-Set Auxiliary Tag Directory (ATD)</strong> sampling 1/4 of sets (<code>req_set[1:0] == 2'b00</code>) with an 8-level <strong>True LRU stack</strong>. By the LRU inclusion (<em>stack</em>) property, cumulative stack-hit sums <code>cum_d(k-1) = Σ<sub>d=0..k-1</sub> atd_stack_hits[d]</code> accurately predict the hit count of a <code>k</code>-way cache (<code>k ∈ {2, 4, 6, 8}</code>) without perturbing main cache execution.
+</p>
+<p>
+  Real FPGA testing on <code>mm_large</code> proved that hard-resetting ATD counters every 256 accesses or allowing non-contiguous way shutdowns (leaving holes in <code>active_way_mask</code>) erases long-term working-set history and skews <code>NMRU-Guard</code> replacement. The official controller therefore pairs <strong>10-bit exponential <code>&gt;&gt; 1</code> decay</strong> with <strong>five hardware safety guards</strong>, delivering <strong><code>0</code> dirty flushes</strong> and <strong><code>0%</code> large-workload regression</strong> while sleeping up to <code>5.71/8</code> BRAM banks on small benchmarks.
+</p>
+
+<h3>3.2. Port Specification Table</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal</th><th>Width</th><th>Dir</th><th>Primary Role</th></tr></thead>
+  <tbody>
+    <tr><td><code>req_addr</code>, <code>req_valid</code></td><td>32b, 1b</td><td>IN</td><td>L1D access strobe and address driving ATD sampling (<code>set[1:0]==0</code>) and Epoch-256 counter.</td></tr>
+    <tr><td><code>srrip_active</code>, <code>miss_event</code></td><td>1b, 1b</td><td>IN</td><td>Stride-8 SRRIP flag from <code>custom_tag_array</code> and 1-cycle pulse per new primary L1D miss.</td></tr>
+    <tr><td><code>way_has_dirty</code>, <code>pend_ways_mask</code>, <code>nb_evict_way</code></td><td>8b, 8b, 8b</td><td>IN</td><td>Safety masks barring shutdown on any way holding dirty lines, pending MSHRs, or evict victims.</td></tr>
+    <tr><td><code>way_sleep[7:2]</code></td><td>6b</td><td>OUT</td><td>Wired directly to physical <code>RAMB36E2.SLEEP</code> pins on Ways <code>2..7</code> (Ways <code>0..1</code> tied <code>0</code>).</td></tr>
+    <tr><td><code>active_way_mask[7:0]</code>, <code>way_inv_pulse[7:0]</code></td><td>8b, 8b</td><td>OUT</td><td>Awake-way mask (for Tag/NMRU/Data) and 1-cycle pre-sleep valid-column clear pulse.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. Explicit Walkthrough of the Five Safety Guards &amp; FSM Transitions</h3>
+<ul>
+  <li><strong>Guard 1 — 10-bit ATD <code>&gt;&gt; 1</code> Decay Every Epoch (256 Accesses):</strong> At <code>epoch_eval_q = 1</code>, <code>atd_sampled_cnt</code> and <code>atd_stack_hits[0..7]</code> right-shift by 1 bit rather than resetting to 0 (converging <code>&lt;= 512</code> with zero overflow). Marginal hit threshold uses shift-only arithmetic: <code>target_hits = total_atd_hits - (total_atd_hits &gt;&gt; 6)</code> (~<code>98.44%</code>, or <code>100%</code> when <code>total &lt; 64</code>).</li>
+  <li><strong>Guard 2 — Instant <code>srrip_active</code> 8-Way Lock &amp; Fast-Wakeup:</strong> Highest-priority override: when <code>srrip_active = 1</code>, <code>eval_target_mask</code> locks to <code>8'hFF</code>. Even mid-epoch, if <code>srrip_active = 1</code> while any way sleeps (<code>|way_sleep_q == 1</code>), the FSM immediately clears <code>way_sleep_q &lt;= 8'd0</code> and loads <code>wakeup_cnt_q &lt;= 2'd2</code>.</li>
+  <li><strong>Guard 3 — Miss-Rate Halt (<code>&gt; 6/256</code>) &amp; Fast-Wakeup Miss-Spike:</strong> Tracks <code>epoch_miss_cnt</code> on every <code>miss_event</code>; if an epoch proposes shrinking ways while <code>!is_streaming &amp;&amp; (epoch_miss_cnt &gt; 6)</code>, shutdown is vetoed. A fast 64-access monitor wakes +2 ways immediately if <code>fast_miss_cnt &gt;= 6</code> while ways sleep. Pure streaming workloads cap at <code>6 ways (8'h3F)</code> so <code>vvadd_large</code> suffers zero penalty while saving 2 BRAMs.</li>
+  <li><strong>Guard 4 — Contiguous Top-Down Even-Pair Shutdown (<code>7 → 2</code>) &amp; Zero Dirty Flushes:</strong> Forms <code>way_shut_ok = (~target_mask_q) &amp; active_way_mask_q &amp; ~way_has_dirty &amp; ~pend_ways_mask &amp; ~nb_evict_way</code> and scans downwards from Way 7 to Way 2, halting immediately upon hitting the first blocked active way (setting <code>blocked_above = 1</code>). Only complete even pairs (<code>{7,6}</code>, <code>{5,4}</code>, <code>{3,2}</code>) may sleep, keeping active ways strictly in <code>{2, 4, 6, 8}</code> with <code>0</code> holes and <code>0</code> dirty flushes.</li>
+  <li><strong>Guard 5 — UG573 2-Cycle Wakeup Discipline:</strong> Asserts <code>way_inv_pulse</code> for 1 cycle before raising <code>SLEEP</code>; on wakeup (<code>SLEEP 1→0</code>), holds <code>active_way_mask[w] = 0</code> (blocking both <code>wr_en</code> and <code>rd_en</code>) until <code>wakeup_cnt_q</code> counts <code>2 → 1 → 0</code>.</li>
+</ul>
+
+<h3>3.4. Energy &amp; EDP Gains</h3>
+<p>
+  Sleeping an average of <code>4.41/8</code> BRAM banks across all 10 benchmarks (<code>5.71/8</code> on the 7 small benchmarks) with <code>0</code> dirty flushes saves <strong><code>21.19%–27.91%</code> FPGA L1D power</strong> (<strong><code>42.61%–55.76%</code> projected 22nm leakage via CACTI 7.0</strong>) and improves <strong>FPGA EDP by <code>+34.56%</code> to <code>+38.47%</code></strong> over Baseline.
+</p>
+
+
+<h3>3.5. Corner-Case Lessons from <code>mm_large</code>, UG573 Electrical Discipline, and Verification (Test 31)</h3>
+<p>
+  <code>way_shutdown_ctrl</code> demonstrates why closing the loop on real FPGA benchmarks is indispensable. While early prototypes already saved power on the 7 small benchmarks with <code>+0.01%</code> cycle delta, real hardware execution on <code>mm_large</code> exposed two subtle hazards that the five official guards eliminated completely:
+</p>
+<ul>
+  <li><strong>Eliminating ATD Amnesia &amp; Way-Mask Holes:</strong> Hard-resetting ATD counters every 256 accesses caused inner-loop phase transitions in <code>mm_large</code> to forget outer-loop reuse and prematurely shut down ways, while non-contiguous dirty-blocked shutdowns created holes in <code>active_way_mask</code> that broke <code>NMRU-Guard</code>. Upgrading to <strong>10-bit <code>decay &gt;&gt; 1</code></strong>, adding instant <strong><code>srrip_active → 8'hFF</code></strong> lock/wakeup, enforcing the <strong><code>epoch_miss_cnt &gt; 6</code></strong> shutdown veto, and restricting shutdown to <strong>contiguous top-down even pairs (<code>7→2</code>)</strong> completely eliminated thrashing—turning <code>mm_large</code> into a <strong><code>-7.65%</code> win over Baseline</strong> (<code>2,644,308</code> cycles, <code>22,151</code> misses).</li>
+  <li><strong>Xilinx UG573 <code>RAMB36E2.SLEEP</code> Electrical Timing:</strong> Raising <code>SLEEP = 1</code> powers down BRAM bitline sense circuitry to cut ~75% of static bank leakage. Per UG573, deasserting <code>SLEEP 1 → 0</code> requires keeping both <code>ena</code> and <code>enb</code> deasserted across <strong>two consecutive rising clock edges</strong>. Holding <code>active_way_mask[w] = 0</code> while <code>wakeup_cnt_q</code> counts <code>2 → 1 → 0</code>—cross-checked by the dual-port <code>wr_en | rd_en</code> assertion in <code>xilinx_sdp_ram_sleep</code>—guarantees 100% electrical compliance.</li>
+  <li><strong>Verification (Test 31) &amp; Area Overhead:</strong> <strong>Test 31</strong> validates instant SRRIP wakeup, contiguous top-down hole prevention (Way 7 dirty blocking Ways 4–6), 2-cycle UG573 timing, and zero dirty flushes. The entire controller uses only ~<code>400 LUTs / 276 FFs</code> while cutting FPGA L1D power by <code>21.19%–27.91%</code> and lifting <strong>EDP by <code>+34.56%–+38.47%</code></strong> over Baseline.</li>
+</ul>
+</div>
   </div>
 </section>
 

@@ -124,24 +124,88 @@
 
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/l1_dcache_wrapper.sv</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>Đường ống S0→S1 &amp; <code>tag_meta_tbl</code>:</strong> Tại S0 (<code>s0_fire</code>), chốt địa chỉ/tag/cmd/size/signed vào <code>FF_S1</code> đồng thời ghi 12-bit định dạng <code>{{addr[2:0], size, signed, is_sc}}</code> vào <code>tag_meta_tbl[tag]</code>. Khi CWF hoặc MSHR trả dữ liệu sớm theo đúng <code>out_source</code> (tag), bộ định dạng tra lại <code>tag_meta_tbl</code> ngay lập tức mà không cần đổi giao thức CPU.</li>
-      <li><strong>Tái sử dụng <code>s1_wdata_hold_q</code> cho AMO ALU:</strong> Giảm 64 FFs bằng cách dùng chung thanh ghi dữ liệu ghi để giữ giá trị kết quả mới sau pha đọc AMO (<code>AMO_WAIT_RD → AMO_WRITE</code>).</li>
-      <li><strong>Sub-Word Formatter &amp; S2 Response MUX:</strong> Trích chính xác byte/halfword/word, mở rộng dấu/không dấu và ghép phản hồi Fast-Path S1 (1 chu kỳ) với phản hồi Slow-Path / CWF / MSHR ra <code>io_cpu_resp</code>.</li>
-    </ul>
-    </div>
+<h3>2.1. Cơ sở lý thuyết kiến trúc: Cầu nối HellaCache (Rocket S0/S1/S2) và Tương thích trong suốt với CWF</h3>
+<p>
+  <code>l1_dcache_wrapper</code> là lớp giao diện ngoài cùng ánh xạ 1:1 chuẩn chân tín hiệu <strong>HellaCache</strong> của lõi RISC-V 64-bit Rocket sang hệ thống <code>cache_system_tl_top</code> bên trong. Giao thức HellaCache hoạt động theo đường ống 3 pha chặt chẽ: tại <strong>S0</strong> lõi CPU gửi lệnh và địa chỉ ảo/vật lý (<code>io_cpu_req</code>); tại <strong>S1</strong> CPU mới cung cấp dữ liệu ghi <code>io_cpu_s1_data</code> (trễ 1 chu kỳ so với địa chỉ) đồng thời có quyền hủy lệnh (<code>s1_kill</code>) nếu xảy ra ngoại lệ dịch địa chỉ TLB hoặc rẽ nhánh sai; sang <strong>S2</strong> CPU nhận phản hồi <code>io_cpu_resp</code> (có thể trả ngay sau 1 chu kỳ cho fast hit, hoặc trả lệch thứ tự qua mã định danh <code>tag</code> cho cache miss / CWF).
+</p>
+<p>
+  Để giữ tối giản diện tích Flip-Flop và đảm bảo tương thích tuyệt đối khi Phase 1 bật tính năng trả sớm <strong>Critical-Word-First (CWF)</strong>, <code>l1_dcache_wrapper</code> sử dụng ba tối ưu phần cứng tinh gọn: (1) lưu toàn bộ thông tin định dạng sub-word vào bảng <strong><code>tag_meta_tbl</code> (128×12-bit Distributed LUTRAM)</strong> lập chỉ mục trực tiếp theo <code>io_cpu_req_bits_tag</code> — nhờ vậy bất kỳ phản hồi CWF hay MSHR nào quay về theo đúng <code>out_source</code> đều tự động tra được độ rộng byte/dấu mà không phải thay đổi giao thức CPU; (2) <strong>tái sử dụng thanh ghi <code>s1_wdata_hold_q</code></strong> để giữ kết quả tính toán của bộ AMO ALU 64-bit dùng chung (tiết kiệm 64 FFs); và (3) tích hợp sẵn đường bypass MMIO uncached cùng máy trạng thái Flush cho lệnh <code>FENCE.I</code>.
+</p>
+
+<h3>2.2. Bảng quy cách cổng giao tiếp chính</h3>
+<table class="spec-table">
+  <thead><tr><th>Nhóm tín hiệu</th><th>Độ rộng</th><th>Chiều</th><th>Chức năng chính</th></tr></thead>
+  <tbody>
+    <tr><td><code>io_cpu_req</code> (S0)</td><td>addr/tag/cmd/size/sgn</td><td>IN</td><td>Kênh yêu cầu S0 từ Rocket LSU kèm tín hiệu <code>req_ready</code> (backpressure).</td></tr>
+    <tr><td><code>io_cpu_s1_data</code> / <code>s1_kill</code></td><td>64b + 8b mask + 1b</td><td>IN</td><td>Dữ liệu ghi pha S1 và cờ hủy lệnh S1 từ lõi Rocket.</td></tr>
+    <tr><td><code>io_cpu_resp</code> (S2)</td><td>vld/tag/data/replay</td><td>OUT</td><td>Phản hồi dữ liệu đã định dạng sub-word &amp; mở rộng dấu trả về Rocket WB stage.</td></tr>
+    <tr><td><code>to/from cache_system</code></td><td>req / resp / fast_hit</td><td>IO</td><td>Cổng nối vào <code>u_cache_impl (cache_system_tl_top)</code> cho cả Fast-Path S1 lẫn Slow-Path/CWF.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Giải thích tường minh từng khối Thanh ghi, LUTRAM, AMO ALU và Định dạng ngõ ra</h3>
+<ul>
+  <li><strong>Khối <code>FF_S1</code> (S0 → S1 Pipeline FFs) &amp; <code>tag_meta_tbl</code>:</strong> Tại cạnh lên <code>clk</code> khi <code>s0_fire = 1</code>, các thanh ghi <code>s1_addr_q</code>, <code>s1_tag_q</code>, <code>s1_cmd_q</code>, <code>s1_size_q</code>, <code>s1_signed_q</code>, <code>s1_is_cached_q</code> chốt toàn bộ ngữ cảnh yêu cầu sang S1; đồng thời ghi 12-bit <code>{s0_paddr[2:0], size, signed, (cmd==M_XSC)}</code> vào bảng LUTRAM <code>tag_meta_tbl[io_cpu_req_bits_tag]</code>. Khi <code>s1_valid_q = 1</code> nhưng lệnh chưa retire và chưa chốt dữ liệu (<code>!s1_data_latched_q</code>), thanh ghi giữ <code>s1_wdata_hold_q</code> và <code>s1_wmask_hold_q</code> lưu dữ liệu S1 từ CPU.</li>
+  <li><strong>Khối Shared 64-bit AMO ALU:</strong> Phục vụ toàn bộ tập lệnh nguyên tử RISC-V <code>A</code> (<code>AMOSWAP/ADD/XOR/AND/OR/MIN/MAX/MINU/MAXU</code>) qua chuỗi trạng thái <code>AMO_IDLE → AMO_WAIT_RD → AMO_WRITE</code>. Khi ở trạng thái <code>AMO_WAIT_RD</code> và <code>cache_resp_valid = 1</code>, ALU tính giá trị mới <code>shared_amo_new</code>, lưu dữ liệu cũ vào <code>amo_old_dword_q</code> (để trả về CPU) và <strong>tái sử dụng chính <code>s1_wdata_hold_q &lt;= shared_amo_new</code></strong> để ghi ngược lại cache.</li>
+  <li><strong>Khối MMIO / Flush FSM:</strong> Khi <code>s1_is_cached_q = 0</code> (truy cập vùng thanh ghi ngoại vi/UART/CLINT không cache), điều hướng yêu cầu đi thẳng qua đường uncached bypass mà không cấp phát dòng vào L1; khi nhận lệnh <code>FENCE.I</code>, FSM lặp qua toàn bộ tập/way để xả sạch các dòng bẩn trước khi trả hoàn tất.</li>
+  <li><strong>Khối Sub-Word Formatter &amp; S2 Fast/Slow Resp MUX:</strong> Khi xảy ra Fast Hit ở S1 (<code>s1_fast_hit_fire &amp;&amp; !s1_early_store_ack</code>), chốt ngay kết quả sang <code>s2_hit_resp_*_q</code> để trả về CPU ở chu kỳ S2; ngược lại khi có phản hồi từ Slow-Path / CWF / MSHR (<code>cache_resp_valid = 1</code>), tra lại <code>tag_meta_tbl[cache_resp_tag]</code>, dịch phải theo <code>addr[2:0]</code>, cắt đúng 8/16/32/64-bit và mở rộng dấu (nếu <code>signed = 1</code>) hoặc mở rộng 0 (nếu <code>signed = 0</code>) trước khi đẩy ra <code>io_cpu_resp</code>.</li>
+</ul>
+
+
+<h3>2.4. Phân tích trường hợp biên Pipeline S0/S1/S2, Giao thức Kill/Replay và Đánh giá PPA</h3>
+<p>
+  Là cầu nối trực tiếp giữa lõi thực thi RISC-V 64-bit Rocket và hệ thống cache không chặn phía sau, <code>l1_dcache_wrapper</code> phải đảm bảo tương thích tuyệt đối với mọi hành vi suy đoán (<em>speculative execution</em>) của CPU mà không để lọt bất kỳ dữ liệu sai hay rò rỉ tag nào:
+</p>
+<ul>
+  <li><strong>Xử lý hủy lệnh suy đoán ở S1 (<code>s1_kill = 1</code>):</strong> Trong đường ống Rocket, lõi CPU phát yêu cầu địa chỉ ở S0 trước khi hoàn tất kiểm tra ngoại lệ TLB hoặc nhánh nhảy. Nếu ở chu kỳ S1 tín hiệu <code>s1_kill</code> tích cực (<code>= 1</code>), <code>l1_dcache_wrapper</code> lập tức chặn không cho lệnh đó kích hoạt Fast Hit response, không nạp vào Store Buffer và không bàn giao sang Slow-Path/MSHR, bảo đảm trạng thái bộ nhớ đệm không bị ô nhiễm bởi lệnh sai nhánh.</li>
+  <li><strong>Tương thích hoàn hảo giữa Fast-Path 1 chu kỳ và CWF/MSHR Out-of-Order:</strong> Nhờ bảng LUTRAM <code>tag_meta_tbl[128×12b]</code> lưu tách biệt thông tin định dạng <code>{addr[2:0], size, signed, is_sc}</code> theo đúng mã <code>tag</code> của CPU (tối đa 128 tag), bất kể dữ liệu quay về từ đường nhanh S1 sau 1 chu kỳ hay quay về sớm qua đường <strong>Critical-Word-First (CWF)</strong> từ Channel D sau 10–15 chu kỳ, khối <em>Sub-Word Formatter</em> đều giải mã chính xác từng lệnh <code>LB/LBU/LH/LHU/LW/LWU/LD</code> và trả cờ thành công/thất bại chuẩn cho <code>LR/SC</code>.</li>
+  <li><strong>Hiệu quả tài nguyên &amp; Kiểm chứng:</strong> Toàn bộ lớp bọc <code>l1_dcache_wrapper</code> chỉ tiêu tốn vỏn vẹn <code>~75 LUTs</code> (59 Logic + 16 LUTRAM) và <code>282 FFs</code> nhờ tối ưu bỏ async reset trên các thanh ghi dữ liệu/payload và tái sử dụng <code>s1_wdata_hold_q</code> cho bộ AMO ALU 64-bit. Lớp bọc này giúp toàn bộ hệ thống chạy khớp chính xác tuyệt đối <strong><code>2,831,908</code> chỉ lệnh</strong> so với Rocket Baseline trên cả 10 benchmark FPGA (`10/10 PASS`).</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong>S0→S1 Pipeline &amp; <code>tag_meta_tbl</code>:</strong> On <code>s0_fire</code>, latches request fields into <code>FF_S1</code> and records 12-bit formatting metadata into <code>tag_meta_tbl[tag]</code> (LUTRAM), enabling early CWF responses to format cleanly with zero CPU-interface changes.</li>
-      <li><strong>Shared 64-bit AMO ALU:</strong> Reuses <code>s1_wdata_hold_q</code> to store the computed atomic result after <code>AMO_WAIT_RD</code>, saving 64 FFs.</li>
-      <li><strong>Sub-Word Formatter &amp; S2 MUX:</strong> Performs byte/half/word extraction, sign/zero extension, and arbitrates 1-cycle fast hits with CWF/MSHR responses onto <code>io_cpu_resp</code>.</li>
-    </ul>
-    </div>
+<h3>2.1. Architectural Theory: Rocket HellaCache Bridge (S0/S1/S2) and Transparent CWF Compatibility</h3>
+<p>
+  <code>l1_dcache_wrapper</code> is the outermost integration layer mapping the 64-bit Rocket CPU's <strong>HellaCache</strong> interface 1:1 onto <code>cache_system_tl_top</code>. HellaCache follows a strict 3-stage pipeline: at <strong>S0</strong> the core issues request command and address (<code>io_cpu_req</code>); at <strong>S1</strong> the core supplies store data <code>io_cpu_s1_data</code> one cycle later and may cancel the access via <code>s1_kill</code> on TLB faults or branch mispredictions; at <strong>S2</strong> the core receives <code>io_cpu_resp</code> (either 1 cycle after S0 for fast hits, or out-of-order by request <code>tag</code> for misses and CWF returns).
+</p>
+<p>
+  To minimize flip-flop count while supporting Phase 1's <strong>Critical-Word-First (CWF)</strong> early responses transparently, <code>l1_dcache_wrapper</code> relies on three lean hardware techniques: (1) storing sub-word formatting metadata in <strong><code>tag_meta_tbl</code> (128×12-bit Distributed LUTRAM)</strong> indexed by <code>io_cpu_req_bits_tag</code>, so any early CWF or MSHR response keyed by <code>out_source</code> formats automatically with zero CPU protocol changes; (2) <strong>reusing <code>s1_wdata_hold_q</code></strong> to hold the computed 64-bit AMO result (saving 64 FFs); and (3) integrating uncached MMIO bypass and <code>FENCE.I</code> flush sequencing.
+</p>
+
+<h3>2.2. Port Specification Table</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal Group</th><th>Width</th><th>Dir</th><th>Primary Role</th></tr></thead>
+  <tbody>
+    <tr><td><code>io_cpu_req</code> (S0)</td><td>addr/tag/cmd/size/sgn</td><td>IN</td><td>S0 request channel from Rocket LSU with <code>req_ready</code> backpressure.</td></tr>
+    <tr><td><code>io_cpu_s1_data</code> / <code>s1_kill</code></td><td>64b + 8b mask + 1b</td><td>IN</td><td>S1 store data/mask and speculative kill flag from the Rocket core.</td></tr>
+    <tr><td><code>io_cpu_resp</code> (S2)</td><td>vld/tag/data/replay</td><td>OUT</td><td>Formatted sub-word/sign-extended load response or store/SC ack to Rocket WB.</td></tr>
+    <tr><td><code>to/from cache_system</code></td><td>req / resp / fast_hit</td><td>IO</td><td>Internal connection to <code>u_cache_impl (cache_system_tl_top)</code> for fast-path and CWF/slow paths.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Explicit Register, LUTRAM, AMO ALU, and Formatter Walkthrough</h3>
+<ul>
+  <li><strong><code>FF_S1</code> Pipeline Registers &amp; <code>tag_meta_tbl</code>:</strong> On every rising edge where <code>s0_fire = 1</code>, <code>s1_addr_q</code>, <code>s1_tag_q</code>, <code>s1_cmd_q</code>, <code>s1_size_q</code>, <code>s1_signed_q</code>, and <code>s1_is_cached_q</code> advance into S1 while writing 12 bits <code>{s0_paddr[2:0], size, signed, (cmd==M_XSC)}</code> into <code>tag_meta_tbl[tag]</code>. When an unretired S1 request has not yet captured store data (<code>!s1_data_latched_q</code>), <code>s1_wdata_hold_q</code> and <code>s1_wmask_hold_q</code> latch S1 store payload.</li>
+  <li><strong>Shared 64-bit AMO ALU:</strong> Executes all RISC-V <code>A</code>-extension atomics (<code>SWAP/ADD/XOR/AND/OR/MIN/MAX</code>) via <code>AMO_IDLE → AMO_WAIT_RD → AMO_WRITE</code>. When <code>amo_state == AMO_WAIT_RD</code> and <code>cache_resp_valid = 1</code>, it saves the old doubleword in <code>amo_old_dword_q</code> and reuses <code>s1_wdata_hold_q &lt;= shared_amo_new</code> for the writeback phase.</li>
+  <li><strong>MMIO Bypass &amp; Flush FSM:</strong> When <code>s1_is_cached_q = 0</code>, requests bypass cache allocation directly to uncached TileLink transactions; on <code>FENCE.I</code>, the Flush FSM sweeps all sets/ways to write back dirty lines before retiring.</li>
+  <li><strong>Sub-Word Formatter &amp; S2 Response MUX:</strong> Fast S1 hits (<code>s1_fast_hit_fire &amp;&amp; !s1_early_store_ack</code>) register into <code>s2_hit_resp_*_q</code> for 1-cycle S2 delivery; slow-path, CWF, and MSHR returns look up <code>tag_meta_tbl[resp_tag]</code>, right-shift by <code>addr[2:0]</code>, extract 8/16/32/64-bit slices, apply sign- or zero-extension, and drive <code>io_cpu_resp</code>.</li>
+</ul>
+
+
+<h3>2.4. Speculative S0/S1/S2 Corner Cases, CWF Tag Compatibility, and PPA Summary</h3>
+<p>
+  Serving as the direct hardware boundary between the RV64GC Rocket core and the non-blocking cache subsystem, <code>l1_dcache_wrapper</code> cleanly handles all speculative CPU behaviors with zero data corruption or tag leaks:
+</p>
+<ul>
+  <li><strong>Speculative S1 Kill Handling (<code>s1_kill = 1</code>):</strong> Because Rocket issues physical/virtual addresses at S0 before completing TLB exception checks or branch resolution, asserting <code>s1_kill = 1</code> in S1 immediately suppresses fast-hit response generation, blocks Store Buffer insertion, and prevents Slow-Path/MSHR allocation—ensuring misspeculated instructions never pollute cache state.</li>
+  <li><strong>Seamless Compatibility Between 1-Cycle Fast Hits and Out-of-Order CWF Returns:</strong> Storing 12-bit formatting descriptors (<code>{addr[2:0], size, signed, is_sc}</code>) in Distributed LUTRAM <code>tag_meta_tbl[128×12b]</code> indexed by CPU tag ensures that both 1-cycle S1 fast hits and out-of-order <strong>Critical-Word-First (CWF)</strong> / MSHR returns extract exact <code>LB/LBU/LH/LHU/LW/LWU/LD</code> slices and encode <code>LR/SC</code> pass/fail flags without modifying a single line of Rocket core RTL.</li>
+  <li><strong>Resource Efficiency &amp; Functional Sign-Off:</strong> By omitting unnecessary async resets on wide payload flip-flops and reusing <code>s1_wdata_hold_q</code> for the shared 64-bit AMO ALU, <code>l1_dcache_wrapper</code> stays compact at roughly <code>~75 LUTs / 282 FFs</code> and retires the exact same <strong><code>2,831,908</code> instructions</strong> as the Rocket Baseline across all 10 FPGA benchmarks (<code>10/10 PASS</code>).</li>
+</ul>
+</div>
   </div>
 </section>
 

@@ -244,26 +244,104 @@
 </section>
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/cache_controller_nb.v</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>Port-A Write Arbiter (độc lập Port B):</strong> Xếp ưu tiên cứng <code>P0: Refill Commit</code> &gt; <code>P1: MSHR Store Replay</code> &gt; <code>P2: STB Drain</code>. Khi bất kỳ nguồn ghi nào tích cực, chỉ điều khiển các chân <code>wr_*</code> của <code>data_array</code> và không còn chặn <code>cpu_s0_rd_req</code>.</li>
-      <li><strong>Port-B Read Arbiter (chạy song song Port A):</strong> Xếp ưu tiên <code>P0: Snoop Data Read</code> &gt; <code>P1: NB Evict 8-Beat Read</code> &gt; <code>P2: CPU S0 Load / Slow-FSM Read</code>. Khi CPU S0 Load đến trong lúc Refill hoặc STB đang ghi trên Port A, cả hai cùng chạy song song 100%.</li>
-      <li><strong>Store Buffer 4 mục &amp; S1 Byte-Forwarding:</strong> Giữ thứ tự tuổi <code>age3..0</code>; tại chu kỳ S1, nếu địa chỉ đọc khớp bất kỳ mục hợp lệ nào trong STB chưa drain vào BRAM, từng byte tương ứng sẽ ghi đè lên ngõ ra Port B của <code>data_array</code>.</li>
-      <li><strong>Mạch CWF + 75-FF Skid &amp; 3-Way Response Arbiter:</strong> Khi <code>d_stream_valid=1</code>, <code>mshr_prim_is_ld[id]=1</code>, <code>d_stream_beat == mshr_prim_word[id]</code> và <code>!mshr_cwf_sent[id]</code>, dữ liệu trả thẳng vào <code>P0</code> của 3-Way Response Arbiter (<code>P0: CWF Live/Skid</code> &gt; <code>P1: Fast/Slow Hit</code> &gt; <code>P2: MSHR Replay</code>). Nếu <code>out_ready=0</code>, thanh ghi <code>FF_SKID</code> (1b valid + 64b data + 7b tag + 3b op = 75 FFs) giữ lại và xả ưu tiên cao nhất ở chu kỳ kế tiếp.</li>
-    </ul>
-    </div>
+<h3>3.1. Cơ sở lý thuyết kiến trúc: Tách trọng tài 2 cổng SDP, Store Forwarding và Critical-Word-First</h3>
+<p>
+  <code>cache_controller_nb</code> là trái tim điều phối toàn bộ hoạt động không chặn của L1 D-Cache, kết nối trực tiếp năm khối con gồm <code>custom_tag_array</code>, <code>data_array</code>, <code>tl_mshr</code>, <code>fsm_nb</code> và <code>way_shutdown_ctrl</code>. Trong một bộ nhớ đệm không chặn có đồng thời nhiều luồng dữ liệu chạy nền (nạp dòng Refill 8 beat từ L2, xả lệnh ghi từ Store Buffer, đọc 8 beat dòng nạn nhân bẩn vào <code>nb_evict_buf</code> và trả lời Snoop từ Channel B), nguyên nhân gây nghẽn pipeline nghiêm trọng nhất là <strong>xung đột cổng SRAM</strong> và <strong>độ trễ chờ đủ 8 beat khi cache miss</strong>.
+</p>
+<p>
+  Ở kiến trúc hiện tại, hai nút cổ chai đó được giải quyết tận gốc bằng ba cơ chế phần cứng phối hợp: (1) <strong>Tách đôi hoàn toàn bộ trọng tài truy cập <code>data_array</code></strong> thành <em>Port-A Write Arbiter</em> (chuyên ghi) và <em>Port-B Read Arbiter</em> (chuyên đọc) — gỡ bỏ hoàn toàn điều kiện chặn CPU S0 Load mỗi khi bộ đệm Refill đang xả 7 beat hoặc Store Buffer đang ghi xuống BRAM; (2) <strong>Hàng đợi ghi vòng tròn 4 mục (4-Entry Circular STB)</strong> kèm mạch <strong>Store-to-Load Forwarding theo thứ tự tuổi từng byte</strong> giúp mọi lệnh Store Hit hoàn tất tức thì không gây NACK CPU; và (3) <strong>Đường trả sớm Critical-Word-First (CWF) kèm thanh ghi Skid 75 FF</strong> cho phép lệnh Load bị miss nhận dữ liệu ngay tại beat tới hạn của Channel D thay vì chờ thêm 4–7 chu kỳ tới cuối dòng.
+</p>
+
+<h3>3.2. Bảng quy cách các giao diện trọng tâm của <code>cache_controller_nb</code></h3>
+<table class="spec-table">
+  <thead><tr><th>Nhóm tín hiệu</th><th>Độ rộng</th><th>Chiều</th><th>Vai trò &amp; Kết nối</th></tr></thead>
+  <tbody>
+    <tr><td><code>cpu_s0_rd_req</code>, <code>cpu_s1_data</code></td><td>ctrl + 64b</td><td>IN</td><td>Yêu cầu truy cập S0 từ <code>l1_dcache_wrapper</code> và dữ liệu ghi S1 (nạp vào STB).</td></tr>
+    <tr><td><code>refill_beats</code>, <code>d_stream_*</code></td><td>64b + id/beat</td><td>IN</td><td>8 beat <code>GrantData</code> từ <code>cache_system_tl_top</code> nạp Ping-Pong LUTRAM và rẽ nhánh live sang bộ dò CWF.</td></tr>
+    <tr><td><code>snoop_rd_req</code>, <code>nb_evict_rd_req</code></td><td>ctrl + addr</td><td>IN</td><td>Yêu cầu đọc 8 beat từ Channel B Snoop và từ bộ xả nạn nhân bẩn <code>custom_tag_array</code> (vào Port-B Arbiter).</td></tr>
+    <tr><td><code>d_array Port-A (wr_*)</code></td><td>wr_en/way/addr/data</td><td>OUT</td><td>Kênh ghi độc lập cấp trực tiếp sang Port A của <code>data_array</code> (không ảnh hưởng Port B).</td></tr>
+    <tr><td><code>d_array Port-B (rd_*)</code></td><td>rd_en/way_en/addr</td><td>OUT</td><td>Kênh đọc độc lập cấp trực tiếp sang Port B của <code>data_array</code> (chạy song song Port A).</td></tr>
+    <tr><td><code>cpu_resp_out</code></td><td>vld/tag/data/op</td><td>OUT</td><td>Đầu ra phản hồi hợp nhất từ 3-Way Response Arbiter về <code>l1_dcache_wrapper</code>.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. Giải thích tường minh từng khối phân xử, bộ đệm và điều kiện kích hoạt</h3>
+<ul>
+  <li><strong>Port-A Write Arbiter (Trọng tài ghi 3 nguồn — ưu tiên cố định):</strong> Kiểm tra lần lượt theo thứ tự <code>P0: Refill Commit (refill_drain_busy_q / return_valid)</code> &gt; <code>P1: MSHR Store Replay (mshr_deq_valid &amp;&amp; mshr_deq_rw)</code> &gt; <code>P2: Store Buffer Drain (!stb_empty)</code>. Khi <code>P0</code> tích cực (<code>= 1</code>), bộ trọng tài chọn địa chỉ/dữ liệu từ bộ đệm Ping-Pong và kéo <code>wr_all = 1</code> (ghi trọn 8 byte); ngược lại khi <code>P0 = 0</code> và <code>P1 = 1</code>, chọn dữ liệu Store Replay từ <code>tl_mshr</code> với <code>wr_all = 0</code>; ngược lại khi <code>P0 = P1 = 0</code> và <code>!stb_empty = 1</code>, xả mục đầu vòng (<code>stb_head</code>) của Store Buffer xuống <code>data_array</code> Port A. Khi cả ba nguồn bằng <code>0</code>, giữ <code>wr_valid = 0</code> để tắt hoàn toàn mạch ghi BRAM.</li>
+  <li><strong>Port-B Read Arbiter (Trọng tài đọc 3 nguồn — song song Port A):</strong> Kiểm tra theo thứ tự <code>P0: Snoop Data Read (snoop_data_rd_en)</code> &gt; <code>P1: NB Evict 8-Beat Read (nb_evict_rd_en)</code> &gt; <code>P2: CPU S0 Speculative Load / Slow-FSM Read (s0_lookup_valid || fsm_rd_launch)</code>. Khi <code>snoop_data_rd_en = 1</code> (ưu tiên cao nhất để chống deadlock Channel B), Port B cấp cho Snoop; khi <code>P0 = 0</code> và <code>nb_evict_rd_en = 1</code>, đọc lần lượt beat 0..7 vào <code>evict_buf_ram</code>; ngược lại khi <code>P0 = P1 = 0</code>, CPU S0 Load được cấp Port B ngay lập tức kể cả khi Port A đang bận Refill hoặc STB drain.</li>
+  <li><strong>4-Entry Circular Store Buffer &amp; S1 Byte-Forwarding:</strong> Bốn mục ghi quản lý bằng cặp con trỏ vòng <code>stb_head</code> / <code>stb_tail</code>. Tại chu kỳ S1 của mọi lệnh Load nhanh, mạch so sánh đồng thời địa chỉ word <code>s1_addr[31:3]</code> với cả 4 mục hợp lệ trong STB theo thứ tự từ cũ đến mới (<code>age0 → age3</code>). Tại mỗi làn byte <code>b ∈ {0..7}</code>, nếu có ít nhất một mục STB khớp địa chỉ và bật <code>stb_mask[b] = 1</code>, byte của mục <em>trẻ nhất</em> sẽ ghi đè trực tiếp lên dữ liệu đọc từ Port B của <code>data_array</code>; ngược lại nếu không khớp, giữ nguyên byte từ <code>data_array</code>.</li>
+  <li><strong>Bộ đệm Ping-Pong <code>2×(8×64b)</code> LUTRAM:</strong> Chia thành 2 bank độc lập (Bank 0 và Bank 1, tổng 16 từ 64-bit ánh xạ gọn vào LUTRAM). Khi Bank 0 đang đón các beat <code>GrantData</code> từ Channel D, Bank 1 có thể đồng thời xả nền sang Port A của <code>data_array</code> hoặc phục vụ dữ liệu Snoop, triệt tiêu thời gian chết giữa hai lần refill liên tiếp.</li>
+  <li><strong>CWF Early Detector, <code>FF_SKID</code> (75 FFs) và 3-Way Response Arbiter:</strong> Khi đồng thời <code>d_stream_valid = 1</code>, <code>mshr_prim_is_ld[d_stream_id] = 1</code>, <code>d_stream_beat == mshr_prim_word[d_stream_id]</code> và <code>mshr_cwf_sent[d_stream_id] = 0</code>, tín hiệu <code>cwf_match</code> tích cực (<code>= 1</code>) và lập tức gửi xung set <code>mshr_cwf_sent[d_stream_id] &lt;= 1'b1</code> sang <code>tl_mshr</code>. Nếu ngõ ra CPU sẵn sàng (<code>out_ready = 1</code>) và không tranh chấp, <code>d_stream_data</code> đi thẳng qua cửa <code>P0</code> của <strong>3-Way Response Arbiter</strong> (<code>P0: CWF Live/Skid</code> &gt; <code>P1: Fast/Slow Hit</code> &gt; <code>P2: MSHR Replay</code>); ngược lại khi <code>out_ready = 0</code>, <code>FF_SKID</code> (1b valid + 64b data + 7b source tag + 3b op = 75 FFs) chốt trọn gói CWF và tự động chiếm ưu tiên <code>P0</code> để xả ở chu kỳ kế tiếp mà không mất beat nào.</li>
+</ul>
+
+<h3>3.4. Đóng góp hiệu năng thực tế trên FPGA</h3>
+<p>
+  Sự kết hợp giữa tách trọng tài Port-A/Port-B và trả sớm CWF là hai động lực chính giúp tổng chu kỳ stall trên nhóm 7 bài nhỏ giảm mạnh <strong><code>-84.49%</code></strong> (<code>793 → 123</code> chu kỳ, <code>AMAT = 1.0007</code>) và bài toán băng thông lớn <code>vvadd_large</code> giảm tới <strong><code>-28.88%</code></strong> số chu kỳ (stall giảm <code>-36.75%</code> từ <code>48,568 → 30,718</code>) so với Baseline.
+</p>
+
+
+<h3>3.5. Phân tích trường hợp biên, Bất biến kiểm thử (Tests 26–28) và Cân bằng PPA</h3>
+<p>
+  Trong thực tế chạy workload hỗn hợp trên lõi Rocket 64-bit, khối <code>cache_controller_nb</code> phải xử lý đồng thời nhiều tình huống biên tinh vi mà nếu thiết kế không chặt sẽ gây sai dữ liệu hoặc khóa chết đường ống:
+</p>
+<ul>
+  <li><strong>Trường hợp biên 1 — CPU Load S0 trùng địa chỉ với Store đang nằm trong STB đồng thời trùng chu kỳ Refill ghi Port A:</strong> Nhờ tách đôi trọng tài, Refill vẫn ghi bình thường lên Port A của <code>data_array</code> trong khi CPU Load đọc Port B. Sang chu kỳ S1, nếu mục STB chưa kịp drain ra BRAM, tầng <em>S1 Byte-Forwarding</em> sẽ so sánh địa chỉ word <code>[31:3]</code> theo thứ tự tuổi <code>age0 → age3</code> và đè các byte mới nhất từ STB lên dữ liệu từ Port B. Nếu mục STB vừa mới drain vào BRAM ngay trong chu kỳ S0 trùng đúng way/từ với CPU Load, mạch <code>FF_H</code> bên trong <code>data_array</code> sẽ tự động hợp nhất từng byte — hai lớp chuyển tiếp (<code>STB Forwarding</code> và <code>FF_H Hazard Bypass</code>) nối tiếp liền mạch không bao giờ xuất hiện khoảng hở dữ liệu cũ (stale window).</li>
+  <li><strong>Trường hợp biên 2 — CWF trả sớm đúng chu kỳ CPU đang backpressure (<code>out_ready = 0</code>) hoặc trùng chu kỳ Fast-Path Hit:</strong> Khi <code>cwf_match = 1</code> nhưng cổng ra bị nghẽn, toàn bộ 75 bit gói CWF được chốt an toàn vào <code>FF_SKID</code> trong khi cờ <code>mshr_cwf_sent[id]</code> vẫn bật lên <code>1</code>. Ở chu kỳ kế tiếp, <code>FF_SKID</code> chiếm ưu tiên cao nhất <code>P0</code> của 3-Way Response Arbiter để xả ra CPU trước khi cho phép bất kỳ phản hồi <code>P1</code> hay <code>P2</code> nào chen ngang, đồng thời bảo đảm không bao giờ ghi đè gói CWF thứ hai khi <code>cwf_skid_vld_q = 1</code> bằng cơ chế backpressure ngược lên <code>mem_d_ready</code>.</li>
+  <li><strong>Kiểm chứng &amp; Đánh đổi PPA:</strong> Toàn bộ kịch bản đồng thời <code>Port-A || Port-B</code>, byte-forwarding STB, CWF Skid và ưu tiên Snoop đã vượt qua <strong>Tests 26–28</strong> trong bộ 31 unit test iverilog, 10/10 Verilator Full-SoC và 10/10 bài chạy thật trên FPGA 50 MHz. Chi phí phần cứng tăng thêm cho đường CWF Skid chỉ vỏn vẹn <strong><code>75 Flip-Flops</code></strong>, đổi lại giảm trực tiếp <code>4–7</code> chu kỳ cho mỗi primary load miss và là yếu tố then chốt đưa <code>vvadd_large</code> nhanh hơn Baseline tới <strong><code>-28.88%</code></strong>.</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong>Independent Port-A Write Arbiter:</strong> Fixed priority <code>P0: Refill Commit</code> &gt; <code>P1: MSHR Store Replay</code> &gt; <code>P2: STB Drain</code>, driving only <code>data_array</code> write ports without stalling CPU S0 loads.</li>
-      <li><strong>Independent Port-B Read Arbiter:</strong> Fixed priority <code>P0: Snoop Data Read</code> &gt; <code>P1: NB Evict 8-Beat Read</code> &gt; <code>P2: CPU S0 / Slow-FSM Read</code>, operating concurrently with Port A.</li>
-      <li><strong>4-Entry Circular STB &amp; S1 Byte Forwarding:</strong> Maintains age-ordered entries (<code>age3..0</code>) and overrides matching bytes on the S1 readout path so CPU loads never stall or NACK behind pending stores.</li>
-      <li><strong>CWF Early Return + 75-FF Skid &amp; 3-Way Response Arbiter:</strong> When <code>d_stream_valid</code> hits a primary load's critical word with <code>!mshr_cwf_sent[id]</code>, data routes directly to <code>P0</code> of the 3-Way Response Arbiter (<code>P0: CWF</code> &gt; <code>P1: Hit</code> &gt; <code>P2: MSHR Replay</code>); if backpressured, <code>FF_SKID</code> (75 FFs) buffers it for immediate next-cycle delivery.</li>
-    </ul>
-    </div>
+<h3>3.1. Architectural Theory: Split SDP Arbiters, Byte-Level STB Forwarding, and Critical-Word-First</h3>
+<p>
+  <code>cache_controller_nb</code> is the central non-blocking orchestrator tying together <code>custom_tag_array</code>, <code>data_array</code>, <code>tl_mshr</code>, <code>fsm_nb</code>, and <code>way_shutdown_ctrl</code>. In a lockup-free cache running multiple concurrent background flows—8-beat L2 refills, Store Buffer drains, 8-beat dirty victim reads into <code>nb_evict_buf</code>, and Channel B coherence snoops—the two dominant execution stalls are <strong>SRAM port contention</strong> and <strong>end-of-line miss waiting</strong>.
+</p>
+<p>
+  The current official architecture eliminates both bottlenecks via three coordinated mechanisms: (1) <strong>Completely decoupled Port-A Write and Port-B Read Arbiters</strong> driving the dual-port <code>data_array</code> so CPU S0 loads never stall behind 7-beat refill commits or Store Buffer drains; (2) a <strong>4-Entry Circular Store Buffer (STB)</strong> with <strong>age-ordered byte-wise Store-to-Load Forwarding</strong> preventing CPU NACKs on read-after-write hazards; and (3) a <strong>Critical-Word-First (CWF) Early Load Bypass backed by a 75-FF Skid Register</strong> returning the critical load word immediately as its beat arrives on Channel D, saving 4–7 cycles per miss.
+</p>
+
+<h3>3.2. Key Interface Specification</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal Group</th><th>Width</th><th>Dir</th><th>Role &amp; Connectivity</th></tr></thead>
+  <tbody>
+    <tr><td><code>cpu_s0_rd_req</code>, <code>cpu_s1_data</code></td><td>ctrl + 64b</td><td>IN</td><td>S0 requests from <code>l1_dcache_wrapper</code> and S1 store payloads enqueued into the STB.</td></tr>
+    <tr><td><code>refill_beats</code>, <code>d_stream_*</code></td><td>64b + id/beat</td><td>IN</td><td>8-beat <code>GrantData</code> from <code>cache_system_tl_top</code> filling Ping-Pong LUTRAM and tapping live into the CWF detector.</td></tr>
+    <tr><td><code>snoop_rd_req</code>, <code>nb_evict_rd_req</code></td><td>ctrl + addr</td><td>IN</td><td>8-beat read requests from Channel B Snoop and <code>custom_tag_array</code> dirty eviction into the Port-B Arbiter.</td></tr>
+    <tr><td><code>d_array Port-A (wr_*)</code></td><td>wr_en/way/addr/data</td><td>OUT</td><td>Dedicated write port into <code>data_array</code> Port A, fully independent of Port B.</td></tr>
+    <tr><td><code>d_array Port-B (rd_*)</code></td><td>rd_en/way_en/addr</td><td>OUT</td><td>Dedicated read port into <code>data_array</code> Port B, operating concurrently with Port A.</td></tr>
+    <tr><td><code>cpu_resp_out</code></td><td>vld/tag/data/op</td><td>OUT</td><td>Unified response bus from the 3-Way Response Arbiter back to <code>l1_dcache_wrapper</code>.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. Explicit Arbiter, Buffer, and Control Logic Walkthrough</h3>
+<ul>
+  <li><strong>Port-A Write Arbiter (3-Source Fixed Priority):</strong> Arbitrates strictly in order <code>P0: Refill Commit</code> &gt; <code>P1: MSHR Store Replay</code> &gt; <code>P2: STB Drain (!stb_empty)</code>. When <code>P0 = 1</code>, it writes 64-bit beats from Ping-Pong LUTRAM with <code>wr_all = 1</code>; when <code>P0 = 0</code> and <code>P1 = 1</code>, it commits a replayed store from <code>tl_mshr</code> with <code>wr_all = 0</code>; when <code>P0 = P1 = 0</code> and <code>!stb_empty = 1</code>, it drains <code>stb_head</code> to Port A; otherwise <code>wr_valid = 0</code> keeps write banks completely gated off.</li>
+  <li><strong>Port-B Read Arbiter (3-Source Fixed Priority, Parallel to Port A):</strong> Arbitrates in order <code>P0: Snoop Data Read</code> &gt; <code>P1: NB Evict 8-Beat Read</code> &gt; <code>P2: CPU S0 Load / Slow-FSM Read</code>. Snoop holds top priority for TileLink-C deadlock freedom; whenever <code>P0 = P1 = 0</code>, CPU S0 loads fire immediately even while Port A is actively draining refills or stores.</li>
+  <li><strong>4-Entry Circular STB &amp; S1 Byte-Forwarding:</strong> Managed by <code>stb_head</code>/<code>stb_tail</code>. During every fast load S1 stage, all 4 valid entries compare <code>[31:3]</code> against the load word address in age order (<code>age0 → age3</code>). For each byte lane <code>b ∈ {0..7}</code>, if any matching entry has <code>stb_mask[b] = 1</code>, the youngest matching byte overrides the Port-B readout; otherwise the <code>data_array</code> byte passes untouched.</li>
+  <li><strong>Ping-Pong <code>2×(8×64b)</code> LUTRAM Buffer:</strong> Two 8-word LUTRAM banks allow one bank to stream incoming Channel D beats while the alternate bank drains to Port A or supplies snoop data, eliminating inter-refill dead cycles.</li>
+  <li><strong>CWF Early Detector, <code>FF_SKID</code> (75 FFs), and 3-Way Response Arbiter:</strong> Whenever <code>d_stream_valid = 1</code>, <code>mshr_prim_is_ld[id] = 1</code>, <code>d_stream_beat == mshr_prim_word[id]</code>, and <code>mshr_cwf_sent[id] = 0</code>, <code>cwf_match</code> asserts (<code>= 1</code>) and sets <code>mshr_cwf_sent[id] &lt;= 1'b1</code>. If the response channel is free, <code>d_stream_data</code> takes <code>P0</code> of the <strong>3-Way Response Arbiter</strong> (<code>P0: CWF Live/Skid</code> &gt; <code>P1: Fast/Slow Hit</code> &gt; <code>P2: MSHR Replay</code>); if backpressured (<code>out_ready = 0</code>), <code>FF_SKID</code> (1b valid + 64b data + 7b tag + 3b op = 75 FFs) latches the packet and drains at <code>P0</code> on the next available cycle with zero loss.</li>
+</ul>
+
+<h3>3.4. Measured FPGA Performance Impact</h3>
+<p>
+  Decoupled Port-A/B arbitration paired with CWF early return is the primary driver behind the <strong><code>-84.49%</code> stall reduction</strong> on the 7 small benchmarks (<code>793 → 123</code> stalls, <code>AMAT = 1.0007</code>) and the <strong><code>-28.88%</code> cycle speedup</strong> on <code>vvadd_large</code> (stalls cut <code>-36.75%</code> from <code>48,568 → 30,718</code>) over Baseline.
+</p>
+
+
+<h3>3.5. Corner-Case Analysis, Verification Coverage (Tests 26–28), and PPA Trade-Offs</h3>
+<p>
+  Under real mixed RV64GC workloads on the Rocket core, <code>cache_controller_nb</code> must handle tightly overlapping edge cases cleanly with zero stale-data windows and zero protocol stalls:
+</p>
+<ul>
+  <li><strong>Corner Case 1 — S0 Load Colliding with a Pending STB Store During a Concurrent Port-A Refill:</strong> Because Port A and Port B arbiters are completely decoupled, the refill writes Port A while the CPU load reads Port B in the same cycle. On S1, if the matching store is still buffered in the STB, <em>S1 Byte-Forwarding</em> compares <code>[31:3]</code> in age order (<code>age0 → age3</code>) and overlays the youngest written bytes onto the Port-B readout. If that store drained into BRAM on the exact S0 cycle of the load, <code>FF_H</code> inside <code>data_array</code> merges those bytes automatically—forming a seamless two-layer forwarding net with zero stale-data gap.</li>
+  <li><strong>Corner Case 2 — CWF Early Return Under CPU Backpressure (<code>out_ready = 0</code>) or Fast-Hit Contention:</strong> When <code>cwf_match = 1</code> while the response port is busy, the full 75-bit CWF response captures safely into <code>FF_SKID</code> while <code>mshr_cwf_sent[id]</code> latches to <code>1</code>. On the very next cycle, <code>FF_SKID</code> claims priority <code>P0</code> in the 3-Way Response Arbiter to drain ahead of <code>P1/P2</code>; backpressure on <code>mem_d_ready</code> prevents a second CWF beat from overwriting a full skid register.</li>
+  <li><strong>Verification &amp; PPA Summary:</strong> Concurrent Port-A/B operation, STB byte-forwarding, CWF skid draining, and Snoop preemption all pass <strong>Tests 26–28</strong> (31/31 standalone unit tests), 10/10 Verilator Full-SoC runs, and 10/10 real FPGA benchmarks at 50 MHz. At a tiny area cost of <strong><code>75 Flip-Flops</code></strong> for <code>FF_SKID</code>, CWF + split arbitration slashes <code>4–7</code> cycles per primary load miss and drives the <strong><code>-28.88%</code> cycle speedup</strong> on <code>vvadd_large</code>.</li>
+</ul>
+</div>
   </div>
 </section>
 

@@ -129,26 +129,96 @@
 
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/tilelinkC/tl_mshr.sv</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>CAM <code>line_addr_table</code> &amp; Linked-List Coalescing:</strong> So sánh địa chỉ dòng 26-bit (<code>[31:6]</code>) của mọi miss mới với 8 mục đang bay. Nếu trùng dòng, gán vào chuỗi <code>next_index</code> mà không phát <code>AcquireBlock</code> thứ hai ra L2; nếu khác dòng, cấp phát Primary Entry mới.</li>
-      <li><strong>40 FFs theo dõi CWF (<code>8 × 5 FFs</code>):</strong> Gồm <code>mshr_prim_word[0..7]</code> (24 FFs, lưu <code>addr[5:3]</code> của primary miss), <code>mshr_prim_is_ld[0..7]</code> (8 FFs, chỉ bật khi là Load thuần — tắt với Store/AMO) và <code>mshr_cwf_sent[0..7]</code> (8 FFs, đặt <code>1</code> ngay khi mạch CWF trả dữ liệu sớm cho CPU).</li>
-      <li><strong>Luật chống gửi trùng (Duplicate Suppression):</strong> Khi <code>fill_valid</code> kích hoạt xả chuỗi replay sau beat 7, nếu mục đầu chuỗi là Primary Load có <code>mshr_cwf_sent[id] == 1</code>, <code>tl_mshr</code> <strong>không phát <code>deq_valid</code></strong> ra CPU mà nhảy thẳng sang <code>next_index[id]</code> (cho các coalesced entry đi sau) hoặc giải phóng slot ngay trong 1 chu kỳ.</li>
-      <li><strong>Mặt nạ bảo vệ Way-Shutdown:</strong> Xuất liên tục <code>all_pend_ways_mask[7:0]</code> sang <code>way_shutdown_ctrl</code> để không bao giờ đưa way đang chờ refill vào trạng thái ngủ <code>SLEEP</code>.</li>
-    </ul>
-    </div>
+<h3>2.1. Cơ sở lý thuyết kiến trúc: Non-Blocking MSHR, Linked-List Coalescing và Bất biến 1-Response của CWF</h3>
+<p>
+  Trong bộ nhớ đệm không chặn (Lockup-Free Cache), <strong>Bảng thanh ghi trạng thái trượt (<code>tl_mshr</code> — Miss Status Holding Register)</strong> là cấu trúc lưu trữ toàn bộ các giao dịch miss đang chờ dữ liệu từ bộ nhớ cấp dưới, cho phép hệ thống đạt được ba tính chất song song ở mức bộ nhớ (<em>Memory-Level Parallelism — MLP</em>): (1) <strong>Hit-under-Miss</strong> (CPU tiếp tục chạy các lệnh trúng trên Fast-Path trong lúc 1..8 miss đang bay), (2) <strong>Miss-under-Miss</strong> (nhiều miss khác địa chỉ dòng cùng gửi <code>AcquireBlock</code> ra L2 để chồng lấp độ trễ bus), và (3) <strong>Secondary Miss Coalescing</strong> (nhiều lệnh Load/Store trượt vào cùng một dòng 64B được gộp vào cùng một giao dịch nạp dòng, tránh lãng phí băng thông bus và tránh xung đột nhất quán).
+</p>
+<p>
+  Khi tích hợp tính năng <strong>Critical-Word-First (CWF)</strong>, một bài toán sống còn nảy sinh: lệnh Load gốc (Primary Load) đã được trả dữ liệu sớm ngay tại chu kỳ beat tới hạn trên Channel D; đến vài chu kỳ sau khi đủ 8 beat và <code>fill_valid</code> kích hoạt xả hàng đợi replay của <code>tl_mshr</code>, nếu không có cơ chế đánh dấu và khử trùng lặp chính xác, hệ thống sẽ phát thêm một phản hồi thứ hai mang cùng CPU tag — gây hỏng trạng thái scoreboard của lõi Rocket. Vì vậy, <code>tl_mshr</code> bổ sung đúng <strong><code>40 Flip-Flops</code> (<code>8 × 5b</code>)</strong> theo dõi trạng thái CWF nhằm đảm bảo tuyệt đối bất biến <strong>đúng 1 response cho mỗi tag</strong> trên cả Primary Miss lẫn chuỗi Coalesced Miss đi sau.
+</p>
+
+<h3>2.2. Bảng quy cách cổng giao tiếp &amp; cấu trúc lưu trữ nội bộ</h3>
+<table class="spec-table">
+  <thead><tr><th>Tín hiệu / Bảng nhớ</th><th>Độ rộng</th><th>Chiều / Loại</th><th>Chức năng chính</th></tr></thead>
+  <tbody>
+    <tr><td><code>line_addr_table</code></td><td>8 × 26b</td><td>CAM Reg</td><td>Lưu <code>addr[31:6]</code> của 8 khe MSHR; so sánh song song phát hiện Secondary Miss trùng dòng.</td></tr>
+    <tr><td><code>next_index[0..7]</code></td><td>8 × 3b</td><td>Reg Array</td><td>Con trỏ danh sách liên kết nối Primary Entry tới các Coalesced Entry chờ cùng dòng 64B.</td></tr>
+    <tr><td><code>payload_ram</code> / <code>data_ram</code></td><td>LUTRAM</td><td>RAM</td><td>Lưu metadata CPU (tag, word, size, rw) và dữ liệu/mặt nạ ghi 64-bit cho các Store Miss.</td></tr>
+    <tr><td><code>mshr_prim_word[0..7]</code></td><td>24 FFs</td><td>CWF Reg</td><td>Lưu <code>alloc_addr[5:3]</code> (chỉ số từ tới hạn 0..7) của Primary Miss tại khe <code>id</code>.</td></tr>
+    <tr><td><code>mshr_prim_is_ld[0..7]</code></td><td>8 FFs</td><td>CWF Reg</td><td>Bằng <code>1</code> nếu Primary Miss là Load thuần (cho phép CWF); bằng <code>0</code> với Store/AMO.</td></tr>
+    <tr><td><code>mshr_cwf_sent[0..7]</code></td><td>8 FFs</td><td>CWF Reg</td><td>Set lên <code>1</code> ngay khi mạch CWF đã phát hoặc chốt Skid cho Primary Load của khe <code>id</code>.</td></tr>
+    <tr><td><code>all_pend_ways_mask</code></td><td>8b</td><td>OUT</td><td>Mặt nạ hợp của toàn bộ các way đang được MSHR trỏ tới — khóa <code>way_shutdown_ctrl</code> không tắt way đang nạp.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Giải thích tường minh quy trình Cấp phát, Gộp Miss, CWF và Xả Replay</h3>
+<ul>
+  <li><strong>Pha Cấp phát (<code>alloc_valid = 1</code>):</strong> CAM <code>line_addr_table</code> so sánh song song <code>alloc_addr[31:6]</code> với toàn bộ các khe đang hợp lệ. Nếu <strong>không trùng khe nào</strong> (Primary Miss), bộ cấp phát chọn khe trống <code>id</code>, phát <code>AcquireBlock</code> ra <code>cache_system_tl_top</code>, đồng thời chốt ba mảng CWF: <code>mshr_prim_word[id] &lt;= alloc_addr[5:3]</code>, <code>mshr_prim_is_ld[id] &lt;= !alloc_rw</code> và <code>mshr_cwf_sent[id] &lt;= 1'b0</code>. Ngược lại nếu <strong>trùng khe <code>p</code></strong> (Secondary Miss), cấp khe mới <code>s</code>, nối vào đuôi danh sách liên kết <code>next_index[tail] &lt;= s</code> và <strong>không phát</strong> <code>AcquireBlock</code> thứ hai.</li>
+  <li><strong>Pha Đánh dấu CWF (khi Channel D trả beat tới hạn):</strong> Khi <code>cwf_fire = 1</code> từ <code>cache_controller_nb</code> cho khe <code>d_stream_id</code>, <code>tl_mshr</code> lập tức chốt <code>mshr_cwf_sent[d_stream_id] &lt;= 1'b1</code> tại cạnh lên xung nhịp. CWF bị khóa hoàn toàn (<code>mshr_prim_is_ld = 0</code>) đối với mọi lệnh Store, AMO và không áp dụng cho các Secondary Load đứng sau một Store trong cùng chuỗi nhằm bảo toàn thứ tự Store-to-Load nội dòng.</li>
+  <li><strong>Pha Xả Replay &amp; Khử trùng lặp (<code>fill_valid = 1</code>):</strong> Khi đủ 8 beat <code>GrantData</code> đã nạp xong dòng mới, <code>tl_mshr</code> duyệt từ đầu chuỗi <code>id</code>. Nếu entry đầu chuỗi là Primary Entry có <strong><code>mshr_cwf_sent[id] == 1</code></strong>, mạch khử trùng lặp <strong>giữ <code>deq_valid = 0</code></strong> (không phát lại response cho CPU), lập tức kiểm tra <code>has_next[id]</code>: nếu có Coalesced Entry đi sau thì nhảy thẳng sang <code>next_index[id]</code> ngay trong 1 chu kỳ; ngược lại nếu không còn entry nào thì giải phóng khe <code>id</code> ngay lập tức. Nếu <code>mshr_cwf_sent[id] == 0</code> (Store Miss, AMO hoặc Load chưa kịp CWF), phát <code>deq_valid = 1</code> bình thường ra 3-Way Response Arbiter / Port-A Write Arbiter.</li>
+  <li><strong>Bảo vệ Way-Shutdown:</strong> Ở mỗi chu kỳ, cổng OR tổng hợp mặt nạ way đích của tất cả 8 khe hợp lệ tạo <code>all_pend_ways_mask[7:0]</code>. Chỉ cần way <code>w</code> còn ít nhất 1 MSHR đang chờ nạp thì <code>all_pend_ways_mask[w] = 1</code>, buộc <code>way_shutdown_ctrl</code> giữ way <code>w</code> mở hoàn toàn.</li>
+</ul>
+
+
+<h3>2.4. Phân tích trường hợp biên Coalescing, Thứ tự Store-to-Load nội dòng và Kiểm chứng (Test 28)</h3>
+<p>
+  Để một bảng MSHR 8 mục không chặn hoạt động đúng tuyệt đối dưới mọi chuỗi lệnh Load/Store/AMO dày đặc của lõi RV64GC, <code>tl_mshr</code> bắt buộc duy trì nghiêm ngặt bốn bất biến phần cứng sau:
+</p>
+<ul>
+  <li><strong>Bất biến 1 — Không bao giờ CWF vượt mặt lệnh Store trước đó trên cùng dòng 64B:</strong> Khi Primary Miss tại khe <code>id</code> là lệnh Store hoặc AMO (<code>alloc_rw = 1</code>), cờ <code>mshr_prim_is_ld[id]</code> bị giữ cứng ở <code>0</code>; do đó kể cả khi có một Secondary Load đến sau gộp vào cùng chuỗi <code>next_index</code>, Secondary Load đó tuyệt đối không được trả sớm qua CWF mà phải chờ Primary Store ghi đè vào dòng refill trước rồi mới replay — bảo toàn tuyệt đối thứ tự chương trình (<em>Program Order</em>).</li>
+  <li><strong>Bất biến 2 — Xử lý chuỗi Coalesced nhiều tầng sau khi Primary Load đã CWF:</strong> Giả sử khe 0 là Primary Load từ 2 (<code>mshr_prim_word[0] = 2</code>), khe 3 là Secondary Load từ 5 (<code>next_index[0] = 3</code>), và khe 5 là Secondary Store từ 2 (<code>next_index[3] = 5</code>). Khi beat 2 về trên Channel D, CWF trả ngay dữ liệu cho khe 0 và bật <code>mshr_cwf_sent[0] = 1</code>. Khi đủ 8 beat và <code>fill_valid = 1</code>, bộ duyệt chuỗi nhìn thấy <code>mshr_cwf_sent[0] = 1</code> nên bỏ qua phát response cho khe 0, lập tức nhảy sang khe 3 (trả đúng từ 5 cho CPU), rồi nhảy sang khe 5 (ghi Store từ 2 lên Port A) — mỗi CPU tag nhận đúng duy nhất 1 phản hồi, 0 gói trùng, 0 gói thiếu.</li>
+  <li><strong>Bất biến 3 — Bảo vệ Way-Shutdown xuyên suốt vòng đời MSHR:</strong> Từ lúc <code>alloc_valid = 1</code> cho tới tận khi mục cuối cùng trong chuỗi <code>next_index</code> được giải phóng hoàn toàn, bit way đích của khe đó vẫn duy trì mức <code>1</code> trong <code>all_pend_ways_mask[7:0]</code>, ngăn <code>way_shutdown_ctrl</code> đưa bank BRAM đang chờ refill vào <code>SLEEP</code>.</li>
+  <li><strong>Kiểm chứng (Test 28) &amp; Chi phí PPA:</strong> <strong>Test 28</strong> trong bộ regression kiểm tra chính xác kịch bản kết hợp Primary Load CWF + Secondary Coalesced Load + Secondary Store trùng dòng với assertion đếm chính xác số phản hồi trên mỗi tag. Chi phí phần cứng cho toàn bộ tính năng CWF trong <code>tl_mshr</code> chỉ là <strong><code>40 Flip-Flops</code></strong> (<code>8 × 5b</code>) và gần như không làm tăng đường găng timing.</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong><code>line_addr_table</code> CAM &amp; Linked-List Coalescing:</strong> Matches incoming 26-bit line addresses against all 8 in-flight entries; secondary misses link onto <code>next_index</code> without issuing a redundant <code>AcquireBlock</code>.</li>
-      <li><strong>40 CWF Tracking FFs (<code>8 × 5 FFs</code>):</strong> Stores <code>mshr_prim_word[0..7]</code> (24 FFs), <code>mshr_prim_is_ld[0..7]</code> (8 FFs, disabled for Store/AMO), and <code>mshr_cwf_sent[0..7]</code> (8 FFs, latched once early CWF fires).</li>
-      <li><strong>Single-Response Invariant:</strong> Upon <code>fill_valid</code> dequeue, any primary load with <code>mshr_cwf_sent[id] == 1</code> suppresses <code>deq_valid</code> and immediately steps to <code>next_index[id]</code> (serving coalesced followers) or frees the slot in 1 cycle.</li>
-      <li><strong>Way-Shutdown Protection:</strong> Exports <code>all_pend_ways_mask[7:0]</code> continuously so no way with an in-flight refill can enter <code>SLEEP</code>.</li>
-    </ul>
-    </div>
+<h3>2.1. Architectural Theory: Non-Blocking MSHR, Linked-List Coalescing, and the CWF Single-Response Invariant</h3>
+<p>
+  In a lockup-free cache, the <strong>Miss Status Holding Register (<code>tl_mshr</code>)</strong> tracks all outstanding misses awaiting L2/DRAM refills, unlocking three levels of Memory-Level Parallelism (MLP): (1) <strong>Hit-under-Miss</strong> (fast-path hits retire while 1–8 misses remain in flight), (2) <strong>Miss-under-Miss</strong> (multiple distinct-line misses issue overlapping <code>AcquireBlock</code> transactions), and (3) <strong>Secondary Miss Coalescing</strong> (multiple loads/stores missing the same 64-byte line merge onto one refill transaction, saving bus bandwidth and maintaining coherence).
+</p>
+<p>
+  Introducing <strong>Critical-Word-First (CWF)</strong> creates a strict correctness requirement: once a primary load receives its word early on Channel D, the later post-beat-7 replay pass MUST NOT emit a second response for the same CPU tag—which would corrupt the Rocket core scoreboard. Accordingly, <code>tl_mshr</code> adds <strong><code>40 Flip-Flops</code> (<code>8 × 5b</code>)</strong> of CWF state guaranteeing exact single-response delivery per tag across both primary and coalesced chains.
+</p>
+
+<h3>2.2. Port &amp; Internal Storage Specification</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal / Table</th><th>Width</th><th>Type / Dir</th><th>Primary Role</th></tr></thead>
+  <tbody>
+    <tr><td><code>line_addr_table</code></td><td>8 × 26b</td><td>CAM Reg</td><td>Stores <code>addr[31:6]</code> for all 8 slots; parallel lookup detects same-line secondary misses.</td></tr>
+    <tr><td><code>next_index[0..7]</code></td><td>8 × 3b</td><td>Reg Array</td><td>Linked-list pointer chaining a primary entry to coalesced followers on the same 64B line.</td></tr>
+    <tr><td><code>payload_ram</code> / <code>data_ram</code></td><td>LUTRAM</td><td>RAM</td><td>Stores CPU tag/size/op metadata and 64-bit write payload/masks for store misses.</td></tr>
+    <tr><td><code>mshr_prim_word[0..7]</code></td><td>24 FFs</td><td>CWF Reg</td><td>Captures <code>alloc_addr[5:3]</code> (critical word index 0..7) for each primary miss slot.</td></tr>
+    <tr><td><code>mshr_prim_is_ld[0..7]</code></td><td>8 FFs</td><td>CWF Reg</td><td><code>1</code> iff the primary miss is a pure load (CWF-eligible); <code>0</code> for stores and AMOs.</td></tr>
+    <tr><td><code>mshr_cwf_sent[0..7]</code></td><td>8 FFs</td><td>CWF Reg</td><td>Latched to <code>1</code> as soon as CWF delivers or skids the primary load response.</td></tr>
+    <tr><td><code>all_pend_ways_mask</code></td><td>8b</td><td>OUT</td><td>Union of target ways across all active MSHRs, vetoing shutdown in <code>way_shutdown_ctrl</code>.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Explicit Allocation, Coalescing, CWF Marking, and Replay Deduplication Logic</h3>
+<ul>
+  <li><strong>Allocation Phase (<code>alloc_valid = 1</code>):</strong> <code>line_addr_table</code> compares <code>alloc_addr[31:6]</code> across all valid entries in parallel. On a <strong>CAM miss</strong> (Primary Miss), a free slot <code>id</code> allocates, triggers Channel A <code>AcquireBlock</code>, and initializes <code>mshr_prim_word[id] &lt;= alloc_addr[5:3]</code>, <code>mshr_prim_is_ld[id] &lt;= !alloc_rw</code>, and <code>mshr_cwf_sent[id] &lt;= 1'b0</code>. On a <strong>CAM match</strong> (Secondary Miss), a follower slot <code>s</code> links via <code>next_index[tail] &lt;= s</code> without issuing a redundant <code>AcquireBlock</code>.</li>
+  <li><strong>CWF Marking Phase:</strong> When <code>cwf_fire = 1</code> asserts from <code>cache_controller_nb</code> for slot <code>d_stream_id</code>, <code>tl_mshr</code> sets <code>mshr_cwf_sent[d_stream_id] &lt;= 1'b1</code> on the rising edge. Stores, AMOs, and loads trailing an earlier store on the same line never trigger CWF, preserving strict intra-line store-to-load ordering.</li>
+  <li><strong>Replay &amp; Duplicate Suppression (<code>fill_valid = 1</code>):</strong> When beat 7 completes, <code>tl_mshr</code> walks the entry chain starting at <code>id</code>. If the head is a primary entry with <strong><code>mshr_cwf_sent[id] == 1</code></strong>, deduplication holds <strong><code>deq_valid = 0</code></strong> (suppressing any duplicate CPU response) and immediately advances to <code>next_index[id]</code> if coalesced followers exist, or frees slot <code>id</code> in 1 cycle. Otherwise (<code>mshr_cwf_sent[id] == 0</code>), it asserts <code>deq_valid = 1</code> normally to retire the store replay or load response.</li>
+  <li><strong>Way-Shutdown Guard:</strong> OR-reducing all valid slot target ways drives <code>all_pend_ways_mask[7:0]</code>; any way with bit <code>w = 1</code> is strictly barred from entering <code>SLEEP</code> until its refill retires.</li>
+</ul>
+
+
+<h3>2.4. Coalescing Corner Cases, Intra-Line Ordering Invariants, and Verification (Test 28)</h3>
+<p>
+  Supporting up to 8 concurrent misses and arbitrary secondary coalescing under full RV64GC load/store/AMO traffic requires <code>tl_mshr</code> to uphold four strict hardware invariants:
+</p>
+<ul>
+  <li><strong>Invariant 1 — Never Bypass an Earlier Store on the Same 64-Byte Line via CWF:</strong> Whenever the primary miss allocating slot <code>id</code> is a store or AMO (<code>alloc_rw = 1</code>), <code>mshr_prim_is_ld[id]</code> latches to <code>0</code>. Even if a younger load coalesces onto the same <code>next_index</code> chain, CWF stays suppressed so the store commits first and the trailing load replays with exact program-order data.</li>
+  <li><strong>Invariant 2 — Multi-Entry Coalesced Replay After Primary CWF Delivery:</strong> Consider slot 0 as a primary load to word 2 (<code>mshr_prim_word[0] = 2</code>), slot 3 as a coalesced load to word 5 (<code>next_index[0] = 3</code>), and slot 5 as a coalesced store to word 2 (<code>next_index[3] = 5</code>). When beat 2 arrives on Channel D, CWF immediately returns slot 0 and sets <code>mshr_cwf_sent[0] = 1</code>. Once beat 7 triggers <code>fill_valid = 1</code>, the chain walker sees <code>mshr_cwf_sent[0] = 1</code>, suppresses duplicate output for slot 0, steps directly to slot 3 (returning word 5), and then commits slot 5 on Port A—delivering exactly one response per CPU tag.</li>
+  <li><strong>Invariant 3 — Full-Lifetime Way-Shutdown Protection:</strong> From <code>alloc_valid = 1</code> until the final entry in the <code>next_index</code> chain retires, the target way bit remains asserted in <code>all_pend_ways_mask[7:0]</code>, barring <code>way_shutdown_ctrl</code> from sleeping any bank awaiting refill.</li>
+  <li><strong>Verification (Test 28) &amp; PPA Cost:</strong> <strong>Test 28</strong> directly exercises combined Primary CWF Load + Secondary Coalesced Load + Secondary Store chains with per-tag exact-once assertions. All CWF tracking inside <code>tl_mshr</code> costs just <strong><code>40 Flip-Flops</code></strong> (<code>8 × 5b</code>) with negligible timing impact.</li>
+</ul>
+</div>
   </div>
 </section>
 

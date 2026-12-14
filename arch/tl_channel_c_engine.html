@@ -113,24 +113,90 @@
 
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/tilelinkC/tl_channel_c_engine.sv</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>Ưu tiên cứng <code>Probe &gt; Evict</code>:</strong> Mọi yêu cầu <code>Channel B Probe</code> luôn được cấp quyền Channel C trước <code>ReleaseData</code>, loại trừ hoàn toàn vòng chờ chết giữa Channel B và Channel C theo đặc tả TileLink-C.</li>
-      <li><strong>Luật nguyên tử C³ khi Snoop trùng <code>nb_evict_buf</code>:</strong> (1) Nếu <code>ReleaseData</code> chưa phát beat 0, trả ngay <code>ProbeAckData</code> từ <code>evict_buf_ram</code> và hủy giao dịch evict; (2) Nếu <code>ReleaseData</code> đã bắt đầu phát hoặc đang đợi <code>ReleaseAck</code> (<code>rel_ack_wait_q=1</code>), trả <code>ProbeAck(NtoN)</code> không kèm dữ liệu vì bản dữ liệu mới nhất đã nằm trên đường truyền về L2.</li>
-      <li><strong>Xuất <code>evict_addr[31:6]</code> &amp; <code>c_evict_busy</code>:</strong> Cấp trực tiếp cho bộ so sánh 26-bit trong <code>cache_system_tl_top</code> để mở khóa phát <code>AcquireBlock</code> song song cho mọi dòng khác địa chỉ.</li>
-    </ul>
-    </div>
+<h3>2.1. Cơ sở lý thuyết kiến trúc: Ưu tiên tuyệt đối Probe &gt; Evict và Luật nguyên tử C³</h3>
+<p>
+  <code>tl_channel_c_engine</code> là động cơ truyền phát chuyên trách kênh <strong>TileLink Channel C</strong>, phục vụ đồng thời hai loại giao dịch có bản chất khác hẳn nhau: (1) <strong>Phản hồi truy vấn nhất quán (<code>ProbeAck</code> / <code>ProbeAckData</code>)</strong> bắt buộc phải trả lời khi L2 Directory gửi <code>Probe</code> lên Channel B; và (2) <strong>Ghi trả nạn nhân bẩn tự nguyện (<code>ReleaseData</code>)</strong> khi L1 cần giải phóng chỗ trống từ <code>nb_evict_buf</code>.
+</p>
+<p>
+  Theo chứng minh hình thức về chống khóa chết (<em>Deadlock Freedom</em>) của TileLink-C, một lệnh <code>ReleaseData</code> đang bị kẹt ở L2 có thể chỉ được L2 giải phóng <em>sau khi</em> L1 hoàn tất trả lời một lệnh <code>Probe</code> trên Channel B. Nếu L1 để <code>ReleaseData</code> chặn quyền sử dụng Channel C của <code>ProbeAck</code>, toàn bộ SoC sẽ rơi vào vòng chờ chết vĩnh viễn. Do đó, <code>tl_channel_c_engine</code> cài cứng trọng tài <strong><code>Priority 0: Probe &gt; Priority 1: Evict</code></strong>. Ngoài ra, khi tách <code>nb_evict_buf</code> chạy không chặn, xuất hiện tình huống biên tinh vi: một lệnh <code>Probe</code> từ Channel B bắn tới <em>trùng đúng địa chỉ dòng 64B đang nằm trong <code>nb_evict_buf</code></em>. Luật nguyên tử <strong>C³ (Coherent Cache-Controller Rule)</strong> xử lý triệt để cả hai pha trước và trong khi phát <code>ReleaseData</code> mà không làm mất dữ liệu bẩn hay sinh gói trùng.
+</p>
+
+<h3>2.2. Bảng quy cách cổng giao tiếp</h3>
+<table class="spec-table">
+  <thead><tr><th>Tín hiệu</th><th>Độ rộng</th><th>Chiều</th><th>Chức năng chính</th></tr></thead>
+  <tbody>
+    <tr><td><code>Ch B: Probe Req</code></td><td>param + 32b addr</td><td>IN</td><td>Yêu cầu hạ quyền / thu hồi dữ liệu từ L2 Directory (luôn ưu tiên P0).</td></tr>
+    <tr><td><code>snoop_data[63:0]</code></td><td>64b</td><td>IN</td><td>Dữ liệu 8 beat đọc từ mảng L1 (hoặc trực tiếp từ <code>evict_buf_ram</code>) cho <code>ProbeAckData</code>.</td></tr>
+    <tr><td><code>nb_evict_req / data</code></td><td>vld + 26b + 64b</td><td>IN</td><td>Yêu cầu xả 8 beat nạn nhân bẩn từ <code>custom_tag_array / nb_evict_buf</code> (ưu tiên P1).</td></tr>
+    <tr><td><code>Ch C TX Bus</code></td><td>opcode/param/addr/64b</td><td>OUT</td><td>Phát <code>ProbeAck</code> (1 beat), <code>ProbeAckData</code> (8 beats) hoặc <code>ReleaseData</code> (8 beats) ra L2.</td></tr>
+    <tr><td><code>evict_addr[31:6]</code>, <code>c_evict_busy</code></td><td>26b, 1b</td><td>OUT</td><td>Xuất sang bộ so sánh 26-bit của <code>cache_system_tl_top</code> để mở khóa phát <code>AcquireBlock</code> song song.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Giải thích tường minh Trọng tài ưu tiên, Bộ đếm Beat và Luật nguyên tử C³</h3>
+<ul>
+  <li><strong>Strict Priority Arbiter (<code>P0: Probe &gt; P1: Evict</code>):</strong> Khi Channel C đang ở ranh giới gói (<code>c_beat_idx == 3'd0</code> và chưa khóa giữa chừng một burst 8 beat): nếu <code>probe_pending = 1</code>, bộ trọng tài luôn cấp quyền Channel C cho nhánh Probe (<code>sel_probe = 1</code>) bất kể <code>nb_evict_valid_q</code> có bằng 1 hay không; chỉ khi <code>probe_pending = 0</code> và <code>nb_evict_valid_q = 1</code> và <code>rel_ack_wait_q = 0</code> thì mới cấp quyền phát <code>ReleaseData</code>.</li>
+  <li><strong>Luật nguyên tử C³ — Trường hợp 1 (Snoop trúng <code>nb_evict_buf</code> TRƯỚC khi phát beat 0):</strong> Khi <code>b_addr[31:6] == nb_evict_addr_q[31:6]</code> trong lúc <code>nb_evict_valid_q = 1</code> và <code>ReleaseData</code> chưa bắt đầu phát (<code>rel_in_flight = 0</code>), khối <em>C³ Atomicity Resolver</em> chọn đọc 8 beat trực tiếp từ <code>evict_buf_ram</code> để phát <code>ProbeAckData</code> trả lời L2, đồng thời phát xung hủy <code>nb_evict_valid_q &lt;= 1'b0</code> để <strong>không gửi trùng</strong> <code>ReleaseData</code> nữa.</li>
+  <li><strong>Luật nguyên tử C³ — Trường hợp 2 (Snoop trúng <code>nb_evict_buf</code> ĐANG phát <code>ReleaseData</code> hoặc đang chờ <code>ReleaseAck</code>):</strong> Khi <code>b_addr[31:6] == evict_addr_q[31:6]</code> trong lúc <code>rel_in_flight = 1</code> hoặc <code>rel_ack_wait_q = 1</code>, dữ liệu bẩn mới nhất đã đi trên đường Channel C xuống L2 nên L1 không còn bản sao hợp lệ; mạch C³ trả ngay 1 beat <code>ProbeAck(NtoN)</code> (không kèm dữ liệu), bảo toàn tuyệt đối thứ tự tuần tự hóa tại L2 Directory.</li>
+  <li><strong>Beat &amp; Line Tracker (<code>c_beat_idx[2:0]</code> và <code>rel_ack_wait_q</code>):</strong> Đếm <code>0 → 7</code> trên mỗi cạnh bắt tay <code>c_valid &amp;&amp; c_ready</code> của các gói 8 beat (<code>ProbeAckData</code>, <code>ReleaseData</code>). Sau beat 7 của <code>ReleaseData</code>, bật <code>rel_ack_wait_q &lt;= 1'b1</code> và giữ <code>c_evict_busy = 1</code> cùng <code>evict_addr[31:6]</code> ổn định cho đến khi nhận xung <code>ReleaseAck</code> từ Channel D, rồi mới giải phóng <code>nb_evict_buf</code> cho đợt eviction kế tiếp.</li>
+</ul>
+
+
+<h3>2.4. Phân tích trường hợp biên Deadlock B↔C, Tính nguyên tử C³ và Kiểm chứng (Test 30)</h3>
+<p>
+  Dù chiếm diện tích cực nhỏ (chỉ khoảng vài chục LUT/FF trong toàn bộ phân hệ L1D), <code>tl_channel_c_engine</code> là khối quyết định trực tiếp tính không khóa chết (<em>Deadlock Freedom</em>) và tính đúng đắn nhất quán bộ nhớ (<em>Coherence Correctness</em>) của cả SoC khi tích hợp với L2 InclusiveCache của Chipyard:
+</p>
+<ul>
+  <li><strong>Chống khóa chết vòng B ↔ C ↔ D:</strong> Khi L2 gửi một lệnh <code>Probe</code> trên Channel B để thu hồi dòng từ L1, L2 có thể tạm khóa hàng đợi trả <code>ReleaseAck</code> hoặc <code>GrantData</code> trên Channel D cho tới khi nhận được <code>ProbeAck</code> trên Channel C. Nếu <code>tl_channel_c_engine</code> để <code>ReleaseData</code> chen trước hoặc chờ <code>ReleaseAck</code> xong mới trả <code>ProbeAck</code>, hệ thống sẽ bị treo cứng. Nhờ bộ trọng tài <code>P0: Probe &gt; P1: Evict</code> và tách biệt trạng thái chờ <code>rel_ack_wait_q</code> khỏi nhánh Probe, mọi lệnh <code>Probe</code> luôn được trả lời tức thì ngay sau khi kết thúc ranh giới burst hiện hành.</li>
+  <li><strong>Bảo toàn toàn vẹn dữ liệu bẩn dưới Non-Blocking Eviction (Luật C³):</strong> Khi dòng nạn nhân bẩn đã rời khỏi mảng thẻ <code>custom_tag_array</code> để nằm trong <code>nb_evict_buf</code> chờ phát Channel C, nếu không kiểm tra địa chỉ <code>nb_evict_addr_q[31:6]</code> khi có <code>Probe</code> tới, mảng thẻ sẽ báo miss và L1 sẽ trả nhầm <code>ProbeAck(NtoN)</code> không kèm dữ liệu trước khi <code>ReleaseData</code> đi tới L2 — gây mất dữ liệu bẩn vĩnh viễn. Mạch <em>C³ Atomicity Resolver</em> kiểm tra trạng thái thực tế của <code>ReleaseData</code>: chưa phát beat 0 → đẩy thẳng 8 beat dữ liệu từ <code>evict_buf_ram</code> thành <code>ProbeAckData</code> và hủy <code>nb_evict_valid_q</code>; đã phát beat 0 → trả <code>ProbeAck(NtoN)</code> để L2 nhận đúng dữ liệu từ chính luồng <code>ReleaseData</code> đang bay tới.</li>
+  <li><strong>Kiểm chứng (Test 30) &amp; Toàn hệ thống:</strong> Kịch bản cả hai pha của luật C³ đã vượt qua hoàn toàn <strong>Test 30</strong> trong bộ unit test iverilog, đồng thời chạy sạch <code>10/10</code> benchmark Full-SoC trên cả Verilator lẫn FPGA 50 MHz với <code>0</code> lỗi treo bus hay sai lệch dữ liệu.</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong>Strict <code>Probe &gt; Evict</code> Priority:</strong> Channel B coherence probes always preempt voluntary <code>ReleaseData</code> writebacks, guaranteeing deadlock freedom.</li>
-      <li><strong>C³ Atomicity Rule for <code>nb_evict_buf</code> Hits:</strong> Pre-release hits send <code>ProbeAckData</code> directly from <code>evict_buf_ram</code> and cancel the release; in-flight hits (or awaiting <code>ReleaseAck</code>) return <code>ProbeAck(NtoN)</code> atomically.</li>
-      <li><strong><code>evict_addr[31:6]</code> &amp; <code>c_evict_busy</code> Export:</strong> Feeds the 26-bit comparator in <code>cache_system_tl_top</code> so distinct-line refills proceed in parallel.</li>
-    </ul>
-    </div>
+<h3>2.1. Architectural Theory: Strict Probe &gt; Evict Priority and the C³ Atomicity Rule</h3>
+<p>
+  <code>tl_channel_c_engine</code> is the dedicated transmitter for <strong>TileLink Channel C</strong>, arbitrating two fundamentally different transaction classes: (1) mandatory coherence <strong>Snoop responses (<code>ProbeAck</code> / <code>ProbeAckData</code>)</strong> triggered by Channel B probes from the L2 Directory; and (2) voluntary dirty victim writebacks (<strong><code>ReleaseData</code></strong>) sourced from <code>nb_evict_buf</code>.
+</p>
+<p>
+  By TileLink-C formal deadlock-freedom rules, an L2 directory may hold a pending <code>ReleaseData</code> until the L1 completes an earlier Channel B <code>Probe</code>. Allowing voluntary evictions to block <code>ProbeAck</code> creates an unrecoverable B↔C deadlock cycle. Therefore, <code>tl_channel_c_engine</code> enforces hardwired <strong><code>Priority 0: Probe &gt; Priority 1: Evict</code></strong>. Moreover, decoupling <code>nb_evict_buf</code> introduces a classic coherence corner case: a Channel B <code>Probe</code> targeting the exact 64-byte line currently staged in <code>nb_evict_buf</code>. The <strong>C³ Atomicity Rule</strong> resolves both pre-release and in-flight collisions cleanly with zero lost dirty data and zero duplicate releases.
+</p>
+
+<h3>2.2. Port Specification Table</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal</th><th>Width</th><th>Dir</th><th>Primary Role</th></tr></thead>
+  <tbody>
+    <tr><td><code>Ch B: Probe Req</code></td><td>param + 32b addr</td><td>IN</td><td>Coherence probe from L2 Directory (always highest priority P0).</td></tr>
+    <tr><td><code>snoop_data[63:0]</code></td><td>64b</td><td>IN</td><td>8-beat data stream read from L1 array (or directly from <code>evict_buf_ram</code>) for <code>ProbeAckData</code>.</td></tr>
+    <tr><td><code>nb_evict_req / data</code></td><td>vld + 26b + 64b</td><td>IN</td><td>8-beat dirty victim writeback stream from <code>custom_tag_array / nb_evict_buf</code> (priority P1).</td></tr>
+    <tr><td><code>Ch C TX Bus</code></td><td>opcode/param/addr/64b</td><td>OUT</td><td>Transmits <code>ProbeAck</code> (1 beat), <code>ProbeAckData</code> (8 beats), or <code>ReleaseData</code> (8 beats) to L2.</td></tr>
+    <tr><td><code>evict_addr[31:6]</code>, <code>c_evict_busy</code></td><td>26b, 1b</td><td>OUT</td><td>Exported to the 26-bit conflict guard in <code>cache_system_tl_top</code> enabling parallel Ch A || Ch C.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Explicit Arbiter, Beat Tracker, and C³ Atomicity Walkthrough</h3>
+<ul>
+  <li><strong>Strict Priority Arbiter (<code>P0: Probe &gt; P1: Evict</code>):</strong> At every packet boundary (<code>c_beat_idx == 3'd0</code>), if <code>probe_pending = 1</code>, the arbiter unconditionally grants Channel C to the Probe path regardless of <code>nb_evict_valid_q</code>; only when <code>probe_pending = 0</code>, <code>nb_evict_valid_q = 1</code>, and <code>rel_ack_wait_q = 0</code> may a new <code>ReleaseData</code> burst begin.</li>
+  <li><strong>C³ Rule — Case 1 (Pre-Release Snoop Hit on <code>nb_evict_buf</code>):</strong> When <code>b_addr[31:6] == nb_evict_addr_q[31:6]</code> while <code>nb_evict_valid_q = 1</code> and <code>ReleaseData</code> has not yet launched beat 0 (<code>rel_in_flight = 0</code>), the resolver streams all 8 beats straight from <code>evict_buf_ram</code> as <code>ProbeAckData</code> and clears <code>nb_evict_valid_q &lt;= 1'b0</code> to cancel the now-redundant <code>ReleaseData</code>.</li>
+  <li><strong>C³ Rule — Case 2 (In-Flight Release Snoop Hit):</strong> When <code>b_addr[31:6] == evict_addr_q[31:6]</code> while <code>rel_in_flight = 1</code> or awaiting <code>ReleaseAck</code> (<code>rel_ack_wait_q = 1</code>), the dirty line is already en route to L2; the resolver replies immediately with a single-beat dataless <code>ProbeAck(NtoN)</code>, preserving strict directory serialization.</li>
+  <li><strong>Beat &amp; Line Tracker (<code>c_beat_idx</code>, <code>rel_ack_wait_q</code>):</strong> Increments <code>0 → 7</code> on every <code>c_valid &amp;&amp; c_ready</code> beat. After beat 7 of <code>ReleaseData</code>, latches <code>rel_ack_wait_q &lt;= 1'b1</code> and keeps <code>c_evict_busy = 1</code> and <code>evict_addr[31:6]</code> stable until Channel D returns <code>ReleaseAck</code>.</li>
+</ul>
+
+
+<h3>2.4. Deadlock Prevention (B↔C↔D), C³ Atomicity Proof, and Verification (Test 30)</h3>
+<p>
+  Despite its tiny hardware footprint (just tens of LUTs/FFs across the entire L1D), <code>tl_channel_c_engine</code> enforces two system-wide correctness pillars required by Chipyard's Inclusive L2 Directory:
+</p>
+<ul>
+  <li><strong>Breaking the B ↔ C ↔ D Deadlock Cycle:</strong> When the L2 Directory issues a Channel B <code>Probe</code> to recall a line from L1, it may legally stall Channel D <code>ReleaseAck</code> or <code>GrantData</code> responses until the matching Channel C <code>ProbeAck</code> completes. By enforcing hardwired <code>P0: Probe &gt; P1: Evict</code> arbitration and keeping <code>rel_ack_wait_q</code> completely orthogonal to the Probe path, <code>tl_channel_c_engine</code> guarantees forward progress at every burst boundary.</li>
+  <li><strong>Dirty-Data Integrity Under Non-Blocking Eviction (C³ Rule):</strong> Once a dirty victim leaves <code>custom_tag_array</code> for <code>nb_evict_buf</code>, an unguarded snoop hitting <code>nb_evict_addr_q[31:6]</code> would miss in the tag array and wrongly return dataless <code>ProbeAck(NtoN)</code> before <code>ReleaseData</code> reached L2, silently losing modified data. The <em>C³ Atomicity Resolver</em> inspects live release progress: pre-beat-0 hits serve all 8 beats straight from <code>evict_buf_ram</code> as <code>ProbeAckData</code> and cancel the redundant eviction; post-beat-0 hits return atomic <code>ProbeAck(NtoN)</code> while the in-flight <code>ReleaseData</code> commits the authoritative copy to L2.</li>
+  <li><strong>Verification (Test 30) &amp; System Sign-Off:</strong> Both pre-release and in-flight C³ scenarios pass <strong>Test 30</strong> in standalone iverilog, plus <code>10/10</code> Full-SoC Verilator and 50 MHz FPGA benchmarks with zero coherence faults or bus hangs.</li>
+</ul>
+</div>
   </div>
 </section>
 

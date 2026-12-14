@@ -225,26 +225,104 @@
 </section>
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/tag_array.v</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>Tra thẻ song song 8 way &amp; Dirty Mask:</strong> So sánh 20-bit tag song song trên cả 8 way trong 1 chu kỳ S0, lọc theo <code>active_way_mask</code>. Bộ đếm popcount theo từng way xuất <code>way_has_dirty[7:0]</code> để <code>way_shutdown_ctrl</code> tuyệt đối không tắt way đang giữ dòng bẩn.</li>
-      <li><strong>NMRU-Guard + Stride-8 SRRIP (<code>srrip_active</code>):</strong> Khi phát hiện mẫu miss nhảy bước 8 dòng (ma trận lớn), thanh ghi <code>srrip_hold_q[3:0]</code> bật chế độ SRRIP và xuất <code>srrip_active = (srrip_hold_q != 4'd0)</code> sang <code>way_shutdown_ctrl</code> để lập tức đánh thức &amp; khóa cứng 8 way.</li>
-      <li><strong>Non-Blocking Eviction (<code>nb_evict_buf</code>):</strong> Ngay sau khi nạp xong beat 7 vào <code>evict_buf_ram</code> (8×64b LUTRAM), chốt <code>nb_evict_valid_q=1</code> + <code>nb_evict_addr_q[31:6]</code> và giải phóng <code>STATE_COMPARE → STATE_IDLE</code>. Chỉ stall nếu có dirty eviction thứ 2 trong khi eviction thứ 1 chưa nhận <code>ReleaseAck</code>.</li>
-      <li><strong>Bảo toàn nhất quán Snoop-vs-Evict (C³):</strong> Nếu Snoop trùng <code>nb_evict_addr_q[31:6]</code> trước khi Channel C phát beat 0 → trả <code>ProbeAckData</code> trực tiếp từ <code>evict_buf_ram</code> và hủy <code>nb_evict_valid_q</code>; nếu đã phát <code>ReleaseData</code> → trả <code>ProbeAck(NtoN)</code>.</li>
-    </ul>
-    </div>
+<h3>3.1. Cơ sở lý thuyết kiến trúc: Mảng thẻ LUTRAM, NMRU + Stride-8 SRRIP và Non-Blocking Victim Buffer</h3>
+<p>
+  Khối <code>custom_tag_array</code> chịu trách nhiệm quản lý toàn bộ siêu dữ liệu (metadata) của 512 dòng cache (<code>64 sets × 8 ways</code>), thực hiện tra cứu thẻ song song 8 way trong đúng 1 chu kỳ S0, ra quyết định chọn nạn nhân thay thế và bàn giao dòng bẩn ra hệ thống TileLink-C. Khác với mảng dữ liệu lớn 32 KiB đặt trên BRAM, mảng thẻ <code>8 × 64 × 20-bit</code> được ánh xạ lên <strong>Distributed LUTRAM</strong> để hỗ trợ đọc tổ hợp cực nhanh ngay trong chu kỳ S0, đồng thời duy trì mảng bit <code>valid_reg</code> và <code>dirty_reg</code> dạng Flip-Flop nhằm phục vụ thao tác vô hiệu hóa tức thì 1 chu kỳ (<code>way_inv_pulse</code> khi Way-Shutdown và Flush) cùng bộ đếm popcount theo từng way.
+</p>
+<p>
+  Hai vấn đề lớn trên các tập dữ liệu vượt dung lượng L1 (<code>&gt; 32 KiB</code>) như nhân ma trận <code>mm_large</code> là: (1) <strong>Thrashing theo bước nhảy stride</strong> khi các phần tử cột ma trận ánh xạ rơi vào cùng một nhóm set, và (2) <strong>Treo pipeline khi dirty eviction</strong> vì máy trạng thái <code>STATE_COMPARE</code> phải ngồi đợi trọn vẹn 8 beat <code>ReleaseData</code> + vòng chờ <code>ReleaseAck</code> từ L2 (15–25 chu kỳ). Kiến trúc hiện tại giải quyết đồng thời cả hai bằng <strong>Stride-8 SRRIP Detector</strong> (tự xuất <code>srrip_active</code> khóa đủ 8 way) và bộ đệm nạn nhân không chặn <strong><code>nb_evict_buf</code></strong> tách rời hoàn toàn khỏi <code>STATE_COMPARE</code>.
+</p>
+
+<h3>3.2. Bảng quy cách cổng giao tiếp chính</h3>
+<table class="spec-table">
+  <thead><tr><th>Tín hiệu</th><th>Độ rộng</th><th>Chiều</th><th>Chức năng</th></tr></thead>
+  <tbody>
+    <tr><td><code>req_addr[31:6]</code></td><td>26b</td><td>IN</td><td>Gồm Tag <code>[31:12]</code> (20b) và Set Index <code>[11:6]</code> (6b) cho tra cứu S0 và cập nhật thẻ.</td></tr>
+    <tr><td><code>active_way_mask</code>, <code>way_inv_pulse</code></td><td>8b, 8b</td><td>IN</td><td>Mặt nạ way đang mở và xung 1 chu kỳ xóa <code>valid_reg</code> từ <code>way_shutdown_ctrl</code>.</td></tr>
+    <tr><td><code>pend_ways_mask</code></td><td>8b</td><td>IN</td><td>Các way đang có MSHR chờ nạp từ <code>tl_mshr</code> (cấm chọn làm nạn nhân thay thế).</td></tr>
+    <tr><td><code>s0_hit</code>, <code>hit_way</code></td><td>1b, 3b</td><td>OUT</td><td>Kết quả trúng thẻ pha S0 và mã way trúng (0..7) cấp sang <code>data_array</code> ở S1.</td></tr>
+    <tr><td><code>way_has_dirty[7:0]</code>, <code>srrip_active</code></td><td>8b, 1b</td><td>OUT</td><td>Cờ bảo vệ 0 dirty flush và cờ khóa 8 way khi phát hiện Stride-8 cấp sang <code>way_shutdown_ctrl</code>.</td></tr>
+    <tr><td><code>nb_evict_valid_q</code>, <code>nb_evict_addr_q</code></td><td>1b, 26b</td><td>OUT</td><td>Trạng thái &amp; địa chỉ dòng nạn nhân bẩn đang nằm trong <code>evict_buf_ram</code> chờ Channel C phát.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. Giải thích tường minh từng khối chức năng &amp; điều kiện chuyển trạng thái</h3>
+<ul>
+  <li><strong>Bộ so sánh thẻ song song 8 way (S0 Tag Match):</strong> Tại mỗi way <code>w ∈ {0..7}</code>, tín hiệu trúng <code>way_hit[w]</code> chỉ tích cực (<code>= 1</code>) khi đồng thời cả ba điều kiện đúng: <code>valid_reg[set][w] == 1</code>, <code>active_way_mask[w] == 1</code> và <code>tag_ram[w][set] == req_addr[31:12]</code>; ngược lại <code>way_hit[w] = 0</code>. Khi bất kỳ <code>way_hit[w] = 1</code> thì <code>s0_hit = 1</code> và bộ mã hóa ưu tiên xuất <code>hit_way[2:0] = w</code>.</li>
+  <li><strong>Bộ tính mặt nạ bẩn <code>way_has_dirty[7:0]</code>:</strong> Với từng way <code>w</code>, duy trì bộ đếm số dòng hợp lệ và bẩn (<code>valid &amp; dirty</code>) trên toàn bộ 64 set. Khi bộ đếm của way <code>w</code> khác 0 thì <code>way_has_dirty[w] = 1</code> (khóa không cho tắt way <code>w</code>); khi bằng 0 thì <code>way_has_dirty[w] = 0</code>.</li>
+  <li><strong>Bộ phát hiện Stride-8 SRRIP &amp; Xuất <code>srrip_active</code>:</strong> Theo dõi hiệu địa chỉ dòng giữa các miss liên tiếp; khi phát hiện mẫu bước nhảy 8 dòng lặp lại (<code>is_stride8_miss = 1</code>), nạp bộ giữ <code>srrip_hold_q[3:0]</code> về giá trị cực đại để bật chế độ thay thế SRRIP chống thrashing. Khi <code>srrip_hold_q != 4'd0</code> thì tín hiệu <code>srrip_active = 1</code> (lập tức đánh thức &amp; khóa cứng 8 way trong <code>way_shutdown_ctrl</code>); ngược lại khi <code>srrip_hold_q == 4'd0</code> thì <code>srrip_active = 0</code>.</li>
+  <li><strong>Chọn nạn nhân <code>NMRU-Guard</code>:</strong> Ưu tiên chọn way không hợp lệ (<code>valid == 0</code>) nằm trong tập <code>active_way_mask &amp; ~pend_ways_mask</code>; nếu tất cả các way đang bật đều hợp lệ, xoay qua ứng viên không phải way vừa dùng gần nhất (<code>!= nmru_reg[set]</code>) và tuyệt đối chỉ quét trong tập <code>k ∈ {2, 4, 6, 8}</code> way liên tiếp đang hoạt động (không bao giờ chọn trúng way đang ngủ hoặc way đang có MSHR bay).</li>
+  <li><strong>Bàn giao nạn nhân không chặn (<code>nb_evict_buf</code>) &amp; Luật C³:</strong> Khi nạn nhân bị thay có <code>dirty_reg == 1</code>, FSM chuyển sang đọc 8 beat từ Port B của <code>data_array</code> nạp vào <code>evict_buf_ram</code> (8×64b LUTRAM). Ngay tại cạnh lên sau khi ghi xong beat 7, khối chốt <code>nb_evict_valid_q &lt;= 1'b1</code>, <code>nb_evict_addr_q &lt;= {victim_tag, victim_set}</code> và <strong>đưa <code>STATE_COMPARE</code> trở về ngay <code>STATE_IDLE</code></strong>. Pipeline chỉ phải dừng nếu phát sinh một dirty eviction thứ 2 trong lúc <code>nb_evict_valid_q == 1</code> (eviction thứ 1 chưa nhận <code>ReleaseAck</code>). Nếu Channel B Snoop tới trùng <code>nb_evict_addr_q</code> khi chưa phát beat 0 → trả ngay <code>ProbeAckData</code> từ <code>evict_buf_ram</code> và xóa <code>nb_evict_valid_q &lt;= 0</code>; nếu đã phát <code>ReleaseData</code> → trả <code>ProbeAck(NtoN)</code> theo đúng luật nguyên tử C³.</li>
+</ul>
+
+<h3>3.4. Kết quả kiểm chứng trên FPGA</h3>
+<p>
+  Sự kết hợp giữa <code>srrip_active</code>, <code>NMRU-Guard</code> không lỗ way và <code>nb_evict_buf</code> đã đưa bài toán khó nhất <code>mm_large</code> từ chỗ từng bị thrashing nặng quay đầu vượt trội Baseline tới <strong><code>-7.65%</code> chu kỳ</strong> (<code>2,863,502 → 2,644,308</code>, <code>AMAT = 1.0552</code>) và cắt giảm <code>-25.64%</code> số miss trên <code>qsort_large</code> với tuyệt đối <code>0</code> dirty flush.
+</p>
+
+
+<h3>3.5. Phân tích trường hợp biên, Tương tác với Way-Shutdown và Kiểm chứng (Tests 30–31)</h3>
+<p>
+  <code>custom_tag_array</code> nằm trên đường găng S0 của toàn bộ bộ nhớ đệm vì kết quả so sánh 8 thẻ 20-bit phải hoàn tất kịp trước cạnh lên S0→S1 để chốt <code>hit_way</code> sang cây MUX của <code>data_array</code>. Bên cạnh yêu cầu timing ngặt nghèo ở 50 MHz, khối còn phải giữ tuyệt đối nhất quán giữa ba cơ chế: <strong>NMRU-Guard / Stride-8 SRRIP</strong>, <strong>Non-Blocking Eviction (<code>nb_evict_buf</code>)</strong> và <strong>Dynamic Way-Shutdown</strong>:
+</p>
+<ul>
+  <li><strong>Trường hợp biên 1 — Tắt động Way không làm lệch phân bố thay thế NMRU:</strong> Trước đây, khi cho phép tắt lẻ một way giữa chừng (ví dụ Way 7 bẩn nên giữ bật, trong khi Way 4–6 bị tắt), các phép toán modulo/xoay vòng của <code>NMRU-Guard</code> bị nhảy lệch và ghi đè lên <code>last_alloc_way</code>. Ở kiến trúc hiện tại, <code>way_shutdown_ctrl</code> ép tắt liên tiếp theo cặp chẵn từ trên xuống nên tập way bật luôn là tiền tố liên tục <code>0..k-1</code> với <code>k ∈ {2, 4, 6, 8}</code>; <code>custom_tag_array</code> chỉ xoay ứng viên nạn nhân trong đúng dải <code>0..k-1</code> và bỏ qua mọi way đang có <code>pend_ways_mask[w] = 1</code>.</li>
+  <li><strong>Trường hợp biên 2 — Hai dirty eviction liên tiếp trước khi <code>ReleaseAck</code> kịp quay về:</strong> Ngay sau khi beat 7 nạp xong vào <code>evict_buf_ram</code>, <code>STATE_COMPARE</code> giải phóng về <code>STATE_IDLE</code> ngay để phục vụ hàng loạt Hit và Clean Miss kế tiếp mà không stall. Chỉ khi thực sự xuất hiện một <em>dirty eviction thứ hai</em> lúc <code>nb_evict_valid_q == 1</code> thì FSM mới tạm dừng <code>STATE_COMPARE</code> chờ xung <code>ReleaseAck</code> xóa <code>nb_evict_valid_q</code>, bảo đảm dữ liệu trong <code>evict_buf_ram</code> không bao giờ bị ghi đè.</li>
+  <li><strong>Kiểm chứng (Tests 30–31) &amp; Đánh giá PPA:</strong> <strong>Test 30</strong> kiểm tra cả hai nhánh Snoop trùng <code>nb_evict_buf</code> (trước beat 0 trả <code>ProbeAckData</code> + hủy evict; sau beat 0 trả <code>ProbeAck(NtoN)</code>); <strong>Test 31</strong> xác minh bất biến <code>way_dirty_cnt[w] == popcount(valid &amp; dirty)</code> tại <em>mọi chu kỳ xung nhịp</em> và kiểm tra xung <code>srrip_active</code> đánh thức tức thì 8 way. Việc đặt mảng thẻ <code>8×64×20b</code> và <code>evict_buf_ram</code> <code>8×64b</code> trên Distributed LUTRAM giúp tiết kiệm hoàn toàn BRAM (0 BRAM dùng cho tag/evict) và giữ đúng <code>8 × RAMB36E2</code> cho toàn hệ thống.</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong>Parallel 8-Way Lookup &amp; Dirty Mask:</strong> Matches 20-bit tags across all 8 ways in S0 (masked by <code>active_way_mask</code>) and maintains per-way dirty tracking <code>way_has_dirty[7:0]</code> guaranteeing zero dirty flushes under Way-Shutdown.</li>
-      <li><strong>NMRU-Guard + Stride-8 SRRIP (<code>srrip_active</code>):</strong> Detects strided matrix misses via <code>srrip_hold_q[3:0]</code> and exports <code>srrip_active</code> to immediately wake and lock all 8 ways.</li>
-      <li><strong>Non-Blocking Victim Buffer (<code>nb_evict_buf</code>):</strong> Latches <code>nb_evict_valid_q</code> and <code>nb_evict_addr_q[31:6]</code> once beat 7 fills <code>evict_buf_ram</code>, freeing <code>STATE_COMPARE → STATE_IDLE</code> immediately; stalls only on a back-to-back second dirty eviction before <code>ReleaseAck</code>.</li>
-      <li><strong>C³ Snoop-vs-Evict Coherence:</strong> Pre-release snoop hits return <code>ProbeAckData</code> directly from <code>evict_buf_ram</code> and cancel the pending release; in-flight hits return <code>ProbeAck(NtoN)</code> atomically.</li>
-    </ul>
-    </div>
+<h3>3.1. Architectural Theory: LUTRAM Tags, NMRU + Stride-8 SRRIP, and Non-Blocking Victim Handoff</h3>
+<p>
+  <code>custom_tag_array</code> manages all metadata for 512 cache lines (<code>64 sets × 8 ways</code>), performing 1-cycle parallel 8-way tag matching in S0, victim selection, and dirty victim handoff to TileLink-C. Unlike the 32 KiB data array stored in hard BRAM, the <code>8 × 64 × 20-bit</code> tag array maps onto <strong>Distributed LUTRAM</strong> for zero-latency combinational S0 lookup, while <code>valid_reg</code> and <code>dirty_reg</code> arrays reside in Flip-Flops to support single-cycle column invalidation (<code>way_inv_pulse</code> on Way-Shutdown/Flush) and exact per-way dirty tracking.
+</p>
+<p>
+  On working sets exceeding 32 KiB such as <code>mm_large</code>, two hazards dominate: (1) <strong>strided set thrashing</strong> when matrix column accesses alias onto the same sets, and (2) <strong>blocking dirty eviction stalls</strong> when <code>STATE_COMPARE</code> waits 15–25 cycles for 8-beat <code>ReleaseData</code> and L2 <code>ReleaseAck</code>. The current architecture resolves both via the <strong>Stride-8 SRRIP Detector</strong> (exporting <code>srrip_active</code> to lock 8 ways) and the decoupled <strong><code>nb_evict_buf</code></strong> victim handoff.
+</p>
+
+<h3>3.2. Primary Port Specification</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal</th><th>Width</th><th>Dir</th><th>Function</th></tr></thead>
+  <tbody>
+    <tr><td><code>req_addr[31:6]</code></td><td>26b</td><td>IN</td><td>Tag <code>[31:12]</code> (20b) and Set Index <code>[11:6]</code> (6b) for S0 lookup and tag allocation.</td></tr>
+    <tr><td><code>active_way_mask</code>, <code>way_inv_pulse</code></td><td>8b, 8b</td><td>IN</td><td>Awake-way mask and 1-cycle column invalidation pulse from <code>way_shutdown_ctrl</code>.</td></tr>
+    <tr><td><code>pend_ways_mask</code></td><td>8b</td><td>IN</td><td>Ways with in-flight MSHRs from <code>tl_mshr</code> (excluded from victim selection).</td></tr>
+    <tr><td><code>s0_hit</code>, <code>hit_way</code></td><td>1b, 3b</td><td>OUT</td><td>S0 tag hit flag and resolved hit way (0..7) driving <code>data_array</code> S1 MUX.</td></tr>
+    <tr><td><code>way_has_dirty[7:0]</code>, <code>srrip_active</code></td><td>8b, 1b</td><td>OUT</td><td>Zero-dirty-flush guard mask and 8-way lock trigger routed to <code>way_shutdown_ctrl</code>.</td></tr>
+    <tr><td><code>nb_evict_valid_q</code>, <code>nb_evict_addr_q</code></td><td>1b, 26b</td><td>OUT</td><td>Valid flag and 26-bit line address of the dirty victim held in <code>evict_buf_ram</code>.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. Explicit Block &amp; Conditional Logic Walkthrough</h3>
+<ul>
+  <li><strong>Parallel 8-Way S0 Tag Match:</strong> For each way <code>w ∈ {0..7}</code>, <code>way_hit[w] = 1</code> iff <code>valid_reg[set][w] == 1</code>, <code>active_way_mask[w] == 1</code>, and <code>tag_ram[w][set] == req_addr[31:12]</code>; otherwise <code>way_hit[w] = 0</code>. When any <code>way_hit[w] = 1</code>, <code>s0_hit = 1</code> and the priority encoder drives <code>hit_way[2:0] = w</code>.</li>
+  <li><strong>Per-Way Dirty Mask (<code>way_has_dirty[7:0]</code>):</strong> Tracks the exact popcount of <code>valid &amp; dirty</code> lines per way across all 64 sets. When way <code>w</code> holds at least one dirty line, <code>way_has_dirty[w] = 1</code> (vetoing shutdown); when zero, <code>way_has_dirty[w] = 0</code>.</li>
+  <li><strong>Stride-8 SRRIP Detector &amp; <code>srrip_active</code>:</strong> Monitors consecutive miss line strides; on detecting 8-line strided matrix sweeps (<code>is_stride8_miss = 1</code>), it reloads <code>srrip_hold_q[3:0]</code> to engage scan-resistant SRRIP replacement. Whenever <code>srrip_hold_q != 4'd0</code>, <code>srrip_active = 1</code> (forcing instant 8-way wakeup/lock in <code>way_shutdown_ctrl</code>); otherwise <code>srrip_active = 0</code>.</li>
+  <li><strong><code>NMRU-Guard</code> Victim Selection:</strong> Prefers invalid ways inside <code>active_way_mask &amp; ~pend_ways_mask</code>; if all active ways are valid, chooses a non-MRU candidate strictly within the contiguous active set <code>{2, 4, 6, 8}</code> ways, never selecting sleeping or MSHR-pending ways.</li>
+  <li><strong>Non-Blocking Victim Handoff (<code>nb_evict_buf</code>) &amp; C³ Coherence:</strong> When a dirty victim is selected, 8 beats stream from <code>data_array</code> Port B into <code>evict_buf_ram</code> (8×64b LUTRAM). Immediately upon beat 7, <code>nb_evict_valid_q &lt;= 1'b1</code> and <code>nb_evict_addr_q &lt;= {victim_tag, victim_set}</code> latch, freeing <code>STATE_COMPARE → STATE_IDLE</code> at once. The FSM stalls only if a second dirty eviction arrives while <code>nb_evict_valid_q == 1</code>. If a Channel B Probe hits <code>nb_evict_addr_q</code> pre-release, it serves <code>ProbeAckData</code> straight from <code>evict_buf_ram</code> and clears <code>nb_evict_valid_q</code>; if already in-flight on Channel C, it replies <code>ProbeAck(NtoN)</code> atomically.</li>
+</ul>
+
+<h3>3.4. Measured FPGA Impact</h3>
+<p>
+  Combining <code>srrip_active</code>, hole-free <code>NMRU-Guard</code>, and <code>nb_evict_buf</code> pushes <code>mm_large</code> <strong><code>-7.65%</code> faster than Baseline</strong> (<code>2,863,502 → 2,644,308</code> cycles, <code>AMAT = 1.0552</code>) and cuts <code>qsort_large</code> misses by <strong><code>-25.64%</code></strong> with strictly <code>0</code> dirty flushes.
+</p>
+
+
+<h3>3.5. Corner-Case Analysis, Way-Shutdown Interaction, and Verification (Tests 30–31)</h3>
+<p>
+  <code>custom_tag_array</code> sits directly on the S0 critical path because 8-way 20-bit tag comparison must settle before the S0→S1 clock edge to register <code>hit_way</code> for <code>data_array</code>'s readout MUX. Alongside strict 50 MHz timing, it enforces tight invariants across <strong>NMRU-Guard / Stride-8 SRRIP</strong>, <strong>Non-Blocking Eviction (<code>nb_evict_buf</code>)</strong>, and <strong>Dynamic Way-Shutdown</strong>:
+</p>
+<ul>
+  <li><strong>Corner Case 1 — Preserving Hole-Free NMRU Distribution Under Way-Shutdown:</strong> Earlier experiments showed that shutting down an interior way while keeping a dirty upper way alive creates holes in <code>active_way_mask</code> that distort <code>NMRU-Guard</code> rotation. In the official architecture, <code>way_shutdown_ctrl</code> enforces contiguous top-down even-pair shutdown so awake ways always form a clean prefix <code>0..k-1</code> (<code>k ∈ {2, 4, 6, 8}</code>), and <code>custom_tag_array</code> restricts victim rotation strictly to awake, non-pending ways.</li>
+  <li><strong>Corner Case 2 — Back-to-Back Dirty Evictions Before <code>ReleaseAck</code> Returns:</strong> As soon as beat 7 fills <code>evict_buf_ram</code>, <code>STATE_COMPARE</code> immediately releases back to <code>STATE_IDLE</code>, letting subsequent hits and clean misses proceed without delay. Only if a <em>second dirty eviction</em> arrives while <code>nb_evict_valid_q == 1</code> does the FSM safely wait for <code>ReleaseAck</code> to clear the buffer, guaranteeing zero victim corruption.</li>
+  <li><strong>Verification (Tests 30–31) &amp; PPA Impact:</strong> <strong>Test 30</strong> validates both pre-release and in-flight snoop hits on <code>nb_evict_buf</code>; <strong>Test 31</strong> asserts <code>way_dirty_cnt[w] == popcount(valid &amp; dirty)</code> on every clock cycle and verifies instant 8-way wakeup on <code>srrip_active</code>. Mapping both <code>8×64×20b</code> tags and <code>8×64b</code> <code>evict_buf_ram</code> onto Distributed LUTRAM consumes zero BRAMs, keeping the entire L1D strictly at <code>8 × RAMB36E2</code>.</li>
+</ul>
+</div>
   </div>
 </section>
 

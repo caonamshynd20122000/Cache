@@ -134,24 +134,94 @@
 
 <section class="card">
   <div class="card-hdr">
-    <h2><span class="lang-vi">Chi tiết tín hiệu, cổng điều khiển &amp; Logic vận hành</span><span class="lang-en">Signal Breakdown, Control Ports &amp; Functional Logic</span></h2>
+    <h2><span class="lang-vi">Cơ sở lý thuyết, Bảng cổng &amp; Giải thích tường minh chi tiết</span><span class="lang-en">Architectural Theory, Port Specification &amp; Explicit Logic Walkthrough</span></h2>
     <span class="tag">Cache_Full/rtl_2/cache_system_tl_top.sv</span>
   </div>
   <div class="card-body">
     <div class="lang-vi">
-    <ul>
-      <li><strong>Mở khóa <code>AcquireBlock || ReleaseData</code> (Cổng <code>CMP 26b</code> + <code>C1/C2/C3</code>):</strong> Thay vì chặn toàn bộ Channel A khi <code>c_evict_busy=1</code>, bộ so sánh 26-bit kiểm tra <code>evict_addr_conflict = c_evict_busy &amp;&amp; (refill_addr[31:6] == evict_addr[31:6])</code>. Khi khác địa chỉ dòng (<code>C2=1</code>), <code>C3 (AND3)</code> lập tức bật <code>refill_req_ready=1</code> cho phép <code>AcquireBlock</code> chạy song song với <code>ReleaseData</code> (cắt 15–25 chu kỳ trên dirty miss); chỉ khi trùng đúng dòng 26-bit mới đợi <code>ReleaseAck</code>.</li>
-      <li><strong>Trích luồng CWF từ Channel D:</strong> Ngay khi có beat <code>GrantData</code> hợp lệ (<code>d_grant_fire &amp;&amp; opcode==GrantData</code>), xuất thẳng bộ 4 tín hiệu <code>d_stream_valid</code>, <code>d_stream_id=d_id</code>, <code>d_stream_beat=r_beat_q[d_id]</code>, <code>d_stream_data=mem_d_data</code> sang <code>cache_controller_nb</code> mà không qua bất kỳ tầng đệm trung gian nào.</li>
-      <li><strong>Thứ tự thoát nghẽn TileLink-C (<code>E &gt; D &gt; C &gt; B &gt; A</code>):</strong> Hàng đợi <code>GrantAck</code> trên Channel E luôn xả ưu tiên cao nhất sau beat 7 của <code>GrantData</code> để giải phóng khóa thư mục tại L2.</li>
-    </ul>
-    </div>
+<h3>2.1. Cơ sở lý thuyết kiến trúc: Giao thức TileLink-C 5 kênh, Song song Ch A || Ch C và CWF Tap</h3>
+<p>
+  <code>cache_system_tl_top</code> là tầng giao tiếp bus nhất quán bộ nhớ đệm <strong>TileLink Cached (TileLink-C)</strong> đầy đủ 5 kênh độc lập (A, B, C, D, E), kết nối trực tiếp lõi <code>cache_controller_nb</code> với bộ chuyển mạch hệ thống L2 Directory / Crossbar. Trong giao thức TileLink-C, một lần cache miss đọc/ghi có thể đi kèm thao tác đẩy dòng nạn nhân bẩn ra ngoài: Channel A phát <code>AcquireBlock</code> để xin dòng mới, Channel C phát 8 beat <code>ReleaseData</code> để ghi trả dòng bẩn cũ, Channel D trả 8 beat <code>GrantData</code> (và <code>ReleaseAck</code> xác nhận xả xong), còn Channel E gửi <code>GrantAck</code> (kèm mã <code>sink</code>) để hoàn tất giao dịch và mở khóa thư mục ở L2.
+</p>
+<p>
+  Trong thiết kế ban đầu, điều kiện sẵn sàng phát lệnh Channel A đặt là <code>refill_req_ready = !c_evict_busy &amp;&amp; (r_state_q[id] == R_IDLE) &amp;&amp; !addr_conflict</code>. Việc khóa cứng bằng <code>!c_evict_busy</code> khiến mọi lệnh <code>AcquireBlock</code> mới bị đứng chờ suốt <code>15–25</code> chu kỳ <code>ReleaseData → ReleaseAck</code> ngay cả khi địa chỉ dòng cần nạp mới hoàn toàn khác địa chỉ dòng nạn nhân đang ghi trả. Kiến trúc hiện tại thay điều kiện khóa thô đó bằng bộ so sánh địa chỉ dòng 26-bit chính xác (<code>CMP 26b</code> + <code>C1/C2/C3</code>), mở khóa <strong>chạy song song <code>AcquireBlock || ReleaseData</code></strong> trên mọi cặp dòng khác địa chỉ mà vẫn giữ tuyệt đối an toàn nhất quán khi trùng dòng. Đồng thời, tầng nhận Channel D trích trực tiếp bộ 4 tín hiệu <code>d_stream_*</code> không qua tầng đệm để cấp dữ liệu tức thời cho mạch <strong>Critical-Word-First (CWF)</strong>.
+</p>
+
+<h3>2.2. Bảng quy cách cổng &amp; thanh ghi trạng thái nội bộ</h3>
+<table class="spec-table">
+  <thead><tr><th>Tín hiệu / Thanh ghi</th><th>Độ rộng</th><th>Chiều / Loại</th><th>Chức năng chính</th></tr></thead>
+  <tbody>
+    <tr><td><code>r_state_q[0..7]</code></td><td>8 × 2b</td><td>FSM Reg</td><td>Trạng thái từng slot trong 8 MSHR refill (<code>R_IDLE</code>, <code>R_WAIT_GRANT</code>, <code>R_WAIT_COMMIT</code>).</td></tr>
+    <tr><td><code>r_beat_q[0..7]</code>, <code>r_sink_q[0..7]</code></td><td>8×3b, 8×sink</td><td>Reg Array</td><td>Đếm beat <code>GrantData</code> (0..7) trên Channel D và giữ mã <code>sink</code> để phát trả trên Channel E.</td></tr>
+    <tr><td><code>refill_addr[31:6]</code>, <code>evict_addr[31:6]</code></td><td>26b, 26b</td><td>IN</td><td>Địa chỉ dòng 64B của yêu cầu nạp mới (Ch A) và dòng nạn nhân đang xả (từ <code>tl_channel_c_engine</code>).</td></tr>
+    <tr><td><code>c_evict_busy</code>, <code>refill_req_ready</code></td><td>1b, 1b</td><td>IN / OUT</td><td>Cờ báo Channel C đang xả nạn nhân bẩn và tín hiệu cho phép phát <code>AcquireBlock</code> trên Channel A.</td></tr>
+    <tr><td><code>d_stream_valid/id/beat/data</code></td><td>1b/3b/3b/64b</td><td>OUT</td><td>Luồng rẽ tắt CWF trích trực tiếp từ beat <code>GrantData</code> trên Channel D sang <code>cache_controller_nb</code>.</td></tr>
+    <tr><td><code>mem_a / b / c / d / e</code></td><td>64b TileLink-C</td><td>IO</td><td>Giao tiếp 5 kênh TileLink-C chuẩn kết nối trực tiếp với L2 InclusiveCache / Crossbar.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Giải thích tường minh từng cổng Logic <code>CMP 26b</code>, <code>C1–C3</code> và Luồng A–D–E</h3>
+<ul>
+  <li><strong>Bộ so sánh địa chỉ dòng <code>CMP 26b</code>:</strong> So sánh từng bit giữa <code>refill_addr[31:6]</code> và <code>evict_addr[31:6]</code>. Khi hai dòng hoàn toàn trùng nhau (<code>refill_addr[31:6] == evict_addr[31:6]</code>), ngõ ra <code>same_line = 1</code>; ngược lại khi khác nhau ít nhất 1 bit thì <code>same_line = 0</code>.</li>
+  <li><strong>Cổng <code>C1 (AND2)</code> và <code>C2 (NOT)</code>:</strong> Khi đồng thời <code>c_evict_busy = 1</code> (Channel C đang xả <code>ReleaseData</code> hoặc chờ <code>ReleaseAck</code>) và <code>same_line = 1</code> (trùng đúng địa chỉ dòng 64B), cổng <code>C1</code> kéo tín hiệu xung đột <code>evict_addr_conflict = 1</code>, làm cổng đảo <code>C2</code> xuất <code>0</code> để khóa Channel A tránh đọc phải dữ liệu cũ trước khi L2 nhận xong dòng bẩn. Ngược lại, khi <code>c_evict_busy = 0</code> hoặc <code>same_line = 0</code> (khác dòng 26-bit), <code>C1 = 0</code> và <code>C2 = 1</code> cho phép Channel A chạy song song ngay lập tức.</li>
+  <li><strong>Cổng <code>C3 (AND3)</code> tạo <code>refill_req_ready</code>:</strong> Chỉ khi đồng thời cả ba ngõ vào đều tích cực (<code>= 1</code>) — gồm đầu ra <code>!evict_addr_conflict</code> từ <code>C2</code>, điều kiện khe rỗi <code>slot_idle = (r_state_q[refill_req_id] == R_IDLE)</code>, và không trùng địa chỉ với MSHR khác <code>!addr_conflict</code> — thì <code>C3</code> mới bật <code>refill_req_ready = 1</code> để phát <code>AcquireBlock</code> ra Channel A; nếu thiếu bất kỳ điều kiện nào thì <code>refill_req_ready = 0</code>.</li>
+  <li><strong>Bộ định tuyến Channel D &amp; CWF Tap:</strong> Tại mỗi chu kỳ bắt tay Channel D (<code>d_grant_fire = mem_d_valid &amp;&amp; mem_d_ready</code>): nếu <code>mem_d_opcode == TL_D_RELEASE_ACK</code> thì gửi xung xóa cờ <code>rel_ack_wait_q</code> sang <code>tl_channel_c_engine</code>; ngược lại nếu <code>mem_d_opcode == TL_D_GRANT_DATA</code> thì nạp <code>mem_d_data</code> vào Ping-Pong LUTRAM tại vị trí <code>r_beat_q[d_id]</code>, đồng thời bật <code>d_stream_valid = 1</code> xuất thẳng <code>(d_id, r_beat_q[d_id], mem_d_data)</code> sang bộ dò CWF của <code>cache_controller_nb</code>.</li>
+  <li><strong>Hàng đợi Channel E (<code>GrantAck</code>) và Kỷ luật chống Deadlock:</strong> Khi nhận đủ beat 7 của <code>GrantData</code>, mã <code>mem_d_sink</code> được chốt vào <code>r_sink_q[d_id]</code> và đưa vào hàng đợi Channel E để trả <code>GrantAck</code> ngay lập tức theo thứ tự ưu tiên cao nhất <code>E &gt; D &gt; C &gt; B &gt; A</code>, đảm bảo tuyệt đối không bao giờ treo thư mục L2.</li>
+</ul>
+
+
+<h3>2.4. Phân tích trường hợp biên Nhất quán 26-bit, Tối ưu MLP và Kiểm chứng (Test 29)</h3>
+<p>
+  Trên hệ thống TileLink-C 64-bit, mỗi giao dịch refill hoặc writeback kéo dài tối thiểu 8 chu kỳ truyền dữ liệu cộng thêm 7–15 chu kỳ độ trễ vòng đi-về qua Crossbar và L2 Directory. Trước khi tách điều kiện xung đột địa chỉ dòng 26-bit, mỗi khi có dirty conflict miss xảy ra trên <code>mm_large</code> hoặc <code>vvadd_large</code>, toàn bộ 8 khe MSHR dù còn trống 7 khe vẫn bị đóng băng chờ Channel C hoàn tất <code>ReleaseData → ReleaseAck</code>.
+</p>
+<ul>
+  <li><strong>Hiệu quả song song hóa (Memory-Level Parallelism):</strong> Khi thay <code>!c_evict_busy</code> bằng mạch <code>CMP 26b + C1/C2/C3</code>, xác suất hai địa chỉ dòng liên tiếp rơi vào đúng cùng một khối 64B đang evict là cực thấp; trên hơn 99% dirty miss, lệnh <code>AcquireBlock</code> của dòng mới được phát ngay lên Channel A song song với 8 beat <code>ReleaseData</code> của dòng cũ trên Channel C, rút ngắn trung bình <strong><code>15–25</code> chu kỳ</strong> cho mỗi dirty conflict miss.</li>
+  <li><strong>An toàn tuyệt đối khi trùng đúng địa chỉ 26-bit (<code>same_line = 1</code>):</strong> Trong tình huống hiếm hoi CPU vừa đẩy một dòng bẩn ra <code>nb_evict_buf</code> rồi lập tức truy cập lại chính địa chỉ dòng đó trước khi <code>ReleaseAck</code> quay về, cổng <code>CMP 26b</code> bật <code>same_line = 1</code>, <code>C1</code> bật <code>evict_addr_conflict = 1</code> và <code>C2/C3</code> giữ <code>refill_req_ready = 0</code>. Chỉ sau khi <code>ReleaseAck</code> trên Channel D xác nhận L2 đã tiếp nhận đủ 64 Byte dữ liệu bẩn, <code>c_evict_busy</code> hạ về <code>0</code> và <code>AcquireBlock</code> mới được phát — đảm bảo L1 không bao giờ đọc phải dữ liệu cũ từ L2/DDR.</li>
+  <li><strong>Kiểm chứng (Test 29) &amp; Chi phí PPA:</strong> <strong>Test 29</strong> kiểm tra song song cả hai trường hợp (khác dòng 26-bit → chứng minh <code>a_valid &amp;&amp; c_valid</code> chồng lấp trong cùng chu kỳ; trùng dòng 26-bit → chứng minh Channel A dừng chờ đúng đến sau cạnh <code>ReleaseAck</code>). Toàn bộ bộ so sánh 26-bit + <code>C1/C2/C3</code> và đường <code>d_stream_*</code> chỉ tốn dưới <code>~25 LUTs</code> và <code>0</code> Flip-Flop thêm.</li>
+</ul>
+</div>
     <div class="lang-en">
-    <ul>
-      <li><strong>Parallel <code>AcquireBlock || ReleaseData</code> (<code>CMP 26b</code> + <code>C1/C2/C3</code>):</strong> Replaces the blanket <code>!c_evict_busy</code> stall with an exact 26-bit line check: <code>evict_addr_conflict = c_evict_busy &amp;&amp; (refill_addr[31:6] == evict_addr[31:6])</code>. Distinct lines issue <code>AcquireBlock</code> concurrently with <code>ReleaseData</code> (saving 15–25 cycles per dirty miss); same-line conflicts safely wait for <code>ReleaseAck</code>.</li>
-      <li><strong>Zero-Latency Channel D CWF Tap:</strong> Whenever <code>d_grant_fire &amp;&amp; (opcode == GrantData)</code>, directly exports <code>d_stream_valid/id/beat/data</code> to <code>cache_controller_nb</code>.</li>
-      <li><strong>TileLink-C Progress Order (<code>E &gt; D &gt; C &gt; B &gt; A</code>):</strong> Drains Channel E <code>GrantAck</code> immediately after beat 7 to release L2 directory locks.</li>
-    </ul>
-    </div>
+<h3>2.1. Architectural Theory: 5-Channel TileLink-C, Parallel Ch A || Ch C, and Zero-Cycle CWF Tap</h3>
+<p>
+  <code>cache_system_tl_top</code> implements the full 5-channel <strong>TileLink Cached (TileLink-C)</strong> coherence protocol (Channels A, B, C, D, and E), bridging <code>cache_controller_nb</code> to the system L2 Directory / Crossbar. On a dirty conflict miss, Channel A issues <code>AcquireBlock</code> to fetch the new 64-byte line, Channel C transmits 8 beats of <code>ReleaseData</code> to write back the dirty victim, Channel D returns 8 beats of <code>GrantData</code> plus <code>ReleaseAck</code>, and Channel E sends <code>GrantAck</code> (echoing <code>sink</code>) to release L2 directory locks.
+</p>
+<p>
+  Previously, Channel A gated requests with a blanket <code>!c_evict_busy</code> term, stalling every new <code>AcquireBlock</code> for <code>15–25</code> cycles until <code>ReleaseAck</code> returned—even when the new miss targeted a completely unrelated cache line. The official architecture replaces that coarse stall with an exact 26-bit line comparator (<code>CMP 26b</code> + <code>C1/C2/C3</code>), unlocking <strong>parallel <code>AcquireBlock || ReleaseData</code></strong> for distinct lines while preserving strict coherence on same-line conflicts. Simultaneously, the Channel D receiver exposes a zero-latency <code>d_stream_*</code> tap feeding <strong>Critical-Word-First (CWF)</strong> directly into the controller.
+</p>
+
+<h3>2.2. Port &amp; Internal State Specification</h3>
+<table class="spec-table">
+  <thead><tr><th>Signal / Register</th><th>Width</th><th>Dir / Type</th><th>Primary Role</th></tr></thead>
+  <tbody>
+    <tr><td><code>r_state_q[0..7]</code></td><td>8 × 2b</td><td>FSM Reg</td><td>Per-MSHR refill slot state (<code>R_IDLE</code>, <code>R_WAIT_GRANT</code>, <code>R_WAIT_COMMIT</code>).</td></tr>
+    <tr><td><code>r_beat_q[0..7]</code>, <code>r_sink_q[0..7]</code></td><td>8×3b, 8×sink</td><td>Reg Array</td><td>Tracks incoming <code>GrantData</code> beats (0..7) and stores Channel D <code>sink</code> IDs for Channel E.</td></tr>
+    <tr><td><code>refill_addr[31:6]</code>, <code>evict_addr[31:6]</code></td><td>26b, 26b</td><td>IN</td><td>26-bit 64B line addresses of the pending refill (Ch A) and active eviction (Ch C).</td></tr>
+    <tr><td><code>c_evict_busy</code>, <code>refill_req_ready</code></td><td>1b, 1b</td><td>IN / OUT</td><td>Eviction busy flag from Ch C and grant-to-issue handshake for Ch A <code>AcquireBlock</code>.</td></tr>
+    <tr><td><code>d_stream_valid/id/beat/data</code></td><td>1b/3b/3b/64b</td><td>OUT</td><td>Zero-cycle live CWF tap forwarding Channel D <code>GrantData</code> beats to <code>cache_controller_nb</code>.</td></tr>
+    <tr><td><code>mem_a / b / c / d / e</code></td><td>64b TileLink-C</td><td>IO</td><td>Standard 5-channel TileLink-C master interface connected to L2 InclusiveCache / Crossbar.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3. Explicit Gate-by-Gate Logic Walkthrough (<code>CMP 26b</code>, <code>C1–C3</code>, and Ch A/D/E Flow)</h3>
+<ul>
+  <li><strong><code>CMP 26b</code> Comparator:</strong> Compares <code>refill_addr[31:6]</code> against <code>evict_addr[31:6]</code>; asserts <code>same_line = 1</code> iff all 26 bits match, otherwise <code>same_line = 0</code>.</li>
+  <li><strong><code>C1 (AND2)</code> &amp; <code>C2 (NOT)</code>:</strong> When both <code>c_evict_busy = 1</code> and <code>same_line = 1</code>, <code>C1</code> asserts <code>evict_addr_conflict = 1</code> and <code>C2</code> outputs <code>0</code>, safely holding off Channel A until the dirty line finishes releasing. Whenever <code>c_evict_busy = 0</code> or <code>same_line = 0</code> (distinct lines), <code>C1 = 0</code> and <code>C2 = 1</code>, allowing parallel Channel A issuance immediately.</li>
+  <li><strong><code>C3 (AND3)</code> Driving <code>refill_req_ready</code>:</strong> Asserts <code>refill_req_ready = 1</code> iff <code>!evict_addr_conflict = 1</code> (from <code>C2</code>), <code>slot_idle = (r_state_q[id] == R_IDLE)</code>, and <code>!addr_conflict = 1</code>; if any input is <code>0</code>, <code>refill_req_ready = 0</code>.</li>
+  <li><strong>Channel D Demux &amp; CWF Tap:</strong> On every Channel D handshake (<code>d_grant_fire</code>): if <code>opcode == TL_D_RELEASE_ACK</code>, it pulses <code>tl_channel_c_engine</code> to clear <code>rel_ack_wait_q</code>; if <code>opcode == TL_D_GRANT_DATA</code>, it writes <code>mem_d_data</code> into Ping-Pong LUTRAM at <code>r_beat_q[d_id]</code> while asserting <code>d_stream_valid = 1</code> to drive <code>(d_id, r_beat_q[d_id], mem_d_data)</code> straight to the CWF detector.</li>
+  <li><strong>Channel E <code>GrantAck</code> Queue &amp; Progress Order:</strong> Upon beat 7 of <code>GrantData</code>, <code>mem_d_sink</code> latches into <code>r_sink_q[d_id]</code> and queues onto Channel E under strict <code>E &gt; D &gt; C &gt; B &gt; A</code> priority so L2 directory locks always drain forward without deadlock.</li>
+</ul>
+
+
+<h3>2.4. Same-Line Coherence Corner Cases, MLP Gains, and Verification (Test 29)</h3>
+<p>
+  Over a 64-bit TileLink-C bus, every 64-byte refill or writeback spans 8 data beats plus 7–15 cycles of crossbar and L2 directory round-trip latency. Before introducing exact 26-bit line conflict filtering, any active dirty eviction froze all remaining free MSHR slots for the entire <code>ReleaseData → ReleaseAck</code> window.
+</p>
+<ul>
+  <li><strong>Memory-Level Parallelism Gain:</strong> Replacing the blanket <code>!c_evict_busy</code> gate with <code>CMP 26b + C1/C2/C3</code> lets over 99% of dirty conflict misses launch their new <code>AcquireBlock</code> on Channel A concurrently with the old victim's 8-beat <code>ReleaseData</code> on Channel C, trimming <strong><code>15–25</code> cycles</strong> per dirty miss.</li>
+  <li><strong>Strict Safety on Exact 26-Bit Line Collisions (<code>same_line = 1</code>):</strong> In the rare case where the CPU re-accesses the exact 64-byte line still being evicted to L2 before <code>ReleaseAck</code> returns, <code>CMP 26b</code> asserts <code>same_line = 1</code>, <code>C1</code> drives <code>evict_addr_conflict = 1</code>, and <code>C2/C3</code> hold <code>refill_req_ready = 0</code> until Channel D delivers <code>ReleaseAck</code>—guaranteeing the refill never observes stale L2/DRAM contents.</li>
+  <li><strong>Verification (Test 29) &amp; PPA Cost:</strong> <strong>Test 29</strong> proves both paths: distinct 26-bit lines assert overlapping <code>a_valid &amp;&amp; c_valid</code> in the same cycle, while identical 26-bit lines cleanly hold Channel A until after <code>ReleaseAck</code>. The entire 26-bit comparator, <code>C1/C2/C3</code> gates, and live <code>d_stream_*</code> tap add under <code>~25 LUTs</code> and <code>0</code> extra FFs.</li>
+</ul>
+</div>
   </div>
 </section>
 
