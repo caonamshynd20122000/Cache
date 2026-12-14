@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../" data-section="upgrades" data-page="up-v6c">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phase 2 Proposal: Way-Aware Stride Prefetcher — VtCPU L1 D-Cache Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/nav.js"></script>
+</head>
+<body>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="breadcrumb">VtCPU L1 D-Cache <span>/</span> <strong>Upgrades / Phase 2: Way-Aware Prefetcher</strong></div>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="vi">VIE</button>
+          <button class="lang-btn" type="button" data-lang="en">ENG</button>
+        </div>
+        <button class="theme-btn" id="theme-toggle">Dark / Light</button>
+      </div>
+    </header>
+    <main class="content">
+
+<section class="hero">
+  <div class="hero-kicker">Phase 2 Proposal · Single Focused Upgrade · Way-Aware Multi-Stream Stride Prefetcher</div>
+  <h1><span class="lang-vi">Đề xuất Phase 2: Bộ tìm nạp trước đa luồng tôn trọng Way-Shutdown (<code>l1d_prefetcher</code>)</span><span class="lang-en">Phase 2 Proposal: Way-Aware 4-Stream Stride Prefetcher (<code>l1d_prefetcher</code>)</span></h1>
+  <p class="lang-vi">
+    Kế hoạch nâng cấp duy nhất có tỷ lệ hiệu quả/rủi ro cao nhất sau Phase 1: thêm đúng <strong>1 module mới <code>l1d_prefetcher</code></strong> (~300 LUTs, ~220 FFs, <strong>0 BRAM</strong>) kết hợp chỉnh nhẹ cổng nhận ưu tiên thấp trong <code>cache_controller_nb</code> và <code>8 FFs</code> <code>mshr_is_pf</code> trong <code>tl_mshr</code> nhằm triệt tiêu phần lớn compulsory/stride miss trên <code>vvadd_large</code> và <code>mm_large</code> mà <strong>tuyệt đối không làm thức giấc BRAM đang ngủ ở 7 bài nhỏ</strong>.
+  </p>
+  <p class="lang-en">
+    The single highest-ROI next upgrade after Phase 1: adds <strong>one new module <code>l1d_prefetcher</code></strong> (~300 LUTs, ~220 FFs, <strong>0 BRAM</strong>) plus a minimal low-priority admission hook in <code>cache_controller_nb</code> and <code>8 FFs</code> (<code>mshr_is_pf</code>) in <code>tl_mshr</code> to hide compulsory/strided misses on <code>vvadd_large</code> and <code>mm_large</code> while <strong>never waking sleeping BRAMs on small benchmarks</strong>.
+  </p>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">New / Modified Files</div><div class="kpi-val">1 New + 2 Small</div><div class="kpi-sub">l1d_prefetcher + ctrl + mshr</div></div>
+    <div class="kpi"><div class="kpi-label">Area Overhead</div><div class="kpi-val">+360 LUT / +228 FF</div><div class="kpi-sub">0 Extra BRAM · Off S0 Path</div></div>
+    <div class="kpi"><div class="kpi-label">Target Speedup</div><div class="kpi-val">vvadd -15..25%</div><div class="kpi-sub">mm_large -4..7% · 0% qsort loss</div></div>
+    <div class="kpi"><div class="kpi-label">Way-Shutdown Safe</div><div class="kpi-val">Auto-Mute @ 2w</div><div class="kpi-sub">Preserves +38.47% Small EDP</div></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">1. So sánh kiến trúc <code>cache_controller_nb</code> &amp; <code>tl_mshr</code>: Hiện tại (Trên) ↔ Đề xuất Phase 2 (Dưới)</span><span class="lang-en">1. Architectural Comparison — <code>cache_controller_nb</code> &amp; <code>tl_mshr</code>: Current (Top) ↔ Proposed Phase 2 (Bottom)</span></h2>
+    <span class="tag">DEMAND &gt; PREFETCH (G1–G4, M1) · 8-FF SUPPRESS (FF_PF, G5–G6)</span>
+  </div>
+  <div class="card-body">
+    <div class="cmp-banner old">▲ CURRENT ARCHITECTURE: Demand-Only MSHR Allocation (Every Streaming Line Suffers a Cold Miss)</div>
+    <div class="svg-wrap"><svg viewBox="0 0 1340 340" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="p2o-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="p2o-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="p2o-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="p2o-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="p2o-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="988" height="284" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke)" stroke-width="2"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 130 L 234 130" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2o-b)"/>
+<path d="M 144 210 L 234 210" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#p2o-k)"/>
+<path d="M 450 170 L 546 170" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2o-b)"/>
+<path d="M 810 130 L 886 130" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2o-b)"/>
+<path d="M 810 224 L 886 224" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#p2o-k)"/>
+<path d="M 1120 130 L 1202 130" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2o-b)"/>
+<path d="M 1120 224 L 1202 224" fill="none" stroke="var(--svg-wire)" stroke-width="1.9" marker-end="url(#p2o-k)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="238" y="92" width="212" height="156" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="550" y="92" width="260" height="156" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="890" y="92" width="230" height="82" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="890" y="188" width="230" height="82" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="448" height="24" rx="4" fill="var(--svg-stroke)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">cache_controller_nb :: MSHR Alloc Path (Demand-Only)</text>
+<text x="344.0" y="138.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">fsm_nb (Slow Path)</text>
+<text x="344.0" y="156.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Single Demand Source</text>
+<text x="344.0" y="174.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">alloc_valid / addr[31:6]</text>
+<text x="344.0" y="192.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">alloc_rw / tag / data</text>
+<text x="344.0" y="210.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">No Speculative Lookahead</text>
+<text x="680.0" y="138.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">tl_mshr (8-Entry CAM)</text>
+<text x="680.0" y="156.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Allocates ONLY After</text>
+<text x="680.0" y="174.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">CPU Demand Miss Occurs</text>
+<text x="680.0" y="192.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">0 Prefetch Slots</text>
+<text x="680.0" y="210.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Every Stream Line Stalls</text>
+<text x="1005.0" y="119.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">Ch A AcquireBlock</text>
+<text x="1005.0" y="137.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Issued Only on Cold Miss</text>
+<text x="1005.0" y="155.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">(15-25 cyc Exposed Latency)</text>
+<text x="1005.0" y="215.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">3-Way Resp Arbiter</text>
+<text x="1005.0" y="233.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">All MSHR Slots Emit</text>
+<text x="1005.0" y="251.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">CPU Response / CWF</text>
+<text x="14" y="134" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">cpu_demand_miss</text>
+<text x="14" y="214" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">tag_miss / addr</text>
+<text x="498" y="160" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">alloc_if</text>
+<text x="1210" y="134" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch A -> L2</text>
+<text x="1210" y="228" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-text)">cpu_resp_out</text>
+  </g>
+</svg></div>
+    <div class="cmp-banner new">▼ PROPOSED PHASE 2: Low-Priority Prefetch Injection (G1–G4, M1) + 8-FF Response/CWF Suppression (FF_PF, G5–G6)</div>
+    <div class="svg-wrap"><svg viewBox="0 0 1440 620" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="p2n-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="p2n-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="p2n-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="p2n-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="p2n-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="1084" height="564" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<rect data-role="container" x="206" y="250" width="528" height="316" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<rect data-role="container" x="772" y="64" width="464" height="502" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 118 L 470 118" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2n-b)"/>
+<path d="M 672 118 L 796 118" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0"/>
+<circle cx="436" cy="118" r="3.1" fill="var(--svg-stroke-accent)"/>
+<path d="M 436 118 L 436 303 L 474 303" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path d="M 510.4 303 L 548 303 L 548 316 L 586 316" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path d="M 144 164 L 192 164 L 192 344 L 228 344" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#p2n-k)"/>
+<path d="M 144 412 L 228 412" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.7" marker-end="url(#p2n-g)"/>
+<path d="M 144 476 L 228 476" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#p2n-k)"/>
+<path d="M 408 348 L 586 348" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path d="M 408 452 L 752 452 L 752 162 L 796 162" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path d="M 436 384 L 470 384" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 436 408 L 470 408" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 520 396 L 534 396" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 566.4 396 L 576 396 L 576 380 L 586 380" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 436 432 L 566 432 L 566 412 L 586 412" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.5"/>
+<path d="M 642 360 L 692 360 L 692 206 L 822 206 L 822 180" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<circle cx="692" cy="360" r="3.1" fill="var(--svg-stroke-accent)"/>
+<path d="M 692 360 L 806 360" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 848 140 L 892 140" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2n-b)"/>
+<path d="M 1196 132 L 1288 132" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2n-b)"/>
+<path d="M 1046 212 L 1046 444 L 1086 444" fill="none" stroke="var(--svg-wire)" stroke-width="1.7"/>
+<path d="M 966 360 L 998 360" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 1034.4 360 L 1062 360 L 1062 468 L 1086 468" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 1134 456 L 1288 456" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.0" marker-end="url(#p2n-b)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="474" y="84" width="198" height="68" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="232" y="304" width="176" height="196" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon data-gate="G1" data-kind="NOT" data-nin="1" data-box="474,290,36.4,26" points="474,290 502,303.0 474,316" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<circle cx="506.2" cy="303.0" r="4.2" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path data-gate="G2" data-kind="OR" data-nin="2" data-box="470,376,50,40" d="M 470 376 Q 481 396.0 470 416 Q 501.0 416 520 396.0 Q 501.0 376 470 376 Z" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<polygon data-gate="G3" data-kind="NOT" data-nin="1" data-box="534,383,32.4,26" points="534,383 558,396.0 534,409" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<circle cx="562.2" cy="396.0" r="4.2" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+<path data-gate="G4" data-kind="AND" data-nin="4" data-box="586,300,56,120" d="M 586 300 L 582.0 300 A 60.0 60.0 0 0 1 582.0 420 L 586 420 Z" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon data-gate="M1" data-kind="MUX" data-nin="2" data-sel="bottom" data-box="796,100,52,80" points="796,100 848,110 848,170 796,180" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="896" y="86" width="300" height="126" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect data-gate="FF_PF" data-kind="FF" data-nin="1" data-box="806,314,160,92" x="806" y="314" width="160" height="92" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon points="806,386 816,393 806,400" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+<polygon data-gate="G5" data-kind="NOT" data-nin="1" data-box="998,347,36.4,26" points="998,347 1026,360.0 998,373" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<circle cx="1030.2" cy="360.0" r="4.2" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path data-gate="G6" data-kind="AND" data-nin="2" data-box="1086,432,48,48" d="M 1086 432 L 1110.0 432 A 24.0 24.0 0 0 1 1110.0 480 L 1086 480 Z" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="514" height="24" rx="4" fill="var(--svg-stroke-accent)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">cache_controller_nb :: Demand &gt; Prefetch Injection + 8-FF Suppress</text>
+<rect x="218" y="238" width="204" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="228" y="253" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">PREFETCH ADMISSION GATES</text>
+<rect x="788" y="52" width="320" height="22" rx="3" fill="var(--svg-stroke)"/>
+<text x="798" y="67" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">MSHR ALLOC MUX &amp; PREFETCH SUPPRESSION</text>
+<text x="573.0" y="104.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">fsm_nb (Demand Miss)</text>
+<text x="573.0" y="122.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Priority 0 (Always Wins)</text>
+<text x="573.0" y="140.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">dem_vld / dem_addr / rw</text>
+<text x="320.0" y="370.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">l1d_prefetcher</text>
+<text x="320.0" y="388.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">4-Stream Stride Table</text>
+<text x="320.0" y="406.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Conf &gt;= 2 + 4K Page</text>
+<text x="320.0" y="424.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Way-Shutdown Aware</text>
+<text x="320.0" y="442.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">MSHR Free &gt;= 3</text>
+<text x="320.0" y="298" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">I_PF</text>
+<text x="488.0" y="284.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G1</text>
+<text x="494.5" y="399.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke)">OR2</text>
+<text x="495.0" y="370.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G2</text>
+<text x="546.0" y="377.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G3</text>
+<text x="609.5" y="363.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">AND4</text>
+<text x="614.0" y="294.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G4</text>
+<text x="802" y="130.2" class="mono" font-size="8.8" style="fill:var(--svg-stroke-accent)">0</text>
+<text x="802" y="156.8" class="mono" font-size="8.8" style="fill:var(--svg-stroke-accent)">1</text>
+<text x="827.2" y="136.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">M_AL</text>
+<text x="827.2" y="152.0" text-anchor="middle" class="mono sub" font-size="8.8">2:1</text>
+<text x="822.0" y="94.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">M1</text>
+<text x="1046.0" y="117.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">tl_mshr (8-Entry CAM)</text>
+<text x="1046.0" y="135.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Primary + Coalesced Slots</text>
+<text x="1046.0" y="153.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Accepts Demand (is_pf=0)</text>
+<text x="1046.0" y="171.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">or Prefetch (is_pf=1)</text>
+<text x="1046.0" y="189.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Issues AcquireBlock (Ch A)</text>
+<text x="813" y="332" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">D</text>
+<text x="952" y="332" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">Q</text>
+<text x="886.0" y="359.0" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">mshr_is_pf</text>
+<text x="886.0" y="374.0" text-anchor="middle" class="mono sub" font-size="8.8">[7:0] (8 FFs)</text>
+<text x="886.0" y="308.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_PF</text>
+<text x="1012.0" y="341.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G5</text>
+<text x="1106.2" y="459.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">AND2</text>
+<text x="1110.0" y="426.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">G6</text>
+<text x="14" y="122" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">dem_miss_if</text>
+<text x="14" y="168" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">miss_snoop_bus</text>
+<text x="14" y="416" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-sage)">active_way_mask</text>
+<text x="14" y="480" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">mshr_free_cnt</text>
+<text x="432" y="380" text-anchor="end" class="mono" font-size="8.2" style="fill:var(--svg-sub)">tag_hit</text>
+<text x="432" y="412" text-anchor="end" class="mono" font-size="8.2" style="fill:var(--svg-sub)">mshr_hit</text>
+<text x="432" y="436" text-anchor="end" class="mono" font-size="8.2" style="fill:var(--svg-stroke-sage)">pf_en</text>
+<text x="718" y="350" text-anchor="middle" class="mono" font-size="8.6" font-weight="700" style="fill:var(--svg-stroke-accent)">pf_grant</text>
+<text x="1056" y="300" text-anchor="start" class="mono" font-size="8.4" style="fill:var(--svg-sub)">deq/cwf</text>
+<text x="1296" y="136" text-anchor="start" class="mono" font-size="9.6" font-weight="700" style="fill:var(--svg-stroke-accent)">Ch A Acquire</text>
+<text x="1296" y="460" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-accent)">cpu_resp / CWF</text>
+  </g>
+</svg></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">2. Sơ đồ chi tiết tới từng cổng Logic của module mới <code>module l1d_prefetcher</code></span><span class="lang-en">2. Gate-Level Schematic of New Module — <code>module l1d_prefetcher</code></span></h2>
+    <span class="tag">FF_STBL (4×) · P1–P4 (STRIDE/CONF) · P5–P6 (WSD/MSHR GUARDS) · P7–P10 (4K GUARD &amp; FIRE) · FF_PFQ</span>
+  </div>
+  <div class="card-body"><div class="svg-wrap"><svg viewBox="0 0 1460 680" xmlns="http://www.w3.org/2000/svg">
+<defs>
+      <marker id="pf-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-wire)"/>
+      </marker>
+      <marker id="pf-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+      <marker id="pf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-new)"/>
+      </marker>
+      <marker id="pf-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-sage)"/>
+      </marker>
+      <marker id="pf-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="var(--svg-stroke-rose)"/>
+      </marker>
+    </defs>
+  <g id="layer-containers">
+<rect data-role="container" x="176" y="28" width="1104" height="624" rx="6" fill="var(--svg-panel)" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<rect data-role="container" x="206" y="64" width="546" height="314" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect data-role="container" x="206" y="406" width="546" height="222" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<rect data-role="container" x="786" y="64" width="468" height="564" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+  </g>
+  <g id="layer-wires">
+<path d="M 144 134 L 234 134" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#pf-b)"/>
+<circle cx="212" cy="134" r="3.1" fill="var(--svg-stroke-accent)"/>
+<path d="M 212 134 L 212 294 L 234 294" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6" marker-end="url(#pf-b)"/>
+<path d="M 212 134 L 212 82 L 766 82 L 766 288 L 810 288" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6" marker-end="url(#pf-b)"/>
+<path d="M 144 196 L 234 196" fill="none" stroke="var(--svg-wire)" stroke-width="1.7" marker-end="url(#pf-k)"/>
+<path d="M 426 152 L 470 152" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 332 232 L 332 260" fill="none" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<path d="M 426 304 L 470 304" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 578 304 L 640 304 L 640 262" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.7"/>
+<path d="M 578 194 L 608 194" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 578 242 L 608 242" fill="none" stroke="var(--svg-wire)" stroke-width="1.5"/>
+<path d="M 672 218 L 728 218 L 728 144 L 810 144" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#pf-b)"/>
+<path d="M 144 464 L 234 464" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.8" marker-end="url(#pf-g)"/>
+<path d="M 144 558 L 234 558" fill="none" stroke="var(--svg-wire)" stroke-width="1.8" marker-end="url(#pf-k)"/>
+<path d="M 984 288 L 1046 288" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.9" marker-end="url(#pf-b)"/>
+<circle cx="1016" cy="288" r="3.1" fill="var(--svg-stroke-accent)"/>
+<path d="M 1016 288 L 1016 376 L 848 376 L 848 412" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path d="M 984 144 L 1004 144 L 1004 444 L 1046 444" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path d="M 984 468 L 1046 468" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<path d="M 470 464 L 766 464 L 766 512 L 1046 512" fill="none" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<path d="M 470 558 L 766 558 L 766 536 L 1046 536" fill="none" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<path d="M 1102 488 L 1138 488 L 1138 368" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path d="M 1226 300 L 1308 300" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2.1" marker-end="url(#pf-b)"/>
+  </g>
+  <g id="layer-primitives">
+<rect x="238" y="102" width="188" height="130" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="238" y="260" width="188" height="92" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="474" y="118" width="104" height="148" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="474" y="276" width="104" height="56" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon data-gate="P4" data-kind="MUX" data-nin="2" data-sel="bottom" data-box="608,176,64,86" points="608,176 672,186 672,252 608,262" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="238" y="432" width="232" height="68" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="238" y="524" width="232" height="68" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+<rect x="814" y="102" width="170" height="84" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="814" y="246" width="170" height="84" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect x="814" y="412" width="170" height="96" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<path data-gate="P10" data-kind="AND" data-nin="4" data-box="1046,428,56,120" d="M 1046 428 L 1042.0 428 A 60.0 60.0 0 0 1 1042.0 548 L 1046 548 Z" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<rect data-gate="FF_PFQ" data-kind="FF" data-nin="1" data-box="1050,246,176,122" x="1050" y="246" width="176" height="122" rx="4" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+<polygon points="1050,348 1060,355 1050,362" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+  </g>
+  <g id="layer-labels">
+<rect x="194" y="16" width="474" height="24" rx="4" fill="var(--svg-stroke-accent)"/>
+<text x="206" y="32" class="mono" font-size="11" font-weight="700" style="fill:#ffffff">module l1d_prefetcher (4-Stream Way-Aware Stride Engine)</text>
+<rect x="222" y="52" width="318" height="22" rx="3" fill="var(--svg-stroke)"/>
+<text x="232" y="67" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">4-ENTRY STREAM TABLE &amp; STRIDE TRAINER</text>
+<rect x="222" y="394" width="320" height="22" rx="3" fill="var(--svg-stroke-sage)"/>
+<text x="232" y="409" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">SAFETY GUARDS (4K PAGE · WSD · MSHR)</text>
+<rect x="802" y="52" width="312" height="22" rx="3" fill="var(--svg-stroke-accent)"/>
+<text x="812" y="67" class="mono" font-size="10" font-weight="700" style="fill:#ffffff">NEXT-LINE ADDR GEN, FIRE GATE &amp; PFQ</text>
+<text x="332.0" y="144.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">Stream Table (4x FFs)</text>
+<text x="332.0" y="162.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">vld · last_line[25:0]</text>
+<text x="332.0" y="180.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">stride[4:0] · conf[1:0]</text>
+<text x="332.0" y="198.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">is_wr · LRU Alloc</text>
+<text x="332.0" y="96" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_STBL</text>
+<text x="332.0" y="292.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">SUB1: Delta Calc</text>
+<text x="332.0" y="310.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">diff = miss_line - last</text>
+<text x="332.0" y="328.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Valid: 1 &lt;= |diff| &lt;= 16</text>
+<text x="332.0" y="365" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P1</text>
+<text x="526.0" y="169.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">Conf ALU</text>
+<text x="526.0" y="187.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Match: +1</text>
+<text x="526.0" y="205.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Miss: -1</text>
+<text x="526.0" y="223.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Sat [0..3]</text>
+<text x="526.0" y="112" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P2</text>
+<text x="526.0" y="299.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">CMP2 ==</text>
+<text x="526.0" y="317.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">diff == stride</text>
+<text x="526.0" y="345" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P3</text>
+<text x="614" y="208.2" class="mono" font-size="8.8" style="fill:var(--svg-stroke-accent)">0</text>
+<text x="614" y="236.8" class="mono" font-size="8.8" style="fill:var(--svg-stroke-accent)">1</text>
+<text x="646.4" y="215.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">M_CF</text>
+<text x="646.4" y="231.0" text-anchor="middle" class="mono sub" font-size="8.8">2:1</text>
+<text x="640.0" y="170.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">P4</text>
+<text x="354.0" y="452.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">CMP_WS: Way Guard</text>
+<text x="354.0" y="470.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">popcount(active_way_mask) &gt;= 4</text>
+<text x="354.0" y="488.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">(Never Wakes 2-Way Small Mode)</text>
+<text x="354.0" y="426" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P5</text>
+<text x="354.0" y="544.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-text)">CMP_MH: MSHR Guard</text>
+<text x="354.0" y="562.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">mshr_free_cnt &gt;= 3</text>
+<text x="354.0" y="580.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">(Reserves &gt;=2 Slots for Demand)</text>
+<text x="354.0" y="518" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P6</text>
+<text x="899.0" y="130.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">CMP_C: Conf Gate</text>
+<text x="899.0" y="148.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">conf_next &gt;= 2'd2</text>
+<text x="899.0" y="166.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">Blocks Random Qsort</text>
+<text x="899.0" y="96" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P7</text>
+<text x="899.0" y="274.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">ADD1: Next Line</text>
+<text x="899.0" y="292.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">pf_line = miss_line</text>
+<text x="899.0" y="310.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">+ signed(stride)</text>
+<text x="899.0" y="240" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P8</text>
+<text x="899.0" y="437.0" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">CMP_PG: 4K Guard</text>
+<text x="899.0" y="455.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">pf_line[25:6] ==</text>
+<text x="899.0" y="473.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">miss_line[25:6]</text>
+<text x="899.0" y="491.0" text-anchor="middle" class="mono" font-size="8.4" style="fill:var(--svg-sub)">No Page Crossing</text>
+<text x="899.0" y="406" text-anchor="middle" class="mono" font-size="9.2" font-weight="700" style="fill:var(--svg-stroke-accent)">P9</text>
+<text x="1069.5" y="491.5" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" style="fill:var(--svg-stroke-accent)">AND4</text>
+<text x="1074.0" y="422.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">P10</text>
+<text x="1057" y="264" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">D</text>
+<text x="1212" y="264" class="mono" font-size="9" font-weight="700" style="fill:var(--svg-stroke-accent)">Q</text>
+<text x="1138.0" y="306.0" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">Prefetch Queue (2×)</text>
+<text x="1138.0" y="321.0" text-anchor="middle" class="mono sub" font-size="8.8">pf_addr[31:6] · pf_rw</text>
+<text x="1138.0" y="240.0" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_PFQ</text>
+<text x="14" y="138" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-accent)">miss_line[25:0]</text>
+<text x="14" y="200" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">miss_ev / miss_rw</text>
+<text x="14" y="468" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-stroke-sage)">active_way_mask</text>
+<text x="14" y="562" text-anchor="start" class="mono" font-size="9.4" font-weight="700" style="fill:var(--svg-text)">mshr_free_cnt</text>
+<text x="1316" y="304" text-anchor="start" class="mono" font-size="10.0" font-weight="700" style="fill:var(--svg-stroke-accent)">pf_req_if</text>
+<text x="1146" y="482" text-anchor="start" class="mono" font-size="8.6" font-weight="700" style="fill:var(--svg-stroke-accent)">pf_fire</text>
+  </g>
+</svg></div></div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">3. So sánh Waveform (Hiện tại trên ↔ Đề xuất dưới): Luồng đọc vector <code>L0 → L1 → L2 → L3</code></span><span class="lang-en">3. Matched Waveform Comparison (Current Top ↔ Proposed Bottom): Streaming Vector <code>L0 → L1 → L2 → L3</code></span></h2>
+    <span class="tag">STRIDE CONFIRM (CONF=2) → EARLY PREFETCH → 1-CYCLE FAST HITS</span>
+  </div>
+  <div class="card-body">
+    <div class="cmp-banner old">▲ WAVEFORM A (CURRENT): Serialized Compulsory Miss Stalls on L0, L1, and L2</div>
+    <div class="svg-wrap"><svg viewBox="0 0 1320 225" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="1318" height="223" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
+<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">Waveform A (Current) - Serialized Compulsory Misses on Streaming Vector Access (L0 -> L1 -> L2)</text>
+<line x1="196" y1="38" x2="196" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="265.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Ld L0)</text>
+<line x1="334" y1="38" x2="334" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="403.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Wait L2)</text>
+<line x1="472" y1="38" x2="472" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="541.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (L0 Back)</text>
+<line x1="610" y1="38" x2="610" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="679.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Ld L1)</text>
+<line x1="748" y1="38" x2="748" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="817.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (Wait L2)</text>
+<line x1="886" y1="38" x2="886" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="955.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (L1 Back)</text>
+<line x1="1024" y1="38" x2="1024" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="1093.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T6 (Ld L2)</text>
+<line x1="1162" y1="38" x2="1162" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="1231.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T7 (Wait L2)</text>
+<line x1="1300" y1="38" x2="1300" y2="190" stroke="var(--border)" stroke-width="1"/>
+<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clk</text>
+<path d="M 196.0 76.0 L 196.0 54.0 L 265.0 54.0 L 265.0 76.0 L 334.0 76.0 L 334.0 54.0 L 403.0 54.0 L 403.0 76.0 L 472.0 76.0 L 472.0 54.0 L 541.0 54.0 L 541.0 76.0 L 610.0 76.0 L 610.0 54.0 L 679.0 54.0 L 679.0 76.0 L 748.0 76.0 L 748.0 54.0 L 817.0 54.0 L 817.0 76.0 L 886.0 76.0 L 886.0 54.0 L 955.0 54.0 L 955.0 76.0 L 1024.0 76.0 L 1024.0 54.0 L 1093.0 54.0 L 1093.0 76.0 L 1162.0 76.0 L 1162.0 54.0 L 1231.0 54.0 L 1231.0 76.0 L 1300.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<rect x="8" y="82" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">CPU Load Line</text>
+<polygon points="196,99.0 203,88 327,88 334,99.0 327,110 203,110" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="265.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">L0 (Miss)</text>
+<polygon points="334,99.0 341,88 465,88 472,99.0 465,110 341,110" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="403.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">STALL</text>
+<polygon points="472,99.0 479,88 603,88 610,99.0 603,110 479,110" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="541.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">L0 Hit</text>
+<polygon points="610,99.0 617,88 741,88 748,99.0 741,110 617,110" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="679.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">L1 (Miss)</text>
+<polygon points="748,99.0 755,88 879,88 886,99.0 879,110 755,110" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="817.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">STALL</text>
+<polygon points="886,99.0 893,88 1017,88 1024,99.0 1017,110 893,110" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="955.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">L1 Hit</text>
+<polygon points="1024,99.0 1031,88 1155,88 1162,99.0 1155,110 1031,110" fill="var(--svg-box)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="1093.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">L2 (Miss)</text>
+<polygon points="1162,99.0 1169,88 1293,88 1300,99.0 1293,110 1169,110" fill="var(--svg-box-rose)" stroke="var(--svg-stroke-rose)" stroke-width="1.6"/>
+<text x="1231.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-rose)">STALL</text>
+<text x="14" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">Ch A AcquireBlock</text>
+<polygon points="196,133.0 203,122 327,122 334,133.0 327,144 203,144" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="265.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">Acq(L0)</text>
+<polygon points="334,133.0 341,122 603,122 610,133.0 603,144 341,144" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="472.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">idle</text>
+<polygon points="610,133.0 617,122 741,122 748,133.0 741,144 617,144" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="679.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">Acq(L1)</text>
+<polygon points="748,133.0 755,122 1017,122 1024,133.0 1017,144 755,144" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="886.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">idle</text>
+<polygon points="1024,133.0 1031,122 1155,122 1162,133.0 1155,144 1031,144" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="1093.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">Acq(L2)</text>
+<polygon points="1162,133.0 1169,122 1293,122 1300,133.0 1293,144 1169,144" fill="var(--svg-box)" stroke="var(--svg-wire)" stroke-width="1.6"/>
+<text x="1231.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-wire)">idle</text>
+<rect x="8" y="150" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-rose)">L1D Stall Cycles</text>
+<rect x="197" y="156" width="136" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="335" y="156" width="136" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="611" y="156" width="136" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="749" y="156" width="136" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="1025" y="156" width="136" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<rect x="1163" y="156" width="136" height="22" fill="var(--svg-box-rose)" stroke="none"/>
+<path d="M 196.0 156.0 L 334.0 156.0 L 472.0 156.0 L 472.0 156.0 L 472.0 178.0 L 610.0 178.0 L 610.0 178.0 L 610.0 156.0 L 748.0 156.0 L 886.0 156.0 L 886.0 156.0 L 886.0 178.0 L 1024.0 178.0 L 1024.0 178.0 L 1024.0 156.0 L 1162.0 156.0 L 1300.0 156.0" fill="none" stroke="var(--svg-stroke-rose)" stroke-width="2"/>
+<text x="204" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="342" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="480" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="618" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="756" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="894" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="1032" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="1170" y="174" class="mono sub" font-size="8.5">1</text>
+</svg></div>
+    <div class="cmp-banner new">▼ WAVEFORM B (PROPOSED): L0 Trains (+1) → L1 Confirms (conf=2) → Early PF(L2, L3) → 1-Cycle Hits on L2 &amp; L3</div>
+    <div class="svg-wrap"><svg viewBox="0 0 1320 325" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="1318" height="323" rx="6" fill="var(--svg-canvas)" stroke="var(--border)" stroke-width="1.2"/>
+<text x="16" y="24" class="mono" font-size="11.5" font-weight="700" style="fill:var(--ink)">Waveform B (Proposed) - Stride Confirmation (conf=2) -> Early Prefetch (L2, L3) -> 1-Cycle Fast Hits</text>
+<line x1="196" y1="38" x2="196" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="265.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T0 (Ld L0)</text>
+<line x1="334" y1="38" x2="334" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="403.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T1 (Train +1)</text>
+<line x1="472" y1="38" x2="472" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="541.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T2 (Ld L1)</text>
+<line x1="610" y1="38" x2="610" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="679.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T3 (Conf=2!)</text>
+<line x1="748" y1="38" x2="748" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="817.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T4 (PF L2)</text>
+<line x1="886" y1="38" x2="886" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="955.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T5 (L2 Ready)</text>
+<line x1="1024" y1="38" x2="1024" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="1093.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T6 (Ld L2)</text>
+<line x1="1162" y1="38" x2="1162" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="1231.0" y="34" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" style="fill:var(--svg-stroke-accent)">T7 (Ld L3)</text>
+<line x1="1300" y1="38" x2="1300" y2="292" stroke="var(--border)" stroke-width="1"/>
+<text x="14" y="69.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">clk</text>
+<path d="M 196.0 76.0 L 196.0 54.0 L 265.0 54.0 L 265.0 76.0 L 334.0 76.0 L 334.0 54.0 L 403.0 54.0 L 403.0 76.0 L 472.0 76.0 L 472.0 54.0 L 541.0 54.0 L 541.0 76.0 L 610.0 76.0 L 610.0 54.0 L 679.0 54.0 L 679.0 76.0 L 748.0 76.0 L 748.0 54.0 L 817.0 54.0 L 817.0 76.0 L 886.0 76.0 L 886.0 54.0 L 955.0 54.0 L 955.0 76.0 L 1024.0 76.0 L 1024.0 54.0 L 1093.0 54.0 L 1093.0 76.0 L 1162.0 76.0 L 1162.0 54.0 L 1231.0 54.0 L 1231.0 76.0 L 1300.0 76.0" fill="none" stroke="var(--svg-wire)" stroke-width="1.8"/>
+<rect x="8" y="82" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<text x="14" y="103.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">CPU Load Line</text>
+<polygon points="196,99.0 203,88 327,88 334,99.0 327,110 203,110" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="265.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">L0 (Miss)</text>
+<polygon points="334,99.0 341,88 465,88 472,99.0 465,110 341,110" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="403.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">Wait L0</text>
+<polygon points="472,99.0 479,88 603,88 610,99.0 603,110 479,110" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="541.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">L1 (Miss)</text>
+<polygon points="610,99.0 617,88 741,88 748,99.0 741,110 617,110" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="679.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">Wait L1</text>
+<polygon points="748,99.0 755,88 1017,88 1024,99.0 1017,110 755,110" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="886.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">Compute</text>
+<polygon points="1024,99.0 1031,88 1155,88 1162,99.0 1155,110 1031,110" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1093.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">L2 HIT (1c!)</text>
+<polygon points="1162,99.0 1169,88 1293,88 1300,99.0 1293,110 1169,110" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1231.0" y="103.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">L3 HIT (1c!)</text>
+<rect x="12" y="123" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="135" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">P4</text>
+<text x="56" y="137.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">Stream Conf [0..3]</text>
+<polygon points="196,133.0 203,122 327,122 334,133.0 327,144 203,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="265.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">0 (Alloc)</text>
+<polygon points="334,133.0 341,122 465,122 472,133.0 465,144 341,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="403.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">1 (diff=+1)</text>
+<polygon points="472,133.0 479,122 603,122 610,133.0 603,144 479,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="541.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">1</text>
+<polygon points="610,133.0 617,122 741,122 748,133.0 741,144 617,144" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="679.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">2 (Match!)</text>
+<polygon points="748,133.0 755,122 879,122 886,133.0 879,144 755,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="817.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">3 (Sat)</text>
+<polygon points="886,133.0 893,122 1293,122 1300,133.0 1293,144 893,144" fill="var(--svg-box)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+<text x="1093.0" y="137.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-accent)">3</text>
+<rect x="8" y="150" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="157" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="169" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">P10</text>
+<text x="56" y="171.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">pf_fire (AND4)</text>
+<rect x="611" y="156" width="136" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="749" y="156" width="136" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<path d="M 196.0 178.0 L 334.0 178.0 L 472.0 178.0 L 610.0 178.0 L 610.0 178.0 L 610.0 156.0 L 748.0 156.0 L 886.0 156.0 L 886.0 156.0 L 886.0 178.0 L 1024.0 178.0 L 1162.0 178.0 L 1300.0 178.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="204" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="342" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="480" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="618" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="756" y="174" class="mono sub" font-size="8.5">1</text>
+<text x="894" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="1032" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="1170" y="166" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="205.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-sage)">Ch A AcquireBlock</text>
+<polygon points="196,201.0 203,190 327,190 334,201.0 327,212 203,212" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="265.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">Acq(L0)</text>
+<polygon points="334,201.0 341,190 465,190 472,201.0 465,212 341,212" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="403.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">idle</text>
+<polygon points="472,201.0 479,190 603,190 610,201.0 603,212 479,212" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="541.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">Acq(L1)</text>
+<polygon points="610,201.0 617,190 741,190 748,201.0 741,212 617,212" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="679.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">PF Acq(L2)</text>
+<polygon points="748,201.0 755,190 879,190 886,201.0 879,212 755,212" fill="var(--svg-box-sage)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="817.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">PF Acq(L3)</text>
+<polygon points="886,201.0 893,190 1017,190 1024,201.0 1017,212 893,212" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="955.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">Grant L2</text>
+<polygon points="1024,201.0 1031,190 1155,190 1162,201.0 1155,212 1031,212" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="1093.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">Grant L3</text>
+<polygon points="1162,201.0 1169,190 1293,190 1300,201.0 1293,212 1169,212" fill="var(--svg-box)" stroke="var(--svg-stroke-sage)" stroke-width="1.6"/>
+<text x="1231.0" y="205.0" text-anchor="middle" class="mono" font-size="9.6" font-weight="600" style="fill:var(--svg-stroke-sage)">PF Acq(L4)</text>
+<rect x="8" y="218" width="1304" height="34" fill="var(--svg-panel)" stroke="none"/>
+<rect x="12" y="225" width="38" height="18" rx="3" fill="var(--svg-box-hi)" stroke="var(--svg-stroke-accent)" stroke-width="1"/>
+<text x="31" y="237" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" style="fill:var(--svg-stroke-accent)">FF_PF</text>
+<text x="56" y="239.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-wire)">mshr_is_pf (NoResp)</text>
+<path d="M 196.0 246.0 L 334.0 246.0 L 472.0 246.0 L 610.0 246.0 L 610.0 246.0 L 610.0 224.0 L 748.0 224.0 L 886.0 224.0 L 1024.0 224.0 L 1024.0 224.0 L 1024.0 246.0 L 1162.0 246.0 L 1300.0 246.0" fill="none" stroke="var(--svg-wire)" stroke-width="2"/>
+<text x="204" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="342" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="480" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="618" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="756" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="894" y="242" class="mono sub" font-size="8.5">1</text>
+<text x="1032" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="1170" y="234" class="mono sub" font-size="8.5">0</text>
+<text x="14" y="273.0" class="mono" font-size="10.2" font-weight="600" style="fill:var(--svg-stroke-accent)">CPU Stall on L2/L3</text>
+<rect x="1025" y="258" width="136" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<rect x="1163" y="258" width="136" height="22" fill="var(--svg-box-hi)" stroke="none"/>
+<path d="M 196.0 258.0 L 334.0 258.0 L 472.0 258.0 L 610.0 258.0 L 748.0 258.0 L 748.0 258.0 L 748.0 280.0 L 886.0 280.0 L 1024.0 280.0 L 1162.0 280.0 L 1300.0 280.0" fill="none" stroke="var(--svg-stroke-accent)" stroke-width="2"/>
+<text x="204" y="276" class="mono sub" font-size="8.5">1</text>
+<text x="342" y="276" class="mono sub" font-size="8.5">1</text>
+<text x="480" y="276" class="mono sub" font-size="8.5">1</text>
+<text x="618" y="276" class="mono sub" font-size="8.5">1</text>
+<text x="756" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="894" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="1032" y="268" class="mono sub" font-size="8.5">0</text>
+<text x="1170" y="268" class="mono sub" font-size="8.5">0</text>
+</svg></div>
+    <div class="wf-note">
+      <div class="lang-vi"><strong>Giải thích từng chu kỳ:</strong> Trên bản hiện tại (Waveform A), mỗi dòng mới <code>L0, L1, L2</code> đều bị cold miss và stall chờ L2. Trên bản đề xuất (Waveform B), <strong>T0–T1</strong> miss <code>L0</code> cấp khe stream <code>stride=+1, conf=1</code>; <strong>T2–T3</strong> miss <code>L1</code> xác nhận đúng bước nhảy <code>+1</code> nâng <code>conf=2</code> làm cổng <code>P10 (pf_fire)=1</code>, đẩy sớm <code>PF AcquireBlock(L2)</code> ở T3 và <code>PF AcquireBlock(L3)</code> ở T4 trên các khe MSHR trống với <code>mshr_is_pf=1</code> (không trả response giả về CPU). Tới <strong>T6–T7</strong> khi CPU thực sự đọc <code>L2</code> và <code>L3</code>, dữ liệu đã nằm sẵn trong L1D nên hoàn tất bằng <strong>Fast Hit 1 chu kỳ (0 stall)</strong>.</div>
+      <div class="lang-en"><strong>Cycle-by-cycle walkthrough:</strong> In the current design (Waveform A), every new streaming line <code>L0, L1, L2</code> suffers a serialized cold miss. In the proposed design (Waveform B), <strong>T0–T1</strong> trains slot 0 on <code>L0</code> (<code>stride=+1, conf=1</code>); <strong>T2–T3</strong> confirms <code>+1</code> on <code>L1</code> (<code>conf=2 → P10 pf_fire=1</code>), issuing early <code>PF AcquireBlock(L2)</code> at T3 and <code>PF AcquireBlock(L3)</code> at T4 with <code>mshr_is_pf=1</code> (no spurious CPU response). By <strong>T6–T7</strong>, CPU loads to <code>L2</code> and <code>L3</code> hit in <strong>1 cycle with 0 stalls</strong>.</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-hdr">
+    <h2><span class="lang-vi">4. Cơ sở lý thuyết, Giải thích tường minh từng cổng Logic &amp; Dự báo PPA</span><span class="lang-en">4. Architectural Theory, Explicit Gate-by-Gate Walkthrough &amp; PPA Projection</span></h2>
+    <span class="tag">G1–G6 · M1 · FF_PF · FF_STBL · P1–P10 · FF_PFQ · TESTS 32–36</span>
+  </div>
+  <div class="card-body">
+    <div class="lang-vi">
+<h3>4.1. Tại sao chỉ chọn DUY NHẤT đề xuất này cho bước nâng cấp tiếp theo?</h3>
+<p>
+  Kết quả đo kiểm thực tế trên FPGA 50 MHz đã chỉ ra một sự thật rất rõ về giới hạn hiệu năng hiện tại của Custom L1 D-Cache: trên nhóm 7 bài nhỏ (<code>≤32 KiB</code>), bộ nhớ đệm đã đạt <strong><code>99.99%</code> giới hạn vật lý</strong> (chỉ còn <code>19</code> miss, <code>123</code> chu kỳ stall, <code>AMAT = 1.0007</code> chu kỳ). Toàn bộ dư địa hiệu năng còn lại nằm tập trung ở nhóm bài lớn vượt dung lượng L1 — đặc biệt là <strong><code>vvadd_large</code></strong> (còn <code>6,303</code> compulsory/streaming miss, <code>Miss Rate = 12.82%</code>, <code>30,718</code> chu kỳ stall, IPC mới đạt <code>0.4381</code> so với <code>0.7125</code> của <code>vvadd</code> nhỏ → còn <strong>~35% dư địa</strong>) và <strong><code>mm_large</code></strong> (còn <code>22,151</code> strided miss → còn <strong>~5–10% dư địa</strong>).
+</p>
+<p>
+  Nguyên nhân gốc rễ là hệ thống hiện tại chưa có bất kỳ bộ tìm nạp trước phần cứng (<em>Hardware Prefetcher</em>) nào: mỗi khi CPU duyệt sang dòng 64 Byte mới của mảng <code>A[i]</code>, <code>B[i]</code>, <code>C[i]</code> hoặc cột ma trận, L1D buộc phải chịu một lần <em>cold compulsory miss</em> và phơi toàn bộ <code>15–25</code> chu kỳ độ trễ L2 trước khi có dữ liệu. Nếu triển khai một prefetcher ngây thơ (luôn nạp trước cho mọi truy cập), nó sẽ gây hai tác dụng phụ nghiêm trọng: (1) làm ô nhiễm cache ở bài truy cập ngẫu nhiên như <code>qsort_large</code>, và (2) tự động đánh thức các bank BRAM đang ngủ của <code>way_shutdown_ctrl</code> trên 7 bài nhỏ, phá hủy mức tiết kiệm năng lượng EDP <code>+38.47%</code>.
+</p>
+<p>
+  Vì vậy, kế hoạch tiếp theo tập trung vào <strong>một mục tiêu gọn, chuẩn xác và hiệu quả cao nhất</strong>: bổ sung đúng <strong>1 module mới <code>l1d_prefetcher</code> (Way-Aware 4-Stream Stride Prefetcher)</strong> và chỉnh sửa tối thiểu tại <strong>2 điểm có sẵn</strong> (chèn nhánh nạp ưu tiên thấp vào <code>cache_controller_nb</code> và thêm 8 Flip-Flop <code>mshr_is_pf[7:0]</code> trong <code>tl_mshr</code>). Toàn bộ <code>data_array</code>, <code>8 × RAMB36E2</code>, <code>l1_dcache_wrapper</code>, <code>tl_channel_c_engine</code> và <code>way_shutdown_ctrl</code> được <strong>giữ nguyên 100%</strong>.
+</p>
+
+<h3>4.2. Bảng phạm vi sửa đổi &amp; Quy cách cổng của module mới <code>l1d_prefetcher</code></h3>
+<table class="spec-table">
+  <thead><tr><th>Module</th><th>Hành động</th><th>Thay đổi cốt lõi</th><th>Ước lượng tài nguyên</th></tr></thead>
+  <tbody>
+    <tr><td><code>l1d_prefetcher.sv</code></td><td><strong>THÊM MỚI</strong></td><td>4-Stream Stride Table (±1..±16 lines) + Conf [0..3] + 4K Page Guard + Way-Shutdown Guard + MSHR Guard + 2-Entry PFQ</td><td>~300 LUTs · ~220 FFs · 0 BRAM</td></tr>
+    <tr><td><code>cache_controller_nb.v</code></td><td><strong>SỬA NHẸ</strong></td><td>Thêm cổng <code>G1–G4</code> + <code>M1 (M_AL)</code> phân xử <code>Demand &gt; Prefetch</code> vào <code>tl_mshr</code> và nghe thụ động <code>miss_snoop_bus</code></td><td>~45 LUTs · 0 FF · 0 BRAM</td></tr>
+    <tr><td><code>tl_mshr.sv</code></td><td><strong>SỬA RẤT NHẸ</strong></td><td>Thêm <code>FF_PF (mshr_is_pf[7:0])</code> + cổng <code>G5/G6</code> chặn gửi CPU response &amp; CWF cho các slot prefetch</td><td>~15 LUTs · +8 FFs · 0 BRAM</td></tr>
+  </tbody>
+</table>
+
+<h3>4.3. Giải thích tường minh từng cổng Logic, MUX, Bộ so sánh và Flip-Flop</h3>
+<h4>a) Bên trong nhánh chèn Prefetch của <code>cache_controller_nb</code> &amp; <code>tl_mshr</code> (<code>G1–G6</code>, <code>M1</code>, <code>FF_PF</code>)</h4>
+<ul>
+  <li><strong><code>G1</code> (<code>NOT</code> trên <code>dem_vld</code>):</strong> Khi CPU có Demand Miss từ <code>fsm_nb</code> (<code>dem_vld = 1</code>), đầu ra của <code>G1</code> kéo về <code>0</code> để khóa cứng nhánh Prefetch, đảm bảo Demand Miss luôn có ưu tiên tuyệt đối (0 chu kỳ trễ thêm cho CPU). Ngược lại, khi không có Demand Miss (<code>dem_vld = 0</code>), đầu ra <code>G1 = 1</code> mở điều kiện đầu tiên cho phép Prefetch xét duyệt.</li>
+  <li><strong><code>G2</code> (<code>OR2</code>) và <code>G3</code> (<code>NOT</code> — Bộ lọc trùng địa chỉ):</strong> Cổng <code>G2</code> gộp kết quả tra thẻ <code>tag_hit</code> (dòng muốn prefetch đã có sẵn trong L1D) và tra CAM <code>mshr_hit</code> (dòng muốn prefetch đã có MSHR đang nạp). Khi <code>tag_hit = 1</code> hoặc <code>mshr_hit = 1</code> thì <code>G2 = 1</code> và cổng đảo <code>G3 = 0</code>, lập tức hủy yêu cầu prefetch thừa để không lãng phí khe MSHR và băng thông L2; ngược lại chỉ khi cả <code>tag_hit = 0</code> và <code>mshr_hit = 0</code> thì <code>G3 = 1</code>.</li>
+  <li><strong><code>G4</code> (<code>AND4</code> sinh tín hiệu <code>pf_grant</code>):</strong> Kết hợp đồng thời bốn điều kiện: <code>!dem_vld</code> (từ <code>G1</code>), <code>pf_req_vld</code> (từ hàng đợi <code>FF_PFQ</code> của <code>l1d_prefetcher</code>), <code>!(tag_hit | mshr_hit)</code> (từ <code>G3</code>) và cờ cho phép toàn cục <code>pf_en</code>. Chỉ khi cả bốn ngõ vào cùng tích cực (<code>= 1</code>) thì <code>G4</code> mới bật <code>pf_grant = 1</code>; ngược lại nếu thiếu bất kỳ điều kiện nào thì <code>pf_grant = 0</code>.</li>
+  <li><strong><code>M1</code> (<code>M_AL: MUX 2:1</code> cấp phát vào <code>tl_mshr</code>):</strong> Chân chọn lấy trực tiếp từ <code>pf_grant</code>. Khi <code>pf_grant = 0</code>, <code>M1</code> chọn ngõ vào <code>0</code> là gói yêu cầu Demand Miss từ <code>fsm_nb</code>; ngược lại khi <code>pf_grant = 1</code> (chỉ xảy ra khi <code>dem_vld = 0</code>), <code>M1</code> chọn ngõ vào <code>1</code> là địa chỉ <code>pf_req_addr[31:6]</code> và quyền <code>pf_req_rw</code> (<code>NtoB</code> cho luồng đọc, <code>NtoT</code> cho luồng ghi) từ <code>l1d_prefetcher</code> để cấp phát vào khe trống của <code>tl_mshr</code> và phát <code>AcquireBlock</code> ra Channel A.</li>
+  <li><strong><code>FF_PF</code> (<code>mshr_is_pf[7:0]</code>, 8 Flip-Flops), <code>G5 (NOT)</code> và <code>G6 (AND2)</code> trong <code>tl_mshr</code>:</strong> Khi khe MSHR <code>id</code> được cấp phát với <code>pf_grant = 1</code>, <code>FF_PF</code> chốt <code>mshr_is_pf[id] &lt;= 1'b1</code> (ngược lại với Demand Miss thì chốt <code>1'b0</code>). Khi dòng prefetch nạp xong từ Channel D hoặc trong lúc Channel D đang về, cổng đảo <code>G5</code> chuyển <code>mshr_is_pf[id] = 1</code> thành <code>0</code>, làm cổng <code>G6 (AND2)</code> khóa cứng đầu ra <code>cpu_resp_valid / CWF = 0</code>. Nhờ đó dòng dữ liệu prefetch chỉ lặng lẽ nạp sạch vào <code>data_array</code> và <code>custom_tag_array</code> mà <strong>tuyệt đối không phát response giả về CPU</strong>. Nếu một lệnh CPU thật đến sau trúng đúng dòng đang prefetch (Coalesced Demand Hit trên slot có <code>mshr_is_pf = 1</code>), <code>tl_mshr</code> tự động nối lệnh CPU đó vào chuỗi <code>next_index</code> và xóa cờ để trả lời bình thường.</li>
+</ul>
+
+<h4>b) Bên trong module mới <code>module l1d_prefetcher</code> (<code>FF_STBL</code>, <code>P1–P10</code>, <code>FF_PFQ</code>)</h4>
+<ul>
+  <li><strong><code>FF_STBL</code> (4-Entry Stream Table FFs):</strong> Gồm 4 mục theo dõi đồng thời tới 4 luồng dữ liệu song song (vừa đủ phủ trọn <code>A[]</code>, <code>B[]</code>, <code>C[]</code> trong <code>vvadd_large</code> và các hàng/cột ma trận trong <code>mm_large</code>). Mỗi mục lưu <code>{vld(1b), last_line[25:0](26b), stride[4:0](5b có dấu), conf[1:0](2b bão hòa 0..3), is_wr(1b)}</code> — tổng <code>4 × 35 = 140 FFs</code>, thay thế theo LRU khi đầy.</li>
+  <li><strong><code>P1</code> (<code>SUB1</code> — Tính bước nhảy <code>diff</code>):</strong> Nghe thụ động địa chỉ dòng 26-bit <code>miss_line = miss_addr[31:6]</code> mỗi khi có <code>miss_event = 1</code> (hoàn toàn nằm ngoài đường găng S0→S1!). Tính hiệu có dấu <code>diff = miss_line - last_line</code> trên từng mục hợp lệ; chỉ công nhận khớp vùng khi <code>diff != 0</code> và <code>-16 &lt;= diff &lt;= +16</code> dòng cache (<code>±1 KiB</code>).</li>
+  <li><strong><code>P3</code> (<code>CMP2 ==</code>), <code>P2</code> (<code>Conf ALU</code>) và <code>P4</code> (<code>M_CF: MUX 2:1</code>):</strong> Bộ so sánh <code>P3</code> kiểm tra <code>diff == stride_q</code> của mục đang trúng. Khi bước nhảy trùng khớp (<code>P3 = 1</code>), <code>M_CF (P4)</code> chọn ngõ vào <code>1</code> là giá trị tăng bão hòa <code>min(conf + 1, 2'd3)</code>; ngược lại khi bước nhảy sai lệch (<code>P3 = 0</code>), <code>M_CF (P4)</code> chọn ngõ vào <code>0</code> là giá trị giảm bão hòa <code>max(conf - 1, 2'd0)</code> (và nạp lại <code>stride_q &lt;= diff</code> khi <code>conf == 0</code>).</li>
+  <li><strong><code>P7</code> (<code>CMP_C: conf_next &gt;= 2'd2</code>):</strong> Chỉ khi độ tin cậy đạt từ <code>2</code> trở lên (tức đã xác nhận bước nhảy lặp lại ít nhất 2 lần liên tiếp), <code>P7</code> mới xuất <code>conf_ok = 1</code>; ngược lại khi <code>conf &lt; 2</code> (như các bước nhảy ngẫu nhiên của <code>qsort_large</code>) thì <code>conf_ok = 0</code>, chặn đứng ô nhiễm cache.</li>
+  <li><strong><code>P8</code> (<code>ADD1</code>) và <code>P9</code> (<code>CMP_PG</code> — Chốt bảo vệ ranh giới trang 4 KiB):</strong> <code>P8</code> cộng có dấu tạo địa chỉ dòng cần nạp trước <code>pf_line = miss_line + signed(stride)</code>. Cổng <code>P9</code> so sánh 20 bit số trang <code>pf_line[25:6] == miss_line[25:6]</code>: khi cùng trang 4 KiB thì <code>page_ok = 1</code>; ngược lại nếu phép cộng vượt sang trang 4 KiB kế tiếp (nguy cơ chạm vùng MMIO hoặc trang chưa ánh xạ TLB) thì <code>page_ok = 0</code> và hủy prefetch ngay lập tức.</li>
+  <li><strong><code>P5</code> (<code>CMP_WS</code> — Chốt bảo vệ Way-Shutdown) và <code>P6</code> (<code>CMP_MH</code> — Chốt dự phòng MSHR):</strong> <code>P5</code> đếm số way đang mở <code>popcount(active_way_mask) &gt;= 4</code>: khi ứng dụng nhỏ đang chạy chế độ ngủ 2-way (<code>active_way_mask = 8'h03</code>), <code>P5 = 0</code> tự động ngắt hoàn toàn prefetcher để <strong>tuyệt đối không đánh thức BRAM đang ngủ</strong>. <code>P6</code> kiểm tra <code>mshr_free_cnt &gt;= 3</code>: luôn chừa tối thiểu 2 khe MSHR trống cho CPU Demand Miss.</li>
+  <li><strong><code>P10</code> (<code>AND4</code> sinh <code>pf_fire</code>) và <code>FF_PFQ</code> (2-Entry Prefetch Queue):</strong> Chỉ khi đồng thời cả 4 chốt <code>conf_ok = 1</code> (<code>P7</code>), <code>page_ok = 1</code> (<code>P9</code>), <code>ws_ok = 1</code> (<code>P5</code>) và <code>mshr_ok = 1</code> (<code>P6</code>), cổng <code>P10</code> mới kéo <code>pf_fire = 1</code> nạp <code>{pf_line, miss_rw}</code> vào hàng đợi 2 mục <code>FF_PFQ</code> (~54 FFs) chờ <code>pf_grant</code> chèn vào <code>tl_mshr</code>.</li>
+</ul>
+
+<h3>4.4. Dự báo tác động PPA &amp; Kế hoạch kiểm thử (Tests 32–36)</h3>
+<table class="spec-table">
+  <thead><tr><th>Chỉ tiêu</th><th>Bản hiện tại (Sau Phase 1)</th><th>Dự kiến sau Phase 2 (Prefetcher)</th><th>Cơ sở kỹ thuật</th></tr></thead>
+  <tbody>
+    <tr><td><code>vvadd_large</code> Cycles</td><td>299,264 (-28.88% vs Base)</td><td><strong>~215,000–240,000 (-43%–49% vs Base)</strong></td><td>Loại bỏ ~60–75% trong 6,303 compulsory misses</td></tr>
+    <tr><td><code>mm_large</code> Cycles</td><td>2,644,308 (-7.65% vs Base)</td><td><strong>~2,450,000–2,550,000 (-11%–14% vs Base)</strong></td><td>Nạp trước các stride hàng/cột lặp đều</td></tr>
+    <tr><td>7 bài nhỏ &amp; <code>qsort_large</code></td><td>AMAT 1.0007 · 2.29w avg</td><td><strong>0% tụt hiệu năng · 0% tăng năng lượng</strong></td><td>Chốt <code>P5</code> (2-way tắt PF) &amp; <code>P7</code> (conf≥2 chặn qsort)</td></tr>
+    <tr><td>Tài nguyên thêm (LUT / FF / BRAM)</td><td>6,187 / 2,537 / 8</td><td><strong>~6,550 / ~2,765 / 8 (+0 BRAM)</strong></td><td>+360 LUTs, +228 FFs, ngoài đường găng S0→S1</td></tr>
+    <tr><td>Kiểm thử bắt buộc</td><td>31/31 Unit · 10/10 FPGA</td><td><strong>36/36 Unit (+Tests 32–36) · 10/10 FPGA</strong></td><td>Stride train, 4K guard, WSD 2w mute, MSHR coalesce, no-resp</td></tr>
+  </tbody>
+</table>
+</div>
+    <div class="lang-en">
+<h3>4.1. Why This Single Focused Upgrade Is the Highest-ROI Next Step</h3>
+<p>
+  Measured 50 MHz FPGA hardware counters show exactly where remaining performance headroom sits: across the 7 small benchmarks (<code>≤32 KiB</code>), the Custom L1 D-Cache already operates at <strong><code>99.99%</code> of the theoretical ceiling</strong> (only <code>19</code> misses, <code>123</code> stall cycles, <code>AMAT = 1.0007</code> cycles). Almost all remaining cycle headroom lies in the large benchmarks—specifically <strong><code>vvadd_large</code></strong> (<code>6,303</code> compulsory/streaming misses, <code>12.82%</code> miss rate, <code>30,718</code> stalls, IPC <code>0.4381</code> vs. <code>0.7125</code> on small <code>vvadd</code> → <strong>~35% headroom</strong>) and <strong><code>mm_large</code></strong> (<code>22,151</code> strided misses → <strong>~5–10% headroom</strong>).
+</p>
+<p>
+  Today the cache has zero hardware prefetching: every new 64-byte line of <code>A[i]</code>, <code>B[i]</code>, <code>C[i]</code>, or strided matrix rows triggers a cold compulsory miss exposing <code>15–25</code> cycles of L2 latency. A naive prefetcher, however, would pollute <code>qsort_large</code> and wake sleeping BRAM banks in <code>way_shutdown_ctrl</code> on small workloads. Therefore, this single focused Phase 2 plan adds <strong>exactly one compact module — <code>l1d_prefetcher.sv</code> (Way-Aware 4-Stream Stride Prefetcher)</strong> — with minimal surgical hooks in <code>cache_controller_nb.v</code> (low-priority admission mux) and <code>tl_mshr.sv</code> (+8 FFs <code>mshr_is_pf[7:0]</code>), leaving <code>data_array</code>, all <code>8 × RAMB36E2</code>, <code>l1_dcache_wrapper</code>, <code>tl_channel_c_engine</code>, and <code>way_shutdown_ctrl</code> <strong>100% untouched</strong>.
+</p>
+
+<h3>4.2. Modification Scope &amp; Resource Estimate</h3>
+<table class="spec-table">
+  <thead><tr><th>Module</th><th>Action</th><th>Core Change</th><th>Estimated Cost</th></tr></thead>
+  <tbody>
+    <tr><td><code>l1d_prefetcher.sv</code></td><td><strong>NEW MODULE</strong></td><td>4-Stream Stride Table (±1..±16 lines) + Conf [0..3] + 4K Page Guard + Way-Shutdown Guard + MSHR Guard + 2-Entry PFQ</td><td>~300 LUTs · ~220 FFs · 0 BRAM</td></tr>
+    <tr><td><code>cache_controller_nb.v</code></td><td><strong>MINOR EDIT</strong></td><td>Adds gates <code>G1–G4</code> + <code>M1 (M_AL)</code> for strict <code>Demand &gt; Prefetch</code> admission and passive <code>miss_snoop_bus</code> tap</td><td>~45 LUTs · 0 FF · 0 BRAM</td></tr>
+    <tr><td><code>tl_mshr.sv</code></td><td><strong>TINY EDIT</strong></td><td>Adds <code>FF_PF (mshr_is_pf[7:0])</code> + <code>G5/G6</code> suppressing CPU response &amp; CWF for prefetch slots</td><td>~15 LUTs · +8 FFs · 0 BRAM</td></tr>
+  </tbody>
+</table>
+
+<h3>4.3. Explicit Gate-by-Gate, MUX, Comparator, and Register Walkthrough</h3>
+<h4>a) Prefetch Injection in <code>cache_controller_nb</code> &amp; Suppression in <code>tl_mshr</code> (<code>G1–G6</code>, <code>M1</code>, <code>FF_PF</code>)</h4>
+<ul>
+  <li><strong><code>G1</code> (<code>NOT</code> on <code>dem_vld</code>):</strong> Whenever a CPU demand miss asserts <code>dem_vld = 1</code>, <code>G1</code> outputs <code>0</code>, strictly blocking prefetch admission so demand misses never incur a single cycle of arbitration delay; when <code>dem_vld = 0</code>, <code>G1 = 1</code>.</li>
+  <li><strong><code>G2</code> (<code>OR2</code>) &amp; <code>G3</code> (<code>NOT</code> — Duplicate Filter):</strong> <code>G2</code> ORs <code>tag_hit</code> (line already resident in L1D) with <code>mshr_hit</code> (line already in flight in <code>tl_mshr</code>). If either is <code>1</code>, <code>G3</code> outputs <code>0</code> and drops the redundant prefetch; only when both are <code>0</code> does <code>G3 = 1</code>.</li>
+  <li><strong><code>G4</code> (<code>AND4</code> driving <code>pf_grant</code>):</strong> Asserts <code>pf_grant = 1</code> iff <code>!dem_vld = 1</code> (<code>G1</code>), <code>pf_req_vld = 1</code> (from <code>FF_PFQ</code>), <code>!(tag_hit | mshr_hit) = 1</code> (<code>G3</code>), and global enable <code>pf_en = 1</code>; otherwise <code>pf_grant = 0</code>.</li>
+  <li><strong><code>M1</code> (<code>M_AL: MUX 2:1</code> into <code>tl_mshr</code>):</strong> Selected by <code>pf_grant</code>: when <code>pf_grant = 0</code>, selects input <code>0</code> (CPU Demand Miss from <code>fsm_nb</code>); when <code>pf_grant = 1</code>, selects input <code>1</code> (<code>pf_req_addr[31:6]</code> and <code>pf_req_rw</code> from <code>l1d_prefetcher</code>) to allocate an MSHR slot and launch Channel A <code>AcquireBlock</code>.</li>
+  <li><strong><code>FF_PF</code> (<code>mshr_is_pf[7:0]</code>, 8 FFs), <code>G5 (NOT)</code>, &amp; <code>G6 (AND2)</code>:</strong> Latches <code>mshr_is_pf[id] &lt;= pf_grant</code> upon allocation. When <code>mshr_is_pf[id] = 1</code>, <code>G5</code> outputs <code>0</code> and <code>G6</code> blocks both CPU response dequeue and CWF firing—silently installing the prefetched line into L1D without emitting any spurious response. If a younger CPU demand miss coalesces onto an active prefetch slot, <code>tl_mshr</code> chains it via <code>next_index</code> and delivers its response normally.</li>
+</ul>
+
+<h4>b) Inside New <code>module l1d_prefetcher</code> (<code>FF_STBL</code>, <code>P1–P10</code>, <code>FF_PFQ</code>)</h4>
+<ul>
+  <li><strong><code>FF_STBL</code> (4-Entry Stream Table FFs):</strong> Tracks up to 4 concurrent streams (covering <code>A[]</code>, <code>B[]</code>, <code>C[]</code> in <code>vvadd_large</code> and matrix strides in <code>mm_large</code>). Each entry holds <code>{vld(1b), last_line[25:0], stride[4:0], conf[1:0], is_wr(1b)}</code> (140 FFs total, LRU replacement).</li>
+  <li><strong><code>P1</code> (<code>SUB1</code> — Signed Stride Calculator):</strong> Passively snoops <code>miss_line = miss_addr[31:6]</code> on <code>miss_event = 1</code> (strictly off the S0→S1 critical path) and computes <code>diff = miss_line - last_line</code>, matching entries with <code>1 &lt;= |diff| &lt;= 16</code> lines.</li>
+  <li><strong><code>P3</code> (<code>CMP2 ==</code>), <code>P2</code> (<code>Conf ALU</code>), &amp; <code>P4</code> (<code>M_CF: MUX 2:1</code>):</strong> <code>P3</code> tests <code>diff == stride_q</code>. When matched (<code>P3 = 1</code>), <code>M_CF</code> selects input <code>1</code> (saturating increment <code>min(conf + 1, 3)</code>); on mismatch (<code>P3 = 0</code>), <code>M_CF</code> selects input <code>0</code> (saturating decrement <code>max(conf - 1, 0)</code>, re-training <code>stride_q</code> once <code>conf == 0</code>).</li>
+  <li><strong><code>P7</code> (<code>CMP_C: conf_next &gt;= 2'd2</code>):</strong> Asserts <code>conf_ok = 1</code> only after 2 consecutive stride confirmations, suppressing random misses such as <code>qsort_large</code>.</li>
+  <li><strong><code>P8</code> (<code>ADD1</code>) &amp; <code>P9</code> (<code>CMP_PG</code> — 4 KiB Page-Boundary Guard):</strong> <code>P8</code> computes <code>pf_line = miss_line + signed(stride)</code>. <code>P9</code> checks <code>pf_line[25:6] == miss_line[25:6]</code>: asserts <code>page_ok = 1</code> only within the same 4 KiB page so prefetches never cross into unmapped or MMIO regions.</li>
+  <li><strong><code>P5</code> (<code>CMP_WS</code> — Way-Shutdown Guard) &amp; <code>P6</code> (<code>CMP_MH</code> — MSHR Guard):</strong> <code>P5</code> requires <code>popcount(active_way_mask) &gt;= 4</code>, automatically muting prefetching in 2-way small-workload mode so sleeping BRAMs are never awakened. <code>P6</code> requires <code>mshr_free_cnt &gt;= 3</code>, reserving at least 2 MSHR slots for CPU demand misses.</li>
+  <li><strong><code>P10</code> (<code>AND4</code> driving <code>pf_fire</code>) &amp; <code>FF_PFQ</code> (2-Entry Queue):</strong> Asserts <code>pf_fire = 1</code> iff all four guards (<code>P7</code>, <code>P9</code>, <code>P5</code>, <code>P6</code>) equal <code>1</code>, enqueuing <code>{pf_line, miss_rw}</code> into <code>FF_PFQ</code> (~54 FFs) until <code>pf_grant</code> admits it to <code>tl_mshr</code>.</li>
+</ul>
+
+<h3>4.4. Projected PPA Impact &amp; Verification Plan (Tests 32–36)</h3>
+<table class="spec-table">
+  <thead><tr><th>Metric</th><th>Current (Post-Phase 1)</th><th>Projected (After Phase 2)</th><th>Engineering Basis</th></tr></thead>
+  <tbody>
+    <tr><td><code>vvadd_large</code> Cycles</td><td>299,264 (-28.88% vs Base)</td><td><strong>~215k–240k (-43%–49% vs Base)</strong></td><td>Hides ~60–75% of 6,303 compulsory misses</td></tr>
+    <tr><td><code>mm_large</code> Cycles</td><td>2,644,308 (-7.65% vs Base)</td><td><strong>~2.45M–2.55M (-11%–14% vs Base)</strong></td><td>Prefetches repeating matrix row/column strides</td></tr>
+    <tr><td>7 Small &amp; <code>qsort_large</code></td><td>AMAT 1.0007 · 2.29w avg</td><td><strong>0% Perf Loss · 0% Energy Loss</strong></td><td><code>P5</code> (2-way mute) &amp; <code>P7</code> (conf≥2 blocks qsort)</td></tr>
+    <tr><td>Area Overhead (LUT / FF / BRAM)</td><td>6,187 / 2,537 / 8</td><td><strong>~6,550 / ~2,765 / 8 (+0 BRAM)</strong></td><td>+360 LUTs, +228 FFs, off S0→S1 critical path</td></tr>
+    <tr><td>Verification Gate</td><td>31/31 Unit · 10/10 FPGA</td><td><strong>36/36 Unit (+Tests 32–36) · 10/10 FPGA</strong></td><td>Stride train, 4K guard, WSD mute, coalesce, no-resp</td></tr>
+  </tbody>
+</table>
+</div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</body>
+</html>

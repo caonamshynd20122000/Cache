@@ -50,7 +50,7 @@
     {
       title: "Phase 2-4 · Next Roadmap",
       items: [
-        { id: "up-v6c", label: "Phase 2: Bypass & Prefetch", href: "upgrades/roadmap.html#p2", badge: "NEXT", cls: "tb-next" },
+        { id: "up-v6c", label: "Phase 2: Way-Aware Prefetch", href: "upgrades/p2_prefetcher.html", badge: "NEXT", cls: "tb-next" },
         { id: "up-v6d", label: "Phase 3: 2x Pump & PowerCap", href: "upgrades/roadmap.html#p3", badge: "PLAN", cls: "tb-spec" },
         { id: "up-v7",  label: "Phase 4: Multi-Tile Coherence", href: "upgrades/roadmap.html#p4", badge: "PLAN", cls: "tb-spec" }
       ]

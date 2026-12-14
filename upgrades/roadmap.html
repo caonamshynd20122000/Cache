@@ -56,7 +56,7 @@
 </section>
 
 <section class="card" id="p2">
-  <div class="card-hdr"><h2>Phase 2 — ATD-Guided Streaming Bypass, Multi-Stream Prefetcher &amp; Write-Combining</h2><span class="tag">NEXT TARGET PHASE</span></div>
+  <div class="card-hdr"><h2><a href="p2_prefetcher.html">Phase 2 — Way-Aware 4-Stream Stride Prefetcher (<code>l1d_prefetcher</code>) →</a></h2><span class="tag">NEXT TARGET PHASE</span></div>
   <div class="card-body">
     <p class="lang-vi">Tận dụng bộ phát hiện streaming trong <code>way_shutdown_ctrl</code> để áp dụng bypass/cô lập way (<em>Aventado</em>), kết hợp Multi-Stream Stride/Next-Line Prefetcher tôn trọng <code>active_way_mask</code> và Write-Combining Buffer nhằm khai thác nốt dư địa ~35% của <code>vvadd_large</code> và ~5–10% của <code>mm_large</code>.</p>
     <p class="lang-en">Reuses the streaming detector in <code>way_shutdown_ctrl</code> for <em>Aventado</em>-style streaming bypass/isolation, paired with a Way-Aware Multi-Stream Prefetcher (strictly respecting <code>active_way_mask</code>) and a Write-Combining Buffer to capture remaining headroom in <code>vvadd_large</code> (~35%) and <code>mm_large</code> (~5–10%).</p>
